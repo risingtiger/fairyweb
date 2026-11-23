@@ -1,0 +1,67 @@
+{
+  "tracks": [
+    {
+      "file": "sunflower-valley.mp3",
+      "title": "Sunflower Valley",
+      "author": "isaiah658",
+      "seconds": 142
+    },
+    {
+      "file": "minstrel-dance.mp3",
+      "title": "Medieval: Minstrel Dance",
+      "author": "RandomMind",
+      "seconds": 139
+    },
+    {
+      "file": "rejoicing.mp3",
+      "title": "Medieval: Rejoicing",
+      "author": "RandomMind",
+      "seconds": 103
+    },
+    {
+      "file": "treasure-hunter.mp3",
+      "title": "Treasure Hunter",
+      "author": "TAD",
+      "seconds": 130
+    },
+    {
+      "file": "choco-birds-run.mp3",
+      "title": "Choco Birds Run",
+      "author": "Bobjt",
+      "seconds": 140
+    },
+    {
+      "file": "superhero.mp3",
+      "title": "Adventure Theme: Superhero (violin, no intro)",
+      "author": "Cleyton Kauffman",
+      "seconds": 139
+    },
+    {
+      "file": "knights-challenge.mp3",
+      "title": "A Knight's Challenge",
+      "author": "Umplix",
+      "seconds": 125
+    },
+    {
+      "file": "dragon-fight.mp3",
+      "title": "Fairy Battles",
+      "author": "MintoDog",
+      "seconds": 195,
+      "set": "dragons"
+    },
+    {
+      "file": "dragon-fight-2.mp3",
+      "title": "Slime Hero",
+      "author": "Louswan",
+      "seconds": 153,
+      "set": "dragons"
+    },
+    {
+      "file": "boss-suspense.mp3",
+      "title": "Garg Oilers",
+      "author": "iamoneabe",
+      "seconds": 216,
+      "set": "boss"
+    }
+  ]
+}
