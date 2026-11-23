@@ -80,6 +80,16 @@ describe('Rng reproduces the Swift sequences exactly', () => {
     }
   })
 
+  test('seed restarts a generator in place, as create would', () => {
+    const scratch = Rng.create(1)
+    Rng.next(scratch)
+    for (const g of golden.rng) {
+      expect(Rng.seed(scratch, g.seed)).toBe(scratch)
+      expect(g.u32.map(() => Rng.nextUInt32(scratch))).toEqual(g.u32)
+    }
+    expect(Rng.seed(scratch, -1).state).toBe(0xffffffff)
+  })
+
   test('copy forks the sequence', () => {
     const a = Rng.create(77)
     Rng.next(a)
