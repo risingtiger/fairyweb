@@ -207,6 +207,20 @@ describe('GamepadInput', () => {
     expect(InputState.isDown(s, Act.catchIt)).toBe(true)
   })
 
+  test('menu is Start (9) and options is Back (8), each alone', () => {
+    const pad = fakePad()
+    const [gp, s] = makeGamepad([pad])
+    pad.buttons[9].pressed = true
+    GamepadInput.poll(gp, 1)
+    expect(InputState.isDown(s, Act.magic)).toBe(true) // menu
+    expect(InputState.isDown(s, Act.catchIt)).toBe(false) // options
+    pad.buttons[9].pressed = false
+    pad.buttons[8].pressed = true
+    GamepadInput.poll(gp, 2)
+    expect(InputState.isDown(s, Act.magic)).toBe(false)
+    expect(InputState.isDown(s, Act.catchIt)).toBe(true)
+  })
+
   test('connect and disconnect: non-standard pads are ignored; losing the pad releases it', () => {
     const pads: (FakePad | null)[] = [null, fakePad('')]
     const [gp, s] = makeGamepad(pads)

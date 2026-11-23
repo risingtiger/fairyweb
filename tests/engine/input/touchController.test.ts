@@ -24,6 +24,22 @@ function makeUpPad(): [TouchController.TouchController, InputState.InputState] {
   return [pad, input]
 }
 
+/**
+ * A pad whose thresholds are dyadic, so a thumb can land exactly ON each one (the iOS values, 0.55
+ * and π/8, cannot be hit exactly in floating point): runAt 0.5 = 32 pt, downAt 0.75 = 48 pt,
+ * upAt 0.75 = 48 pt, straightUp the angle of (16, −48), upDiagonal the angle of (48, −16).
+ */
+function makeExactPad(): [TouchController.TouchController, InputState.InputState] {
+  const input = InputState.create(ACT_COUNT + 1)
+  const stick = TouchController.createStickConfig({
+    runAt: 0.5, downAt: 0.75, upAt: 0.75, straightUp: Math.atan2(0.25, 0.75), upDiagonal: Math.atan2(0.75, 0.25),
+  })
+  const layout = TouchController.createTouchLayout(stick, TouchController.createStickActions(Act.left, Act.right, Act.down, Act.run, FORWARD), [])
+  const pad = TouchController.create(layout, input)
+  TouchController.setScreen(pad, 1366, 1024)
+  return [pad, input]
+}
+
 /** Puts the thumb down at the stick spot and moves it by (dx, dy) points. */
 function push(pad: TouchController.TouchController, dx: number, dy: number): void {
   TouchController.began(pad, 1, STICK_X, STICK_Y, 0)
@@ -49,7 +65,7 @@ describe('stick thresholds', () => {
     TouchController.moved(pad, 1, STICK_X + 0.55 * 64 - 0.01, STICK_Y, 0.04) // just short of runAt: walks
     expect(InputState.isDown(input, Act.run)).toBe(false)
     expect(InputState.strength(input, Act.right)).toBeLessThan(1)
-    TouchController.moved(pad, 1, STICK_X + 0.55 * 64 + 1e-6, STICK_Y, 0.05) // runAt (≥): runs, full strength
+    TouchController.moved(pad, 1, STICK_X + 0.55 * 64 + 1e-6, STICK_Y, 0.05) // just past runAt: runs, full strength
     expect(InputState.isDown(input, Act.run)).toBe(true)
     expect(InputState.strength(input, Act.right)).toBeCloseTo(1, 9)
     expect(InputState.strength(input, Act.run)).toBe(1)
@@ -101,6 +117,49 @@ describe('stick thresholds', () => {
     polar(pad, 0, 0.59 * 64) // short of upAt
     expect(InputState.isDown(input, FORWARD)).toBe(false)
     expect(pad.stickDirection).toBe(-1)
+  })
+
+  test('up alone means no walking, even pushed well sideways inside the straight-up arc', () => {
+    const [pad, input] = makeUpPad()
+    polar(pad, 0.38, 60) // 22 pt across, past the 12 pt dead zone, but within π/8 of up
+    expect(Math.abs(pad.knob.x - pad.stickCentre.x)).toBeGreaterThan(12)
+    expect(InputState.isDown(input, FORWARD)).toBe(true)
+    expect(InputState.isDown(input, Act.right)).toBe(false)
+    expect(pad.stickDirection).toBe(2)
+    TouchController.ended(pad, 1, 0.1)
+    polar(pad, -0.38, 60)
+    expect(InputState.isDown(input, Act.left)).toBe(false)
+  })
+
+  test('exactly on each threshold: runAt, downAt and upAt count (≥), straightUp and upDiagonal include their edge (≤)', () => {
+    const [pad, input] = makeExactPad()
+    push(pad, 32, 0) // across = runAt exactly
+    expect(pad.stickVector.x).toBe(0.5)
+    expect(InputState.isDown(input, Act.run)).toBe(true)
+    TouchController.moved(pad, 1, STICK_X + 31, STICK_Y, 0.02)
+    expect(InputState.isDown(input, Act.run)).toBe(false)
+    TouchController.moved(pad, 1, STICK_X, STICK_Y + 48, 0.03) // down = downAt exactly
+    expect(pad.stickVector.y).toBe(0.75)
+    expect(InputState.isDown(input, Act.down)).toBe(true)
+    TouchController.moved(pad, 1, STICK_X, STICK_Y + 47, 0.04)
+    expect(InputState.isDown(input, Act.down)).toBe(false)
+    TouchController.moved(pad, 1, STICK_X, STICK_Y - 48, 0.05) // length = upAt exactly, straight up
+    expect(InputState.isDown(input, FORWARD)).toBe(true)
+    expect(pad.stickDirection).toBe(2)
+    TouchController.moved(pad, 1, STICK_X, STICK_Y - 47, 0.06)
+    expect(InputState.isDown(input, FORWARD)).toBe(false)
+    TouchController.moved(pad, 1, STICK_X + 16, STICK_Y - 48, 0.07) // tilt = straightUp exactly: up alone
+    expect(pad.stickDirection).toBe(2)
+    expect(InputState.isDown(input, Act.right)).toBe(false)
+    TouchController.moved(pad, 1, STICK_X + 17, STICK_Y - 48, 0.08) // just round from it: up-right
+    expect(pad.stickDirection).toBe(3)
+    expect(InputState.isDown(input, Act.right)).toBe(true)
+    TouchController.moved(pad, 1, STICK_X + 48, STICK_Y - 16, 0.09) // tilt = upDiagonal exactly: still up-right
+    expect(pad.stickDirection).toBe(3)
+    expect(InputState.isDown(input, FORWARD)).toBe(true)
+    TouchController.moved(pad, 1, STICK_X + 48, STICK_Y - 15, 0.1) // past it: right alone
+    expect(pad.stickDirection).toBe(4)
+    expect(InputState.isDown(input, FORWARD)).toBe(false)
   })
 
   test('without an up action, pushing straight up does nothing', () => {
@@ -193,6 +252,14 @@ describe('buttons', () => {
 })
 
 describe('screen, enabling and the gamepad', () => {
+  test('isEnabled and gamepadConnected change only through their setters (the Swift didSet)', () => {
+    const [pad] = makePad()
+    // @ts-expect-error — read-only: a direct write would skip the release.
+    pad.isEnabled = false
+    // @ts-expect-error — read-only: a direct write would skip the release.
+    pad.gamepadConnected = true
+  })
+
   test('insets move the buttons, the rest point and the sentence zone', () => {
     const [pad] = makePad()
     TouchController.setScreen(pad, 1366, 1024, 24, 10, 20, 30)
@@ -233,6 +300,8 @@ describe('screen, enabling and the gamepad', () => {
   })
 })
 
+// NOTE: draw's parameters (positions, sizes, colours, alphas, order) are pinned after the renderer
+// merges and the headless Quads records instance data; until then only the quad counts are checked.
 describe('animation and drawing', () => {
   test('the pad fades out over fadeTime and the stick glides home', () => {
     const [pad] = makePad()
