@@ -7,20 +7,20 @@
 /** What the module needs of `Storage`. */
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-let opened: Store | null = null
+let probed = false
+let fallback: Store | null = null
 
-/** localStorage, probed once on first use, or a session-only Map if it cannot be read. */
+/** localStorage (probed once, on first use), or a session-only Map if it cannot be read. */
 function store(): Store {
-  if (opened === null) opened = open()
-  return opened
-}
-
-function open(): Store {
+  if (fallback !== null) return fallback
+  if (probed) return localStorage
+  probed = true
   try {
     localStorage.getItem('fairywings.probe')
     return localStorage
   } catch {
-    return memoryStore()
+    fallback = memoryStore()
+    return fallback
   }
 }
 
