@@ -231,8 +231,8 @@ export function characters(font: StrokeFont): string[] {
  * stroke, n = max(1, round(L / spacing)) segments → n + 1 points by arc length, skipping any point
  * closer than 0.55 × spacing to one already placed. Cached per (letter, spacing). Load time only.
  *
- * `spacing` is rounded to 32 bits first, as Swift's `Double(spacing)` of a `Float` is: the point
- * counts the spec lists depend on it.
+ * `spacing` is rounded to 32 bits first, as Swift's `Double(spacing)` of a `Float` is, so a stroke
+ * whose length sits on a rounding edge gets Swift's point count (no glyph does at 0.07 or 0.12).
  */
 export function points(font: StrokeFont, c: string, spacing: number): readonly StrokePoint[] {
   const hit = font.pointCache.get(c)?.get(spacing)
