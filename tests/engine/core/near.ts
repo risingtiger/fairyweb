@@ -11,3 +11,8 @@ export function nearAll(actual: readonly number[], expected: readonly number[], 
   expect(actual.length).toBe(expected.length)
   for (let i = 0; i < expected.length; i++) near(actual[i], expected[i], tolerance, `${what}[${i}]`)
 }
+
+/** Absolute tolerance, for long simulations whose 32-bit rounding noise accumulates in world units. */
+export function nearAbs(actual: number, expected: number, tolerance: number, what = ''): void {
+  if (!(Math.abs(actual - expected) <= tolerance)) expect(`${what}: ${actual}`).toBe(`${what}: ${expected} ± ${tolerance}`)
+}
