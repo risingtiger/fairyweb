@@ -169,9 +169,14 @@ function key(b: Binding, e: KeyboardEvent, down: boolean): void {
   if (KeyboardInput.isBound(b.system.keyboard, e.code)) e.preventDefault()
 }
 
+/** `<input>` types that take no typing: a focused checkbox or button leaves the keys to the game. */
+const NOT_TEXT = new Set(['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'])
+
+/** A text field (the iOS `UITextField`): a typing `<input>`, a `<textarea>` or contenteditable. */
 function isEditable(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable
+  if (target instanceof HTMLInputElement) return !NOT_TEXT.has(target.type)
+  if (target instanceof HTMLTextAreaElement) return true
+  return target instanceof HTMLElement && target.isContentEditable
 }
 
 // MARK: Focus and layout

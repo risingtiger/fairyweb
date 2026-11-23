@@ -233,8 +233,12 @@ the renderer). Also exports `TouchPhase` (`'began' | 'moved' | 'ended' | 'cancel
 - **Results that were structs** are `out` records (`takeAim`, `restPoint`, `buttonCentre`); Vec2
   arguments are spelled `x, y`.
 - **Keys are `KeyboardEvent.code` strings**, the `Modifier` mask replaces `UIKeyModifierFlags`, and
-  `isBound` exists so the surface knows which defaults to cancel (iOS returns unhandled presses to
-  `super` instead).
+  `isBound` exists so the surface knows which defaults to cancel. iOS keeps every press without
+  Command/Control from the system; the web cancels only bound keys, so Tab, F5, F11, F12 and the
+  like keep working in a browser.
+- **"A text field has focus"** means a typing `<input>` (not a checkbox, radio, button, range…), a
+  `<textarea>` or a contenteditable element; a focused checkbox in a HUD panel leaves the keys to
+  the game.
 - **macOS loses the key-up of a key released while ⌘ is held.** When a Meta key comes up, the
   surface lets go of every key; one still held comes back with its next auto-repeat key-down
   (repeats are passed through for exactly this; `handle` drops them while the key is down).
