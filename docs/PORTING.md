@@ -30,6 +30,9 @@ order. Follow them exactly; when a rule cannot work, say so in your report inste
     as its first parameter: `elf.walkTo(x)` → `Npc.walkTo(elf, x)`;
   - computed properties as functions of the same name: `story.talking` → `Story.talking(story)`;
     stored properties are plain fields, read directly;
+  - a stored property with a `didSet`/`willSet` becomes a `readonly` field plus
+    `setX(record, value)` holding the observer's code (`touch.isEnabled = false` →
+    `TouchController.setEnabled(touch, false)`), so writing the field directly does not compile;
   - `export const Tuning = { … } as const` for the Swift `enum Tuning`;
   - static members as module-level exports.
 - **Arguments are positional, in the Swift declaration order**, labels dropped, defaults kept:
