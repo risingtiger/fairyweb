@@ -3,7 +3,7 @@
 import type * as Npc from '../actors/npc'
 import * as AudioMix from '../config/audioMix'
 import { notPorted } from '../notPorted'
-import type * as ReadingQuest from './readingQuest'
+import * as ReadingQuest from './readingQuest'
 
 /**
  * Something that speaks the elf's lines: the engine's `VoiceQueue` (see `adapters/audioAdapters`),
@@ -30,20 +30,28 @@ export type Cue = {
   oncePerSession: boolean
 }
 
-/** Spec 12.4, in order. */
-export const schedule: readonly Cue[] = [
-  { phase: 'hello', at: 0, line: AudioMix.Voice.helloCrystal, oncePerSession: true },
-  { phase: 'hello', at: 11.35, line: AudioMix.Voice.wingsStuck, oncePerSession: true },
-  { phase: 'hello', at: 19.7, line: AudioMix.Voice.wordsClue, oncePerSession: true },
-  { phase: 'reply', at: 0, line: AudioMix.Voice.crystalAccept, oncePerSession: true },
-  // NOTE: Swift reads `ReadingQuest.Tuning.allWordsAt` (1.0) here. readingQuest.ts imports this
-  // module's values, so reading its Tuning at load time would be a circular-import TDZ error: the
-  // number is restated (keep the two equal; a test should check it).
-  { phase: 'party', at: 1.0, line: AudioMix.Voice.allWords, oncePerSession: false },
-  { phase: 'lead', at: 0, line: AudioMix.Voice.letsGo, oncePerSession: true },
-  { phase: 'wingsTalk', at: 0, line: AudioMix.Voice.foundWings, oncePerSession: false },
-  { phase: 'wingsReply', at: 0, line: AudioMix.Voice.crystalWings, oncePerSession: true },
-]
+/**
+ * Spec 12.4, in order. Made on first use (Swift's lazy `static let`): the party's line is cued
+ * `ReadingQuest.Tuning.allWordsAt` into the party, and `readingQuest` imports this module, so reading
+ * its `Tuning` at load would find it half-loaded. (Ported: data.)
+ */
+export function schedule(): readonly Cue[] {
+  if (made === null) {
+    made = [
+      { phase: 'hello', at: 0, line: AudioMix.Voice.helloCrystal, oncePerSession: true },
+      { phase: 'hello', at: 11.35, line: AudioMix.Voice.wingsStuck, oncePerSession: true },
+      { phase: 'hello', at: 19.7, line: AudioMix.Voice.wordsClue, oncePerSession: true },
+      { phase: 'reply', at: 0, line: AudioMix.Voice.crystalAccept, oncePerSession: true },
+      { phase: 'party', at: ReadingQuest.Tuning.allWordsAt, line: AudioMix.Voice.allWords, oncePerSession: false },
+      { phase: 'lead', at: 0, line: AudioMix.Voice.letsGo, oncePerSession: true },
+      { phase: 'wingsTalk', at: 0, line: AudioMix.Voice.foundWings, oncePerSession: false },
+      { phase: 'wingsReply', at: 0, line: AudioMix.Voice.crystalWings, oncePerSession: true },
+    ]
+  }
+  return made
+}
+
+let made: readonly Cue[] | null = null
 
 /**
  * Which voice line plays when (spec 12.4): the hello's three lines at 0, 11.35 and 19.7 s
