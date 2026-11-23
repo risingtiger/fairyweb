@@ -197,6 +197,8 @@ function headlessGlowTextures(): Texture.Texture[] {
 export function beginFrame(r: Quads): void {
   if (r.passes !== null) QuadPasses.fitCanvas(r.passes, r, r.renderScale)
   r.frameBegan = performance.now()
+  // Last frame's batch textures: forget them, so a disposed texture is not kept reachable.
+  for (let b = 0; b < r.batchesUsed; b++) r.batchTexture[b] = null
   r.quadCount = 0
   r.droppedQuads = 0
   r.viewCount = 0
