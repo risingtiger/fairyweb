@@ -107,3 +107,21 @@ describe('ParallaxBackground', () => {
     expect(r.drawCount).toBe(4) // four textures
   })
 })
+
+describe('gap margin', () => {
+  test('gaps within 200 units of the view are sent, farther ones are not', () => {
+    const r = Quads.create(null)
+    const bg = ParallaxBackground.create(meadow().slice(3))
+    const camera = { x: 0, y: -335, width: 1440, height: 1080 }
+    // The view spans −720…720; the margin reaches −920 and 920.
+    const holes = [
+      { left: 919, right: 1000 }, { left: 921, right: 1000 }, { left: -1000, right: -919 }, { left: -1000, right: -921 },
+    ]
+    Quads.beginFrame(r)
+    ParallaxBackground.drawGround(bg, r, camera, holes)
+    expect(view(r, 1).slice(9, 11)).toEqual([0, 2])
+    expect(r.data[GAPS_BASE * 4]).toBe(919)
+    expect(r.data[GAPS_BASE * 4 + 5]).toBe(-919)
+  })
+})
+

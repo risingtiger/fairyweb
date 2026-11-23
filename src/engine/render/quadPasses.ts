@@ -89,7 +89,7 @@ export function create(renderer: WebGPURenderer, data: Float32Array, glowLayers:
     map.value = geometry.userData['texture'] as ThreeTexture
   }
   const p: Passes = {
-    renderer, isWebGL, storage, uploadRange, material: quadMaterial.material, map, bindTexture, index: makeIndex(), scene,
+    renderer, isWebGL, storage, uploadRange, material: quadMaterial.material, map, bindTexture, index: makeIndex(isWebGL), scene,
     slots: scene.children, slotsUsed: 0, placeholder: makePlaceholder(), camera, pools: new Map(), spare: [], pass: 0, white,
     glowTargets: [], glowTextures: [], clear: new ThreeColor(0, 0, 0), transparent: new ThreeColor(0, 0, 0),
     cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight,
@@ -113,11 +113,19 @@ function makeWhite(): ThreeTexture {
   return white
 }
 
-function makeIndex(): BufferAttribute {
-  const indices = new Uint32Array(MAX_QUADS * 6)
+/** 16-bit indices on WebGPU (the largest, 65 535, fits; list topology has no primitive restart).
+ *  WebGL2 always restarts primitives at 0xFFFF, which would drop the 16 384th quad: 32-bit there. */
+function makeIndex(isWebGL: boolean): BufferAttribute {
+  const indices = isWebGL ? new Uint32Array(MAX_QUADS * 6) : new Uint16Array(MAX_QUADS * 6)
   for (let q = 0; q < MAX_QUADS; q++) {
     const v = q * 4
-    indices.set([v, v + 1, v + 2, v + 2, v + 1, v + 3], q * 6)
+    const o = q * 6
+    indices[o] = v
+    indices[o + 1] = v + 1
+    indices[o + 2] = v + 2
+    indices[o + 3] = v + 2
+    indices[o + 4] = v + 1
+    indices[o + 5] = v + 3
   }
   return new BufferAttribute(indices, 1)
 }
@@ -165,17 +173,16 @@ function warmUp(p: Passes): void {
 // MARK: - Per frame
 
 /** Backs the canvas by CSS size × min(devicePixelRatio, 2) × `scale` pixels, when that changed.
- *  Never resizes to zero (a hidden or collapsed canvas keeps its last size). */
-export function fitCanvas(p: Passes, r: Quads.Quads, scale: number): void {
+ *  Never resizes to zero (a hidden or collapsed canvas keeps its last size). The canvas's width and
+ *  height are then the drawable size. */
+export function fitCanvas(p: Passes, scale: number): void {
   if (p.cssWidth <= 0 || p.cssHeight <= 0) return
   const ratio = Math.min(window.devicePixelRatio, Tuning.maxPixelRatio) * scale
   const w = Math.max(1, Math.round(p.cssWidth * ratio))
   const h = Math.max(1, Math.round(p.cssHeight * ratio))
   const canvas = p.renderer.domElement
-  if (w === canvas.width && h === canvas.height && w === r.drawableWidth && h === r.drawableHeight) return
+  if (w === canvas.width && h === canvas.height) return
   p.renderer.setSize(w, h, false)
-  r.drawableWidth = w
-  r.drawableHeight = h
 }
 
 /** Resizes the glow-layer targets (event time: the drawable changed size). */

@@ -39,9 +39,14 @@ describe('KTX2 sizes', () => {
     expect(s).toEqual({ fileWidth: 624, fileHeight: 572, width: 622, height: 569 })
   })
 
-  test('no keys: the file size; not KTX2: an Error', () => {
-    expect(Ktx2Header.readSizes(ktx2(64, 32, []), 'plain').width).toBe(64)
-    expect(() => Ktx2Header.readSizes(new ArrayBuffer(100), 'junk')).toThrow()
+  test('a missing or malformed size, a broken key/value block, or not KTX2: an Error', () => {
+    expect(() => Ktx2Header.readSizes(ktx2(64, 32, []), 'plain')).toThrow('fairyweb.size')
+    expect(() => Ktx2Header.readSizes(ktx2(64, 32, [['fairyweb.size', '64by32']]), 'bad')).toThrow('fairyweb.size')
+    expect(() => Ktx2Header.readSizes(ktx2(64, 32, [['fairyweb.size', '68x32']]), 'big')).toThrow('larger')
+    const broken = ktx2(64, 32, [['fairyweb.size', '64x32']])
+    new DataView(broken).setUint32(104, 9999, true)
+    expect(() => Ktx2Header.readSizes(broken, 'broken')).toThrow('malformed')
+    expect(() => Ktx2Header.readSizes(new ArrayBuffer(100), 'junk')).toThrow('not a KTX2')
   })
 })
 

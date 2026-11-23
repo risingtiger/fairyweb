@@ -26,6 +26,7 @@ import * as ParallaxLayer from '../../engine/render/parallaxLayer'
 import * as Quads from '../../engine/render/quads'
 import { Blend, Shape } from '../../engine/render/shape'
 import * as Texture from '../../engine/render/texture'
+import * as SelfTest from './selfTest'
 
 /** Tunables. */
 const Tuning = {
@@ -124,7 +125,11 @@ let demo: Demo | null = null
 
 export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, params: URLSearchParams): Promise<void> {
   hud.textContent = 'Loading the render demo…'
-  const renderer = await MetalContext.createRenderer(canvas, params.has('webgl'))
+  const context = await MetalContext.create(canvas, params.has('webgl'))
+  context.onDeviceLost = (reason) => {
+    hud.textContent = `The GPU was lost (${reason}). Reload the page.`
+  }
+  const renderer = context.renderer
   const r = Quads.create(renderer)
   r.glowLayersEnabled = !params.has('noGlowLayer')
   r.clearColor = SKY
@@ -152,13 +157,14 @@ export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, para
     camera: Camera.create(0), view: { x: 0, y: 0, width: 1440, height: 1080 },
     target: { x: 0, y: 0, vx: 0, facing: 1, frozen: false, flying: false, ceremonyY: null },
     holes: makeHoles(), scale: RenderScale.create(pinned === null ? null : Number(pinned)),
-    backend: MetalContext.backendName(renderer), time: 0, frames: 0, keyLeft: false, keyRight: false,
+    backend: context.backend, time: 0, frames: 0, keyLeft: false, keyRight: false,
     stress: Number(params.get('quads') ?? 0), batches: Math.min(Number(params.get('batches') ?? 0), 250),
     test: params.get('test'), overlay: makeOverlay(hud), labelsWidth: 0, lastFrame: performance.now(), fps: 60,
     cpuAverage: 0, timing: { frames: 0, cpuMs: 0, submitMs: 0 }, running: !params.has('paused'),
   }
   listenToKeys(demo)
   exposeHooks(demo)
+  if (params.has('selftest')) await showSelfTest(demo)
   requestAnimationFrame(tick)
 }
 
@@ -569,6 +575,7 @@ type Hooks = {
     setStress: (quads: number, batches: number) => void
     moveTo: (x: number) => void
     disposeCheck: () => Promise<Record<string, unknown>>
+    selfTest: () => Promise<SelfTest.Result[]>
     capture: () => { width: number; height: number; data: Uint8ClampedArray }
     timeFrames: (n: number) => { cpuMs: number; wallMs: number; quads: number; draws: number }
     heap: () => number
@@ -605,6 +612,7 @@ function exposeHooks(d: Demo): void {
     },
     capture: () => capture(d),
     disposeCheck: () => disposeCheck(d),
+    selfTest: () => runSelfTest(d),
     timeFrames: (n) => timeFrames(d, n),
     resetTiming: () => {
       d.timing.frames = 0
@@ -646,9 +654,53 @@ async function disposeCheck(d: Demo): Promise<Record<string, unknown>> {
   return { before, loaded, after: info.textures, threw, spareBefore, spareAfter: d.r.passes!.spare.length }
 }
 
+/** Runs the self-test (selfTest.ts) with the demo paused, then restores the scene. */
+async function runSelfTest(d: Demo): Promise<SelfTest.Result[]> {
+  const running = d.running
+  const test = d.test
+  const glow = d.r.glowLayersEnabled
+  d.running = false
+  const results = await SelfTest.run({
+    r: d.r,
+    loader: d.loader,
+    renderAndRead: (draw) => {
+      Quads.beginFrame(d.r)
+      draw(d.r)
+      Quads.endFrame(d.r)
+      return readCanvas(d)
+    },
+    readGlowScene: (glowLayer) => {
+      d.test = 'glow'
+      d.r.glowLayersEnabled = glowLayer
+      return capture(d)
+    },
+  })
+  d.test = test
+  d.r.glowLayersEnabled = glow
+  d.running = running
+  return results
+}
+
+/** Prints the self-test's results in the overlay (`?selftest`). */
+async function showSelfTest(d: Demo): Promise<void> {
+  const results = await runSelfTest(d)
+  const box = document.createElement('pre')
+  box.style.cssText = 'position:absolute;left:8px;top:8px;margin:0;padding:8px;background:rgba(0,0,0,.8);border-radius:6px;' +
+    'white-space:pre-wrap;max-width:calc(100% - 32px)'
+  const passed = results.filter((t) => t.pass).length
+  box.textContent = [`self-test ${d.backend}: ${passed}/${results.length} pass`,
+    ...results.map((t) => `${t.pass ? 'PASS' : 'FAIL'} ${t.name}: ${t.detail}`)].join('\n')
+  d.overlay.root.append(box)
+}
+
 /** Renders one frame and copies the canvas into bytes in the same task (before it is presented). */
 function capture(d: Demo): { width: number; height: number; data: Uint8ClampedArray } {
   frame(d, 1 / 60)
+  return readCanvas(d)
+}
+
+/** The canvas as bytes, in the task that rendered it (before it is presented). */
+function readCanvas(d: Demo): { width: number; height: number; data: Uint8ClampedArray } {
   const canvas = d.r.renderer!.domElement
   const copy = new OffscreenCanvas(canvas.width, canvas.height)
   const context = copy.getContext('2d', { colorSpace: 'srgb' })!

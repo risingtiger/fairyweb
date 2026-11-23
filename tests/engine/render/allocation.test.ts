@@ -1,6 +1,12 @@
 // Nothing allocates on the frame path (docs/PORTING.md §4): a headless frame that uses every kind
-// of draw call, views, gaps, a glow layer and the parallax background, run 3 000 times, must not
-// grow the heap. (The GPU half is measured in the browser; see docs/engine/render.md.)
+// of draw call, views (past the 48-view limit), gaps, a glow layer, the parallax background and a
+// dropped quad must not allocate.
+//
+// How: after a full collection, JSC's `heapCapacity` grows with every block the allocator takes for
+// new objects and only shrinks at the next collection, so it counts what a window of frames
+// allocated (`heapSize` does not: it only moves when JSC collects). The real frame measures exactly
+// 0 in every window; three small arrays per frame already add ~230 KB per 2 000 frames (a single one
+// can hide in the free cells the collection left). The quietest of three windows must be 0.
 import { expect, test } from 'bun:test'
 import { heapStats } from 'bun:jsc'
 import type * as SpriteSheet from '../../../src/engine/anim/spriteSheet'
@@ -52,13 +58,21 @@ test('a full headless frame allocates nothing', () => {
     Quads.endGlowLayer(r)
     Quads.setViewCamera(r, view)
     Quads.shape(r, Shape.heart, 0, 0, 30, 30, PINK)
+    for (let v = 0; v < 50; v++) Quads.setView(r, v, 0, 1440, 1080) // past the view limit
+    while (r.quadCount < Quads.Tuning.maxQuads) Quads.shape(r, Shape.glow, 0, 0, 1, 1, Color.WHITE)
+    Quads.shape(r, Shape.glow, 0, 0, 1, 1, Color.WHITE) // dropped
     Quads.endFrame(r)
   }
-  for (let i = 0; i < 300; i++) frame(i) // warm up: JIT, lazily grown arrays
-  Bun.gc(true)
-  const before = heapStats().heapSize
-  for (let i = 0; i < 3000; i++) frame(i)
-  const after = heapStats().heapSize
-  expect(r.quadCount).toBe(608)
-  expect((after - before) / 3000).toBeLessThan(8)
-})
+  for (let i = 0; i < 300; i++) frame(i) // warm up: JIT, lazily grown arrays, the one-time warnings
+  const windows: number[] = []
+  for (let w = 0; w < 3; w++) {
+    Bun.gc(true)
+    const before = heapStats().heapCapacity
+    for (let i = 0; i < 2000; i++) frame(i)
+    windows.push(heapStats().heapCapacity - before)
+  }
+  expect(r.quadCount).toBe(Quads.Tuning.maxQuads)
+  expect(r.droppedQuads).toBe(1)
+  expect(r.viewCount).toBe(Quads.Tuning.maxViews)
+  expect(Math.min(...windows)).toBe(0)
+}, 60_000)

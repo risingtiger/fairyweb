@@ -16,8 +16,8 @@ type F = Node<'float'>
 type V2 = Node<'vec2'>
 type V4 = Node<'vec4'>
 
-/** What the shapes need from the derivatives, taken before the branch. `dpx`/`dpy`: p one pixel
- *  right / down minus p. `fwR`: fwidth(r). `px`: max(fwidth(p.x), fwidth(p.y)). */
+/** What the shapes need from the derivatives, taken before the branch. `dpx`/`dpy`: p at the next
+ *  pixel in x / in y (the one above: three negates dFdy) minus p. `fwR`: fwidth(r). `px`: max(fwidth(p.x), fwidth(p.y)). */
 export type Derivatives = { dpx: V2; dpy: V2; fwR: F; px: F }
 
 /** The per-quad inputs of a shape: local p (−1…1, y down), r = |p|, premultiplied tint, k (param),
@@ -33,7 +33,7 @@ function aaWidth(fwd: F, soft: number): F {
   return max(float(soft), fwd.mul(1.5))
 }
 
-/** fwidth(d) of a distance function of p, as the hardware takes it (see sdf.ts). */
+/** fwidth(d) of a distance function of p as a per-pixel forward difference (see sdf.ts). */
 function fwidthOf(d: F, right: F, down: F): F {
   return abs(right.sub(d)).add(abs(down.sub(d)))
 }
