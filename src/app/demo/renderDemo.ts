@@ -91,7 +91,6 @@ type Demo = {
   loader: Texture.Loader
   fairy: SpriteSheet.SpriteSheet
   walk: number[]
-  icon: Texture.Texture
   atlas: Texture.Texture
   /** 622 × 569 in a 624 × 572 file: drawn to check the content scale. */
   padded: Texture.Texture
@@ -131,13 +130,12 @@ export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, para
   r.clearColor = SKY
   await Bundle.init()
   const loader = Texture.createLoader(r)
-  const [sky, hills, forest, ground, fairy, icon, atlas, padded] = await Promise.all([
+  const [sky, hills, forest, ground, fairy, atlas, padded] = await Promise.all([
     Texture.loadRepeatingU(loader, 'scenes/meadow/sky'),
     Texture.loadRepeatingU(loader, 'scenes/meadow/hills'),
     Texture.loadRepeatingU(loader, 'scenes/meadow/forest'),
     Texture.loadRepeatingU(loader, 'scenes/meadow/ground'),
     loadSheet(loader, 'sprites/fairy/fairy'),
-    Texture.load(loader, 'sprites/hud/icon-jump'),
     Texture.load(loader, 'sprites/sky-sights/sky-sights'),
     Texture.load(loader, 'sprites/pip-wings/pip-wings'),
   ])
@@ -150,7 +148,7 @@ export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, para
   hud.textContent = ''
   const pinned = params.get('renderScale')
   demo = {
-    r, loader, fairy, walk: fairy.clips.get('walk')?.frames ?? [0], icon, atlas, padded, bytes: makeByteTexture(loader), bg,
+    r, loader, fairy, walk: fairy.clips.get('walk')?.frames ?? [0], atlas, padded, bytes: makeByteTexture(loader), bg,
     camera: Camera.create(0), view: { x: 0, y: 0, width: 1440, height: 1080 },
     target: { x: 0, y: 0, vx: 0, facing: 1, frozen: false, flying: false, ceremonyY: null },
     holes: makeHoles(), scale: RenderScale.create(pinned === null ? null : Number(pinned)),
@@ -366,8 +364,8 @@ function drawFairyRow(d: Demo, w: number): void {
     Quads.imagePaint(r, d.atlas, x0 + step * 6 + (i % 2) * 70 - 35, y - 120 + Math.floor(i / 2) * 90, 64, 64,
       0, 0, 0.25, 0.25, PAINTS[i]!, 1, 0.6)
   }
-  // A skin: hearts drawn with the jump icon's picture.
-  Quads.setSkin(r, Shape.heart, { texture: d.icon, u0: 0, v0: 0, u1: 1, v1: 1, w: 1, h: 1 })
+  // A skin: hearts drawn with Pip's wings (a padded texture: 622 × 569 in 624 × 572).
+  Quads.setSkin(r, Shape.heart, { texture: d.padded, u0: 0, v0: 0, u1: 1, v1: 1, w: 1, h: 1 })
   Quads.shape(r, Shape.heart, x0 + step * 7, y - 80, 90, 90, PINK, 1)
   Quads.setSkin(r, Shape.heart, null)
   Quads.shape(r, Shape.heart, x0 + step * 7 + 90, y - 80, 60, 60, PINK, 1)
@@ -407,7 +405,7 @@ function drawBatchTest(d: Demo): void {
   if (d.batches <= 0) return
   const r = d.r
   for (let i = 0; i < d.batches; i++) {
-    const texture = i % 2 === 0 ? d.icon : d.fairy.texture
+    const texture = i % 2 === 0 ? d.padded : d.fairy.texture
     Quads.image(r, texture, -600 + (i % 50) * 24, -200 + Math.floor(i / 50) * 24, 22, 22)
   }
 }
@@ -601,6 +599,7 @@ type Hooks = {
     setRunning: (running: boolean) => void
     setStress: (quads: number, batches: number) => void
     moveTo: (x: number) => void
+    disposeCheck: () => Promise<Record<string, unknown>>
     capture: () => { width: number; height: number; data: Uint8ClampedArray }
     timeFrames: (n: number) => { cpuMs: number; wallMs: number; quads: number; draws: number }
     heap: () => number
@@ -636,6 +635,7 @@ function exposeHooks(d: Demo): void {
       Camera.reset(d.camera, x, Camera.Tuning.restY)
     },
     capture: () => capture(d),
+    disposeCheck: () => disposeCheck(d),
     timeFrames: (n) => timeFrames(d, n),
     resetTiming: () => {
       d.timing.frames = 0
@@ -652,6 +652,29 @@ function exposeHooks(d: Demo): void {
     heap: () => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? -1,
     textures: () => textureFormats(d),
   }
+}
+
+/** Loads a texture, draws it, disposes it: GPU textures go back down, drawing it again throws, and
+ *  its batch meshes serve the next texture. */
+async function disposeCheck(d: Demo): Promise<Record<string, unknown>> {
+  const info = d.r.renderer!.info.memory
+  const before = info.textures
+  const extra = await Texture.load(d.loader, 'sprites/pip-wings/pip-wings')
+  const loaded = info.textures
+  Quads.beginFrame(d.r)
+  Quads.image(d.r, extra, 0, 0, 100, 100)
+  Quads.endFrame(d.r)
+  const spareBefore = d.r.passes!.spare.length
+  Texture.dispose(extra)
+  let threw = ''
+  Quads.beginFrame(d.r)
+  try {
+    Quads.image(d.r, extra, 0, 0, 100, 100)
+  } catch (error) {
+    threw = String(error)
+  }
+  Quads.endFrame(d.r)
+  return { before, loaded, after: info.textures, threw, spareBefore, spareAfter: d.r.passes!.spare.length }
 }
 
 /** Renders one frame and copies the canvas into bytes in the same task (before it is presented). */
@@ -679,7 +702,7 @@ function timeFrames(d: Demo, n: number): { cpuMs: number; wallMs: number; quads:
 function textureFormats(d: Demo): Record<string, string> {
   const backend = d.r.renderer!.backend as unknown as { get(object: object): { texture?: { format?: string } } }
   const out: Record<string, string> = {}
-  for (const t of [d.fairy.texture, d.icon, d.atlas, d.padded, d.bytes, d.bg.layers[0]!.texture]) {
+  for (const t of [d.fairy.texture, d.atlas, d.padded, d.bytes, d.bg.layers[0]!.texture]) {
     out[t.name] = `${backend.get(t.gpu!).texture?.format ?? 'unknown (WebGL)'} ${t.width}×${t.height} uMax ${t.uMax} vMax ${t.vMax}`
   }
   return out

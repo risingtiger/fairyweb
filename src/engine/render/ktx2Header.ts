@@ -3,24 +3,15 @@
 // data offset and length at bytes 56 and 60); the pipeline's writer is scripts/assets/ktx2.ts.
 //
 // Block-compressed textures must be a multiple of 4 texels each way, so the pipeline grows other
-// images. It records `fairyweb.size` = "WxH", the image's original size (what the game reasons
-// in), and, when the image was resampled rather than padded, `fairyweb.content` = "WxH", the
-// texels from the top-left that hold the image. Without it the image sits at its original size in
-// the top-left and the rest repeats its last row and column.
+// images: the image stays at its original size in the top-left and the extra columns and rows
+// repeat its last ones. It records `fairyweb.size` = "WxH", the image's original size (what the
+// game reasons in), on every file.
 
-/** A file's own size, the image's original size, and the texel rectangle holding the image. */
-export type Sizes = {
-  fileWidth: number
-  fileHeight: number
-  width: number
-  height: number
-  contentWidth: number
-  contentHeight: number
-}
+/** A file's own size and the image's original size inside it (from the top-left). */
+export type Sizes = { fileWidth: number; fileHeight: number; width: number; height: number }
 
 const IDENTIFIER = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a]
 export const SIZE_KEY = 'fairyweb.size'
-export const CONTENT_KEY = 'fairyweb.content'
 
 /** Reads the sizes from a KTX2 file's bytes (before they are handed to a transcoder). Load time. */
 export function readSizes(bytes: ArrayBuffer, name: string): Sizes {
@@ -31,8 +22,7 @@ export function readSizes(bytes: ArrayBuffer, name: string): Sizes {
   const fileHeight = view.getUint32(24, true)
   const pairs = readKeyValues(data, view, view.getUint32(56, true), view.getUint32(60, true))
   const size = parseSize(pairs.get(SIZE_KEY)) ?? { width: fileWidth, height: fileHeight }
-  const content = parseSize(pairs.get(CONTENT_KEY)) ?? size
-  return { fileWidth, fileHeight, width: size.width, height: size.height, contentWidth: content.width, contentHeight: content.height }
+  return { fileWidth, fileHeight, width: size.width, height: size.height }
 }
 
 function readKeyValues(data: Uint8Array, view: DataView, offset: number, length: number): Map<string, string> {

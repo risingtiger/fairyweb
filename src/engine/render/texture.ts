@@ -68,9 +68,9 @@ export function load(loader: Loader, stem: string): Promise<Texture> {
 
 /** Like `load`, but the texture repeats in U (clamp in V): parallax layers, drawn with `wrapU`.
  *  iOS chose a repeat sampler per quad; on the web the sampler belongs to the texture (one sample
- *  per fragment, one binding per batch), so a looping strip is loaded as one. The pipeline builds
- *  such files a whole multiple of 4 wide (resampled, so `uMax` is 1) with mips made with wrapping
- *  edges, so they tile as seamlessly as level 0. */
+ *  per fragment, one binding per batch), so a looping strip is loaded as one. Its width must need no
+ *  padding (`uMax` 1; the pipeline refuses otherwise) and its mips are made with wrapping edges, so
+ *  it tiles as seamlessly as level 0. */
 export function loadRepeatingU(loader: Loader, stem: string): Promise<Texture> {
   return loadWith(loader, stem, true)
 }
@@ -101,9 +101,9 @@ async function loadWith(loader: Loader, stem: string, repeatU: boolean): Promise
   const bytes = await Bundle.fetchBytes(path)
   // The sizes first: parsing hands the bytes to a worker.
   const sizes = Ktx2Header.readSizes(bytes, path)
-  const uMax = sizes.contentWidth / sizes.fileWidth
-  const vMax = sizes.contentHeight / sizes.fileHeight
-  if (repeatU && uMax !== 1) throw new Error(`${path} repeats in U but its image does not fill the file's width`)
+  const uMax = sizes.width / sizes.fileWidth
+  const vMax = sizes.height / sizes.fileHeight
+  if (repeatU && uMax !== 1) throw new Error(`${path} repeats in U but was padded in width (the pipeline must not do that)`)
   const gpu = await new Promise<ThreeTexture>((resolve, reject) => {
     ktx2.parse(bytes, resolve, (error: unknown) => reject(new Error(`Could not decode ${path}: ${String(error)}`)))
   })

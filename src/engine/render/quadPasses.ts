@@ -32,6 +32,8 @@ type Pool = { meshes: Mesh[]; used: number; pass: number }
 /** The three.js objects behind a `Quads`. */
 export type Passes = {
   readonly renderer: WebGPURenderer
+  /** The WebGL2 fallback reads the buffer through a texture ("PBO") that must be re-sent whole. */
+  readonly isWebGL: boolean
   /** The frame's storage buffer (its array is `Quads.data`) and the one range uploaded per frame. */
   readonly storage: StorageBufferAttribute
   readonly uploadRange: { start: number; count: number }
@@ -87,7 +89,7 @@ export function create(renderer: WebGPURenderer, data: Float32Array, glowLayers:
     map.value = geometry.userData['texture'] as ThreeTexture
   }
   const p: Passes = {
-    renderer, storage, uploadRange, material: quadMaterial.material, map, bindTexture, index: makeIndex(), scene,
+    renderer, isWebGL, storage, uploadRange, material: quadMaterial.material, map, bindTexture, index: makeIndex(), scene,
     slots: scene.children, slotsUsed: 0, placeholder: makePlaceholder(), camera, pools: new Map(), spare: [], pass: 0, white,
     glowTargets: [], glowTextures: [], clear: new ThreeColor(0, 0, 0), transparent: new ThreeColor(0, 0, 0),
     cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight,
@@ -185,6 +187,7 @@ export function sizeGlowTargets(p: Passes, w: number, h: number): void {
 export function submit(p: Passes, r: Quads.Quads): void {
   p.uploadRange.count = (QUADS_BASE + r.quadCount * QUAD_VEC4S) * 4
   p.storage.needsUpdate = true
+  if (p.isWebGL) sendPbo(p.storage, r.data)
   const renderer = p.renderer
   for (let layer = 0; layer < r.glowLayersUsed; layer++) {
     fillScene(p, r, layer + 1)
@@ -197,6 +200,17 @@ export function submit(p: Passes, r: Quads.Quads): void {
   p.clear.setRGB(r.clearColor.r, r.clearColor.g, r.clearColor.b)
   renderer.setClearColor(p.clear, 1)
   renderer.render(p.scene, p.camera)
+}
+
+/** three's WebGL2 backend reads a storage attribute through a DataTexture ("PBO") that it builds
+ *  once, over a new array padded to the texture's size, and never refreshes on its own: copy the
+ *  frame into that array and flag the texture. Fallback only (a whole-buffer copy and upload). */
+function sendPbo(storage: StorageBufferAttribute, data: Float32Array): void {
+  const pbo = (storage as unknown as { pbo?: ThreeTexture }).pbo
+  if (pbo === undefined) return
+  const array = storage.array as Float32Array
+  if (array !== data) array.set(data)
+  pbo.needsUpdate = true
 }
 
 /** Puts the pass's non-empty batches into the scene, in order, each on a mesh of its texture. */

@@ -131,7 +131,11 @@ function fragmentStage(buffer: Buffer, map: TextureNode, v: Varyings): V4 {
   return Fn(() => {
     const p = v.local
     // Uniform control flow: the one texture sample and every derivative, before any branch.
-    const texel = map.sample(v.uv).toVar('texel')
+    // No texture matrix (three adds a per-object mat3 uniform and a multiply per fragment
+    // otherwise): the uv rectangle already says where to sample.
+    const sampled = map.sample(v.uv)
+    sampled.updateMatrix = false
+    const texel = sampled.toVar('texel')
     const r = length(p).toVar('r')
     const dpx = dFdx(p).toVar('dpx')
     const dpy = dFdy(p).toVar('dpy')

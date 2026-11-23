@@ -34,14 +34,9 @@ function ktx2(width: number, height: number, pairs: [string, string][]): ArrayBu
 }
 
 describe('KTX2 sizes', () => {
-  test('padded file: original size, content = original size', () => {
+  test('padded file: the original size from fairyweb.size', () => {
     const s = Ktx2Header.readSizes(ktx2(624, 572, [['KTXwriter', 'x'], ['fairyweb.size', '622x569']]), 'pip-wings')
-    expect(s).toEqual({ fileWidth: 624, fileHeight: 572, width: 622, height: 569, contentWidth: 622, contentHeight: 569 })
-  })
-
-  test('resampled file: content fills the file width', () => {
-    const s = Ktx2Header.readSizes(ktx2(2152, 720, [['fairyweb.content', '2152x717'], ['fairyweb.size', '2150x717']]), 'hills')
-    expect([s.width, s.height, s.contentWidth, s.contentHeight]).toEqual([2150, 717, 2152, 717])
+    expect(s).toEqual({ fileWidth: 624, fileHeight: 572, width: 622, height: 569 })
   })
 
   test('no keys: the file size; not KTX2: an Error', () => {
