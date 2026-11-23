@@ -30,6 +30,9 @@ order. Follow them exactly; when a rule cannot work, say so in your report inste
     as its first parameter: `elf.walkTo(x)` → `Npc.walkTo(elf, x)`;
   - computed properties as functions of the same name: `story.talking` → `Story.talking(story)`;
     stored properties are plain fields, read directly;
+  - a stored property with a `didSet`/`willSet` becomes a `readonly` field plus
+    `setX(record, value)` holding the observer's code (`touch.isEnabled = false` →
+    `TouchController.setEnabled(touch, false)`), so writing the field directly does not compile;
   - `export const Tuning = { … } as const` for the Swift `enum Tuning`;
   - static members as module-level exports.
 - **Arguments are positional, in the Swift declaration order**, labels dropped, defaults kept:
@@ -117,6 +120,11 @@ are the stutter you see on an old iPad). In anything reached from `step` or `ren
 - `strict` is on. No `any`, no non-null `!` except right after a load-time lookup that must exist.
 - `type` aliases, not `interface`. Named exports only; no default exports.
 - Relative imports without extensions. Nothing outside `src/engine/` may import `three`.
+- `src/` is checked twice: as browser code (`src/tsconfig.json`: DOM only, no Bun or Node globals)
+  and, for every file a test imports, alongside Bun's types. So never use `process`, `Bun`,
+  `Buffer`, `__dirname`, `require` or `node:` imports in `src/`, and type timer handles as
+  `ReturnType<typeof setTimeout>`, never `number`.
+- Unused locals and parameters are errors; prefix a parameter you must keep with `_`.
 
 ## 8. Working in the repository
 
