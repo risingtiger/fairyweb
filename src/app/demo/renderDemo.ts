@@ -93,6 +93,8 @@ type Demo = {
   walk: number[]
   icon: Texture.Texture
   atlas: Texture.Texture
+  /** 622 × 569 in a 624 × 572 file: drawn to check the content scale. */
+  padded: Texture.Texture
   bytes: Texture.Texture
   bg: ParallaxBackground.ParallaxBackground
   camera: Camera.Camera
@@ -114,6 +116,8 @@ type Demo = {
   lastFrame: number
   fps: number
   cpuAverage: number
+  /** Sums since `__demo.resetTiming` (CPU = build + submit; submit = `endFrame`). */
+  timing: { frames: number; cpuMs: number; submitMs: number }
   running: boolean
 }
 
@@ -127,7 +131,7 @@ export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, para
   r.clearColor = SKY
   await Bundle.init()
   const loader = Texture.createLoader(r)
-  const [sky, hills, forest, ground, fairy, icon, atlas] = await Promise.all([
+  const [sky, hills, forest, ground, fairy, icon, atlas, padded] = await Promise.all([
     Texture.loadRepeatingU(loader, 'scenes/meadow/sky'),
     Texture.loadRepeatingU(loader, 'scenes/meadow/hills'),
     Texture.loadRepeatingU(loader, 'scenes/meadow/forest'),
@@ -135,6 +139,7 @@ export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, para
     loadSheet(loader, 'sprites/fairy/fairy'),
     Texture.load(loader, 'sprites/hud/icon-jump'),
     Texture.load(loader, 'sprites/sky-sights/sky-sights'),
+    Texture.load(loader, 'sprites/pip-wings/pip-wings'),
   ])
   const bg = ParallaxBackground.create([
     ParallaxLayer.create(sky, 1080 / 724, -875, 0.04, 0.05),
@@ -145,14 +150,14 @@ export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, para
   hud.textContent = ''
   const pinned = params.get('renderScale')
   demo = {
-    r, loader, fairy, walk: fairy.clips.get('walk')?.frames ?? [0], icon, atlas, bytes: makeByteTexture(loader), bg,
+    r, loader, fairy, walk: fairy.clips.get('walk')?.frames ?? [0], icon, atlas, padded, bytes: makeByteTexture(loader), bg,
     camera: Camera.create(0), view: { x: 0, y: 0, width: 1440, height: 1080 },
     target: { x: 0, y: 0, vx: 0, facing: 1, frozen: false, flying: false, ceremonyY: null },
     holes: makeHoles(), scale: RenderScale.create(pinned === null ? null : Number(pinned)),
     backend: MetalContext.backendName(renderer), time: 0, frames: 0, keyLeft: false, keyRight: false,
     stress: Number(params.get('quads') ?? 0), batches: Math.min(Number(params.get('batches') ?? 0), 250),
     test: params.get('test'), overlay: makeOverlay(hud), labelsWidth: 0, lastFrame: performance.now(), fps: 60,
-    cpuAverage: 0, running: !params.has('paused'),
+    cpuAverage: 0, timing: { frames: 0, cpuMs: 0, submitMs: 0 }, running: !params.has('paused'),
   }
   listenToKeys(demo)
   exposeHooks(demo)
@@ -235,9 +240,14 @@ function frame(d: Demo, seconds: number): void {
   Quads.beginFrame(r)
   if (d.test === null) drawScene(d)
   else drawTest(d, d.test)
+  const built = performance.now()
   Quads.endFrame(r)
+  const submitMs = performance.now() - built
   d.frames += 1
   d.cpuAverage += (r.cpuMilliseconds - d.cpuAverage) * 0.05
+  d.timing.frames += 1
+  d.timing.cpuMs += r.cpuMilliseconds
+  d.timing.submitMs += submitMs
   if (d.frames % Tuning.overlayEvery === 0) updateOverlay(d)
 }
 
@@ -413,6 +423,19 @@ function drawTest(d: Demo, test: string): void {
   if (test === 'edgesZoom') drawEdgeZoom(d)
   if (test === 'texels') drawTexelTest(d)
   if (test === 'parallax') drawParallaxOnly(d)
+  if (test === 'padded') drawPaddedTest(d)
+}
+
+/** pip-wings (622 × 569 inside a 624 × 572 file) at one image pixel per drawable pixel over black,
+ *  its top-left at (floor(dw / 2) − 311, floor(dh / 2) − 284): each pixel must be its texel. */
+function drawPaddedTest(d: Demo): void {
+  const r = d.r
+  r.clearColor = BLACK
+  Quads.setView(r, 0, 0, Quads.screenWidth(r), 1080)
+  const upp = 1080 / r.drawableHeight
+  const cx = Math.floor(r.drawableWidth / 2) - r.drawableWidth / 2
+  const cy = Math.floor(r.drawableHeight / 2) - r.drawableHeight / 2 + 0.5 // 569 rows: the centre is half a pixel down
+  Quads.image(r, d.padded, cx * upp, cy * upp, 622 * upp, 569 * upp)
 }
 
 /** Only the parallax layers, at the camera `moveTo` left (for seam checks). */
@@ -508,10 +531,13 @@ function drawGlowTest(d: Demo): void {
   Camera.reset(d.camera, 1500, Camera.Tuning.restY)
   Camera.frame(d.camera, 1, aspect, d.view)
   ParallaxBackground.draw(d.bg, r, d.view, d.holes, drawBeneath)
-  const saved = d.time
+  const savedTime = d.time
+  const savedX = d.target.x
   d.time = 1
+  d.target.x = 1500
   drawGlow(d)
-  d.time = saved
+  d.time = savedTime
+  d.target.x = savedX
 }
 
 // MARK: - Overlay, keys, hooks
@@ -578,6 +604,8 @@ type Hooks = {
     capture: () => { width: number; height: number; data: Uint8ClampedArray }
     timeFrames: (n: number) => { cpuMs: number; wallMs: number; quads: number; draws: number }
     heap: () => number
+    resetTiming: () => void
+    timing: () => { frames: number; cpuMs: number; buildMs: number; submitMs: number; fps: number; quads: number; draws: number }
     textures: () => Record<string, string>
   }
 }
@@ -609,6 +637,18 @@ function exposeHooks(d: Demo): void {
     },
     capture: () => capture(d),
     timeFrames: (n) => timeFrames(d, n),
+    resetTiming: () => {
+      d.timing.frames = 0
+      d.timing.cpuMs = 0
+      d.timing.submitMs = 0
+    },
+    timing: () => {
+      const t = d.timing
+      return {
+        frames: t.frames, cpuMs: t.cpuMs / t.frames, buildMs: (t.cpuMs - t.submitMs) / t.frames, submitMs: t.submitMs / t.frames,
+        fps: d.fps, quads: d.r.quadCount, draws: d.r.drawCount,
+      }
+    },
     heap: () => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? -1,
     textures: () => textureFormats(d),
   }
@@ -639,8 +679,8 @@ function timeFrames(d: Demo, n: number): { cpuMs: number; wallMs: number; quads:
 function textureFormats(d: Demo): Record<string, string> {
   const backend = d.r.renderer!.backend as unknown as { get(object: object): { texture?: { format?: string } } }
   const out: Record<string, string> = {}
-  for (const t of [d.fairy.texture, d.icon, d.atlas, d.bytes, d.bg.layers[0]!.texture]) {
-    out[t.name] = backend.get(t.gpu!).texture?.format ?? 'unknown (WebGL)'
+  for (const t of [d.fairy.texture, d.icon, d.atlas, d.padded, d.bytes, d.bg.layers[0]!.texture]) {
+    out[t.name] = `${backend.get(t.gpu!).texture?.format ?? 'unknown (WebGL)'} ${t.width}×${t.height} uMax ${t.uMax} vMax ${t.vMax}`
   }
   return out
 }
