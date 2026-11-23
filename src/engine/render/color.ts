@@ -1,6 +1,6 @@
 // Port of FairyWings/Engine/Render/Color.swift
-// PROVISIONAL: written with the shared contract (docs/ENGINE-API.md Part 1); the render package
-// owns this file and checks it against the Swift.
+// `Blend` lives in shape.ts. `packed(_ blend)` has no function here: `Quads` premultiplies the
+// colour (× the call's alpha) straight into the instance buffer when it writes a quad.
 import { hslToRGB } from '../core/math'
 
 /** A straight (not premultiplied) colour, components 0…1, in gamma space. Never linearised. */
@@ -18,12 +18,12 @@ export function rgb(r: number, g: number, b: number): Color {
   return rgba(r, g, b, 1)
 }
 
-/** Spec hsl, h in turns. */
+/** Spec hsl: h in turns (wrapping), s and l 0…1, a 0…1. */
 export function hsl(h: number, s: number, l: number, a = 1): Color {
   return hslInto({ r: 0, g: 0, b: 0, a: 1 }, h, s, l, a)
 }
 
-/** From a hex number, e.g. 0xff9fe6. */
+/** From a hex number, e.g. 0xff9fe6 (opaque unless `alpha` says otherwise). */
 export function hex(value: number, alpha = 1): Color {
   return rgba((value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff, alpha)
 }
