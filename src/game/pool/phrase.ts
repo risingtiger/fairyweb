@@ -1,0 +1,47 @@
+// Port of FairyWings/Game/Pool/Phrases.swift (Phrase)
+// SKELETON: signatures only
+
+import { notPorted } from '../notPorted'
+import type { SkySight } from './skySight'
+
+/** One phrase of the reading pool, shared by every level: its word orders, the picture it describes
+ *  (`SkySight`), near misses of that picture (each one part different) and how hard it is to read.
+ *
+ *  Every reading challenge, in any level, takes a phrase from the pool (`PhrasePool`) and one of its
+ *  word orders at random, so the same picture comes up worded new ways ("A Duck In A Tub", "A Tub
+ *  With A Duck") and she can't just remember them. The letters left out the fill-the-gaps way come
+ *  from the words (`PhraseWords`), not from the phrase. */
+export type Phrase = {
+  /** Its first word order, lower case, spaces → hyphens: "a-duck-in-a-tub". The grown-up's
+   *  weights, difficulties and on/off are kept under it. */
+  readonly id: string
+  /** The word orders, each as read ("A Duck In A Tub"); at least two. */
+  readonly variants: readonly string[]
+  /** What it describes. */
+  readonly picture: SkySight
+  /** Near misses: each differs from `picture` in one part. Levels show two (Level 1 cycles all). */
+  readonly decoys: readonly SkySight[]
+  /** How hard it is to read, 1 (a first reader) … 10 (hard): the pool's own rating; the grown-up can
+   *  change it (`PhraseSettings`). */
+  readonly difficulty: number
+  /** For the grown-up: what to look for ("the big pink ball", "a duck in a tub"). */
+  readonly hint: string
+}
+
+/** `id` is `slug(variants[0])`; `hint` null is `variants[0]` lower-cased. Load time. */
+export function create(
+  _difficulty: number, _picture: SkySight, _decoys: readonly SkySight[], _variants: readonly string[],
+  _hint: string | null = null,
+): Phrase {
+  return notPorted('Phrase.create')
+}
+
+/** Word order `n`'s words (the first for one that isn't there). */
+export function words(_phrase: Phrase, _n: number): string[] {
+  return notPorted('Phrase.words')
+}
+
+/** "A Duck In A Tub" → "a-duck-in-a-tub" (punctuation dropped). */
+export function slug(_text: string): string {
+  return notPorted('Phrase.slug')
+}
