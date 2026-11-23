@@ -26,11 +26,20 @@ called from `step`/`render`; it allocates nothing. Everything else is load or ev
 
 | Export | What it does |
 |---|---|
-| `createRenderer(canvas, forceWebGL = false): Promise<WebGPURenderer>` | Makes and initialises the renderer: opaque, no antialias/depth/stencil, gamma passthrough, `sortObjects` off, pixel ratio 1. WebGL2 when WebGPU is missing or `forceWebGL` (`?webgl`). |
-| `backendName(renderer)` | `'WebGPU'` or `'WebGL2'` (after `createRenderer`). |
+| `MetalContext` | `{ readonly renderer, readonly backend: 'WebGPU' \| 'WebGL2', onDeviceLost: ((reason: string) => void) \| null }`. |
+| `create(canvas, forceWebGL = false): Promise<MetalContext>` | Makes and initialises the renderer: opaque, no antialias/depth/stencil, gamma passthrough, `sortObjects` off, pixel ratio 1. WebGL2 when WebGPU is missing or `forceWebGL` (`?webgl`). Pass `context.renderer` to `Quads.create`. |
+| `backendName(renderer)` | `'WebGPU'` or `'WebGL2'`. |
+
+**Device loss.** iPadOS Safari can drop a backgrounded tab's GPU process; WebGL2 can lose its
+context. Either way three stops rendering for good and the canvas freezes. `create` routes both
+(WebGPU's `device.lost`, WebGL2's `webglcontextlost`) to `context.onDeviceLost(reason)`, called
+once; **the boot code sets it** and shows a "tap to reload" card. Left null, the loss is logged once
+with a clear message.
 
 The iOS pipeline, samplers and white texture live elsewhere on the web (the quad material, the
-textures, `quadPasses.ts`); WebGPU's queue paces the CPU, so there is no in-flight semaphore.
+textures, `quadPasses.ts`); WebGPU's queue paces the CPU, so there is no in-flight semaphore. An
+iPad on plain `http://<LAN-IP>` has no secure context, so no WebGPU: it gets the WebGL2 fallback,
+which re-sends the whole ~1 MB frame buffer every frame. It is a fallback, not a target.
 
 ## `render/color.ts` — `Color` (port of `Color.swift`)
 
@@ -50,11 +59,12 @@ counterpart: `Quads` premultiplies when it writes the quad. Every draw call take
 
 | Export | What it does |
 |---|---|
-| `create(renderer = null): Quads` | Made once. With a renderer from `MetalContext.createRenderer` it draws (and compiles both pipelines now); with `null` it is **headless**: quads, views, batching and every stat work, nothing is drawn (`bun test`). |
+| `create(renderer = null): Quads` | Made once. With `MetalContext.create(…).renderer` it draws (and compiles both pipelines now); with `null` it is **headless**: quads, views, batching and every stat work, nothing is drawn (`bun test`). |
 | `Tuning` | `maxQuads` 16 384, `maxBatches` 256, `maxViews` 48, `maxGaps` 16, `maxGlowLayers` 2, `glowScale` 0.5, `viewHeight` 1080. |
 | `beginFrame(r)` | Fits the canvas (size × min(dpr, 2) × `r.renderScale`, never 0 × 0), resets the frame, selects the screen view. The frame driver calls it. |
 | `endFrame(r)` | Closes an open glow layer, counts draws, uploads the frame (one buffer write), renders the glow passes then the main pass. The frame driver calls it. |
 | `screenWidth(r)` | Width of a 1080-tall view at the drawable's aspect. |
+| `setDrawableSize(r, width, height)` | Headless only (tests): the drawable size `beginFrame` would take from the canvas. |
 | `setView(r, x, y, width, height)` | **Frame path.** Plain view centred on (x, y). Switching is free (the view index rides on each quad). |
 | `setViewCamera(r, view)` | **Frame path.** The same from a `CameraView`. |
 | `setViewStyle(r, x, y, w, h, style)` | **Frame path.** Textured quads get saturation, haze, top fade. |
@@ -69,7 +79,8 @@ counterpart: `Quads` premultiplies when it writes the quad. Every draw call take
 | `quad(r, shape, x, y, w, h, rotation, skew, u0, v0, u1, v1, color, alpha, blend, param, texture = null, wrapU = false)` | **Frame path.** The raw call; for shapes `u0…v1` are the extra floats. |
 | `Skin`, `setSkin(r, shape, skin \| null)` | A painted picture drawn wherever that shape is asked for; only the shape colour's alpha is kept. |
 | `beginGlowLayer(r)`, `endGlowLayer(r)`, `isGlowLayerAvailable(r)` | **Frame path.** See the glow layer. |
-| Fields | `clearColor` (assign a constant), `glowLayersEnabled`, `renderScale` (the frame driver copies `RenderScale`'s value in), `drawableWidth/Height`, `viewWidth/Height`; stats of the last frame: `quadCount`, `drawCount`, `glowDrawCount`, `glowLayerCount`, `glowCompositeArea`, `droppedQuads`, `viewCount`, `cpuMilliseconds` (beginFrame → end of endFrame). |
+| Writable fields | `clearColor` (game code; assign a constant `Color`), `glowLayersEnabled` (game code / `?noGlowLayer`), `renderScale` (**the frame driver** copies `RenderScale.update`'s result in before `beginFrame`), `quadCount` (tests may zero it to count one draw call). |
+| Read-only fields | `drawableWidth/Height` (pixels, from the canvas at `beginFrame`), `viewWidth/Height`, `renderer`, `passes`; stats of the last frame: `quadCount`, `drawCount`, `glowDrawCount`, `glowLayerCount`, `glowCompositeArea`, `droppedQuads` (past 16 384), `lostQuads` (textured quads with no batch left, past 256), `viewCount`, `cpuMilliseconds` (beginFrame → end of endFrame). Everything else on the record is internal (`data`, batches, view and glow state): `readonly` to game code, written only inside `quads.ts`. |
 
 Texture coordinates are always 0…1 of the **original image**: `Quads` multiplies them by the
 texture's `uMax`/`vMax` (padding, below) when it writes the quad — sheet frames included.
@@ -83,8 +94,10 @@ Procedural shapes never break a batch (they join whatever is open; a batch of on
 (the layer's quads sit between in the buffer); the composite claims it, so the shapes after it join.
 iOS bound 8 textures per draw, so the web makes more draws where several sheets interleave: one
 sample per fragment and one texture binding per draw are what keep the WebGPU fragment stage
-cheap. Order sprites by sheet where the art allows. Out of batches (256) textured quads are lost
-(as on iOS); past 16 384 quads every quad is dropped and counted in `droppedQuads`.
+cheap. Watch `drawCount` in the stats; draw order is the Swift's and is never changed to save draws —
+raise any reordering with the coordinator. Out of batches (256), textured quads are lost (as on
+iOS), counted in `lostQuads` and warned about once; past 16 384 quads every quad is dropped and
+counted in `droppedQuads`.
 
 ### The glow layer
 
@@ -110,15 +123,25 @@ Quads.endGlowLayer(r)
 
 ## `render/texture.ts` — `Texture` (port of `TextureLoader.swift`)
 
+Every field of both records is `readonly`; only this module writes (`disposed`) through a private
+mutable alias.
+
 | Export | What it does |
 |---|---|
-| `Texture` | `name`, `width`/`height` (the image's **original** size), `uMax`/`vMax` (share of the file the image fills), `gpu` (null headless), `repeatU`, `disposed`. Compare with `===`. |
-| `createLoader(r)` | Once, from the `Quads` (KTX2Loader, transcoder at `./vendor/basis/`). |
-| `load(loader, stem): Promise<Texture>` | `stem + '.ktx2'` through `Bundle`, transcoded (ASTC on Apple GPUs, BC7 on desktop), uploaded now. Clamp in U and V, linear + linear-mip filtering, no colour space. |
-| `loadRepeatingU(loader, stem)` | The same, repeating in U (parallax layers). Throws if the file was padded in width. |
-| `dispose(texture)` | Frees the GPU texture (a level's textures when the next level takes over; iOS relied on ARC). Drawing it afterwards throws. Its batch meshes are recycled. |
-| `fromBytes(loader, name, w, h, bytes, repeatU = false)` | A texture from premultiplied RGBA bytes (generated pictures, the byte-exact check). |
-| `create(gpu, name, w, h, repeatU = false, uMax = 1, vMax = 1)` | Wraps a three texture (or none, headless) — Swift's `Texture.init`. |
+| `Texture` | `name`; `width`, `height` (the image's **original** size, pixels, from `fairyweb.size`); `uMax`, `vMax` (original ÷ file size, 1 unless padded); `gpu` (the three texture, null headless); `repeatU` (loaded with `loadRepeatingU`); `disposed`. Compare with `===`. |
+| `Loader` | `renderer` (null headless), `ktx2` (three's `KTX2Loader`, null headless), `disposed`. |
+| `createLoader(r: Quads.Quads): Loader` | Once per level is fine: a KTX2Loader with **2** transcoder workers (`Tuning.workerLimit`; three's default is 4, each keeping a WASM heap as large as its largest job), transcoder at `./vendor/basis/`. Headless quads make a loader that cannot load. |
+| `disposeLoader(loader)` | Ends the workers and their WASM heaps. Call it once a level's textures have loaded; make a new loader for the next level. Loading with a disposed loader throws. |
+| `load(loader, stem): Promise<Texture>` | `stem + '.ktx2'` through `Bundle`; reads `fairyweb.size` from the bytes, transcodes (ASTC on Apple GPUs, BC7 on desktop; the chosen format is logged once per session, loudly if uncompressed), uploads now, then **frees the CPU copy** of the mips (WebGPU; the WebGL2 fallback keeps it). Clamp in U and V, linear + linear-mip filtering, no colour space. Throws if the file is missing, is not KTX2, lacks a valid `fairyweb.size`, or has a malformed key/value block. |
+| `loadRepeatingU(loader, stem): Promise<Texture>` | The same, repeating in U (parallax layers). Throws if the file was padded in width (`uMax ≠ 1`; the pipeline refuses to build one). |
+| `dispose(texture)` | Frees the GPU texture (a level's textures when the next level takes over; iOS relied on ARC). Its batch meshes go to the next new texture. Drawing it afterwards throws. |
+| `fromBytes(loader, name, w, h, bytes, repeatU = false): Texture` | A texture from premultiplied RGBA bytes, top row first, no mips (generated pictures, the self-test). |
+| `create(gpu, name, w, h, repeatU = false, uMax = 1, vMax = 1): Texture` | Wraps a three texture (or none, headless: tests) — Swift's `Texture.init`. |
+
+**What throws when (wrapU).** `Quads.image`/`Quads.quad` with `wrapU = true` throw at once if the
+texture's `repeatU` is false. A `repeatU` texture always has `uMax` 1 (checked by
+`loadRepeatingU`), so its u may run past 0…1. `ParallaxLayer.create` throws for a texture without
+`repeatU`. Any draw with a disposed texture throws.
 
 - **Files:** KTX2, UASTC + zstd, premultiplied at build time, linear transfer, top-left origin,
   mips inside (sheets 4 levels, scenes the full chain). The DFD premultiplied flag is not read.
@@ -127,7 +150,8 @@ Quads.endGlowLayer(r)
   loader reads that key from the file's bytes *before* handing them to the transcoder; then
   `uMax = width / fileWidth`, `vMax = height / fileHeight`. Measured on `pip-wings` (622 × 569 in
   624 × 572): drawn one image pixel per screen pixel, the right-hand part matches the source PNG
-  with mean |Δ| 3.1/255; one pixel off would be 19.6.
+  with mean |Δ| 3.1/255; one pixel off would be 19.6. The self-test checks it byte-exactly on an
+  8 × 8 file holding a 6 × 6 image.
 - **Clamp:** the fragment stage takes `rgb = min(rgb, a)` right after sampling (block compression
   leaves rgb up to 80/255 above alpha, which glows as halos under premultiplied blending). Not for
   the glow composite, whose additive light is rgb above alpha on purpose.
@@ -135,10 +159,10 @@ Quads.endGlowLayer(r)
   (one sample per fragment, one binding per draw), so a looping strip is loaded with
   `loadRepeatingU`; the u range is passed unwrapped (no `fract`, so derivatives and mip selection
   stay continuous) and the hardware repeat filters across the seam; the pipeline builds those mips
-  with wrapping edges. Measured at the meadow's tile seams: the column difference at the seam sits
-  at the 73rd–75th percentile of all columns for sky and hills (no seam); the ground's seam is at
-  the 99.8th percentile because `ground.png` itself does not tile (its own wrap difference is in
-  its top 0.05 %).
+  with wrapping edges. Measured at the meadow's tile seams (on test encodes of the same art): the
+  column difference at the seam sits at the 73rd–75th percentile of all columns for sky and hills
+  (no seam); the ground's seam is at the 99.8th percentile because `ground.png` itself does not
+  tile (its own wrap difference is in its top 0.05 %).
 - Measured texel fidelity, fairy sheet at one texel per pixel vs the source PNG premultiplied:
   mean |Δ| 3.5/255, bias −0.15 (an sRGB mix-up would show a bias of tens), partial-alpha mean 5.6.
 
@@ -175,10 +199,19 @@ restY + (camera.y − restY) × factorY), u anchored to the world in double prec
 
 ## `core/renderScale.ts` — `RenderScale` (no Swift counterpart)
 
-`create(pinned = null)`, `update(rs, frameSeconds): number`, `Tuning` (`steps` 1 → 0.85 → 0.75 →
-0.6, `budgetMs` 18, `holdSeconds` 2, `smoothing` 0.1, `maxFrameSeconds` 0.25). When the smoothed
-displayed-frame time stays over budget for 2 s the scale steps down; it never steps back up; a
-pinned value (`?renderScale=`) stays. Whoever drives frames feeds it and copies the result into
+| Export | What it does |
+|---|---|
+| `create(pinned = null)` | At scale 1, or fixed at `pinned` (`?renderScale=`). |
+| `update(rs, frameSeconds): number` | **Frame path.** Feed every displayed frame's duration; returns the scale. |
+| `setPaused(rs, paused)` | No sampling while a level loads (hitches are not GPU load). |
+| `reset(rs)` | Back to 1 (or the pinned value), governing again: at each level start. |
+| `Tuning` | `steps` 1 → 0.85 → 0.75 → 0.6, `budgetMs` 18, `holdSeconds` 2, `settleSeconds` 1, `minImprovement` 0.15, `smoothing` 0.1, `maxFrameSeconds` 0.25. |
+
+When the smoothed frame time stays over budget for 2 s the next scale down is tried — as a
+**probe**: if one second later the frame time has not dropped by 15 %, the slowness was not fill
+rate (Low Power Mode's 30 Hz cap, vsync, the CPU), so the step is undone and the governor latches
+until `reset`. A step that helped is kept; it never steps back up within a level. The boot code /
+frame driver feeds it, pauses it around loads, resets it per level, and copies the scale into
 `r.renderScale`; `Quads.beginFrame` resizes the canvas when it changes.
 
 ## Shapes
@@ -214,8 +247,9 @@ integer hash, value noise, Worley cells, the island, the ragged gap cut-outs.
   `shaderTypes.ts`). `endFrame` sends the used part with **one** `writeBuffer` (a persistent update
   range on one `StorageBufferAttribute`). No uniforms at all: per draw three binds only the texture,
   its sampler and the buffer.
-- **No vertex attributes.** The vertex stage finds its quad from `vertex_index` (a shared index
-  buffer, 4 vertices per quad), so a batch is just an index range of the one buffer (three has no
+- **No vertex attributes.** The vertex stage finds its quad from `vertex_index` (a shared 16-bit
+  index buffer on WebGPU — 32-bit on WebGL2, which restarts primitives at 0xFFFF — 4 vertices per
+  quad), so a batch is just an index range of the one buffer (three has no
   first-instance offset). The view index rides on the quad; views and gaps are read from the same
   buffer (style reads only for `styled` quads).
 - **Batches are pooled meshes, one pool per texture**, so a mesh always shows the same texture and
@@ -225,10 +259,12 @@ integer hash, value noise, Worley cells, the island, the ragged gap cut-outs.
 - **Fragment stage:** the texture sample and every derivative (`dpdx`/`dpdy` of p, `fwidth(r)`) come
   first, in uniform control flow, then a real branch on the shape id (checked in the generated WGSL).
   Shapes that anti-alias with `fwidth(d)` of their own distance (heart, box, star, arrow, moon, fish)
-  evaluate it one pixel right and one down instead (exactly the hardware's difference; p is affine,
-  so its derivatives are exact). Shape quads sample texel (0, 0) at mip 0 (always cached).
+  evaluate d at the neighbouring pixel in x and in y as well (three emits `dpdy` negated, so the y
+  neighbour is the one above). p is affine across a quad, so its derivatives are exact; the result
+  is a per-pixel forward difference where the hardware takes one per 2 × 2 quad, so they agree to
+  within the change of d's slope over a pixel. Shape quads sample texel (0, 0) at mip 0.
 - **WebGL2 fallback** (`?webgl`) works: the buffer is read through three's PBO texture, which is
-  re-sent whole each frame (fallback only); same readbacks as WebGPU.
+  re-sent whole each frame (~1 MB; fallback only); the self-test passes 10/10 there too.
 
 ## Measured (Chrome on this Mac, WebGPU, 2048 × 1536 drawable; frames paced by GPU completion)
 
@@ -243,14 +279,16 @@ Cost per additional batch ≈ 0.75 µs on this machine (36 → 211 draws: +0.13 
 the demo's own per-quad maths. Expect the A12X in Safari to be roughly 3–5× slower on the CPU:
 about 0.6–1 ms for 2 500 quads, 2–2.7 ms for 8 000, 3–4 µs per draw — inside the 6 ms budget.
 
-**Allocation:** our frame path allocates nothing — a headless test runs 3 000 full frames (every
-draw call, views, gaps, a glow layer, parallax) with no heap growth (`tests/engine/render/
-allocation.test.ts`), and in the browser, with three's `render` stubbed out, the demo frame grew
-the heap by 0 bytes over 2 000 frames. three.js and Chrome's WebGPU bindings allocate inside
-`render()`: about 0.6 KB per pass with nothing in it and ~0.2 KB per draw in isolation (command
-encoder, pass, command buffer and canvas-view wrappers, `renderBundles = []`, descriptor objects),
-4–7 KB per full demo frame in situ, i.e. a young-generation collection every few seconds. Not
-avoidable without patching three.
+**Allocation:** our frame path allocates nothing. `tests/engine/render/allocation.test.ts` runs a
+full headless frame (every draw call, views past the 48-view limit, gaps, a glow layer, parallax,
+16 384 quads and a dropped one) in three windows of 2 000 frames after a collection and requires
+JSC's `heapCapacity` — which grows with every block the allocator takes and does not wait for a
+collection — to stay exactly unchanged; it measures 0, and catches as little as three small arrays
+per frame (≈230 KB per window). Inside three.js and the browser's WebGPU bindings, `render()`
+allocates per pass and per draw (command encoder, pass, command buffer and canvas-view wrappers,
+`renderBundles = []`, descriptor objects); Chrome's `performance.memory` is too coarse to give a
+reliable figure, but it is of the order of a few KB per frame: a young-generation collection every
+few seconds, not avoidable without patching three.
 
 ## Differences from the iOS renderer
 
@@ -259,21 +297,70 @@ avoidable without patching three.
 - U addressing belongs to the texture (`loadRepeatingU`), not the quad; `wrapU` on a clamped texture
   throws.
 - f32 instance data (64 bytes) instead of 48 bytes with halves; positions keep full precision.
-- `fwidth(d)` of shape distances by one-pixel differences (WGSL uniformity), same result.
+- `fwidth(d)` of shape distances by per-pixel forward differences (WGSL uniformity); within the
+  change of slope over one pixel of the hardware's per-quad difference.
 - Textures come pre-premultiplied in KTX2; original size from `fairyweb.size`, UVs scaled on the CPU;
   `rgb = min(rgb, a)` after sampling; `Texture.dispose`.
 - The canvas size and render scale are the renderer's business (`beginFrame`); iOS's host set
   `drawableSize`.
-- No GPU timer, no in-flight semaphore, no load-time premultiply kernel.
+- No GPU timer, no in-flight semaphore, no load-time premultiply kernel; device loss is reported
+  (`MetalContext.onDeviceLost`); the render scale governs itself (`RenderScale`).
 
 ## Gotchas for game porters
 
 - Pass UVs in 0…1 of the original image, never of the file; never pre-scale by `uMax`.
 - `drawBeneath` and any callback: a function made once. A closure at the call allocates per frame.
 - Interleaving two sheets sprite by sprite costs a draw each time; shapes in between cost nothing.
+  Past 256 batches textured quads are lost: watch `lostQuads` (and the one-time console warning).
 - Keep `Quads` stats reads after `endFrame`; `endFrame` recomputes `drawCount` and friends (as iOS).
 - `Texture.dispose` a level's textures only after the last frame that draws them; drawing one after
   throws.
 - A third glow layer silently draws inline; crisp things in a glow layer go soft.
 - Headless (`Quads.create(null)`) behaves exactly like the GPU path for counts: test game drawing
-  under `bun test` with `Texture.create(null, name, w, h)` textures.
+  under `bun test` with `Texture.create(null, name, w, h)` textures and `Quads.setDrawableSize`.
+- `Color.WHITE`/`BLACK`/`CLEAR` and `Quads.PLAIN_STYLE` are frozen: copy them (`{ ...PLAIN_STYLE }`)
+  to make a variant.
+- `Texture.disposeLoader` after a level's loads; a new `createLoader` for the next level.
+
+## Self-test (`?demo=render&selftest`, `window.__demo.selfTest()`)
+
+Ten checks by readback and inspection, each reporting what it read: clear-colour passthrough;
+byte-exact texture passthrough (16 × 16 RGBA8); premultiplied "over" (128, 0, 128) and additive
+(255, 0, 128); three textures interleaved A B C A B in one frame, 5 draws, each showing its own
+texels; a texture first used mid-frame; a padded texture's UV mapping (6 × 6 image in an 8 × 8 file,
+36/36 exact, no padding visible); the `min(rgb, a)` clamp (rgb above alpha clamped, rgb under alpha
+0 gone); the glow layer within 3/255 of inline; the storage attribute's single persistent upload
+range and its byte count; the generated shader (no texture-matrix uniform; sample and derivatives
+ahead of the shape branch). Chrome on this Mac: **10/10 on WebGPU and 10/10 on WebGL2**. Breaking
+the `clearUpdateRanges` or `updateMatrix` coupling (below) makes the matching check fail with a
+specific message (tried).
+
+## three.js internals this renderer relies on (r187)
+
+All three were verified against three r187's source; each is guarded by the self-test. If three
+changes, these break silently (no error), so re-run the self-test on every three upgrade.
+
+1. **The texture swap in `onBeforeRender`.** One material serves every batch; each batch mesh's
+   `onBeforeRender` sets the shared texture node's `value` to the mesh's texture. This relies on
+   `Renderer.renderObject` calling `object.onBeforeRender` (`src/renderers/common/Renderer.js:3924`)
+   before `_renderObjectDirect` updates the bindings (`Renderer.js:4083`), and on
+   `NodeSampledTexture.update` / `NodeSampler.update` re-reading `textureNode.value`
+   (`src/renderers/common/nodes/NodeSampledTexture.js:58`, `NodeSampler.js:48`). If three cached the
+   value or reordered those calls, every batch would show one texture. Guard: "interleaved textures
+   A B C A B" and "a texture first used mid-frame".
+2. **The persistent upload range.** The storage attribute holds one update range object whose
+   `count` changes per frame; three would drop it after each upload
+   (`src/renderers/webgpu/utils/WebGPUAttributeUtils.js:328` calls `clearUpdateRanges()`, ranges read
+   at `:272`), so `clearUpdateRanges` is replaced on that attribute by a no-op. If three stopped
+   calling it the override is harmless; if it read ranges differently, the upload could shrink to
+   nothing (stale quads) or grow to the whole 1 MB buffer each frame. Guard: "one persistent upload
+   range".
+3. **No texture matrix.** A TextureNode made without a uv turns on `updateMatrix`
+   (`src/nodes/accessors/TextureNode.js:190`), and `sample()` (`:804`) clones through that
+   constructor, so three adds a per-object `mat3` uniform and a multiply per fragment (`:480`). The
+   material sets `updateMatrix = false` on the sampled node. If the flag moved, the uniform would come
+   back: correct pictures, but a uniform buffer per draw. Guard: "shader: no uv matrix".
+
+On the WebGL2 fallback, three copies a storage attribute into a DataTexture over a new, padded array
+once (`src/renderers/webgl-fallback/nodes/GLSLNodeBuilder.js:472–478`) and never refreshes it; the
+renderer copies the frame into that array and flags the texture each frame.
