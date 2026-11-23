@@ -88,7 +88,7 @@ function fractDouble(x: number): number {
  * points beyond `capacity` are ignored. Existing particles keep their positions; new ones start at
  * the anchor.
  */
-export function setFormation(s: Swarm, points: readonly Vec2[]): void {
+export function setFormation(s: Swarm, points: readonly Readonly<Vec2>[]): void {
   const old = s.count
   const n = Math.min(points.length, s.capacity)
   for (let i = 0; i < n; i++) setVec(s.slots[i], points[i].x, points[i].y)

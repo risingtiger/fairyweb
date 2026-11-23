@@ -1,15 +1,18 @@
 // Port of FairyWings/Engine/Text/StrokeFont.swift
 import type { Vec2 } from '../core/math'
 
-/** A point spread along a glyph's strokes, with the stroke's direction there. */
+/**
+ * A point spread along a glyph's strokes, with the stroke's direction there. Read only: `points`
+ * hands out its cache, so copy the fields out (`x + p.position.x * h`), never change them.
+ */
 export type StrokePoint = {
   /**
    * Position in glyph units (re-centred: x about the glyph's middle, y −0.5 at the cap top, +0.5
    * on the baseline; multiply by the letter height for world units).
    */
-  position: Vec2
+  readonly position: Readonly<Vec2>
   /** Unit tangent of the stroke segment the point lies on. */
-  tangent: Vec2
+  readonly tangent: Readonly<Vec2>
 }
 
 /** One letter of the stroke font. */
@@ -17,7 +20,7 @@ export type Glyph = {
   /** The character it draws. */
   readonly character: string
   /** Its strokes as polylines, re-centred (see `StrokePoint.position`). */
-  readonly strokes: readonly (readonly Vec2[])[]
+  readonly strokes: readonly (readonly Readonly<Vec2>[])[]
   /** Advance width in letter heights: max(x extent, 0.18). */
   readonly width: number
   /**
