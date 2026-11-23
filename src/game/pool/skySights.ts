@@ -89,8 +89,22 @@ export function brushAt(_b: Brush, _u: number, _v: number, _k: number, _pose: Sk
   return notPorted('SkySights.Brush.at')
 }
 
+/** The animals' heights, on a log or in a tub or a box, row units: frog 150, duck 175, fox 215
+ *  (Swift `Painted.critterHeight`). (Ported: a table.) */
+export function paintedCritterHeight(c: SkySight.Critter): number {
+  switch (c) {
+    case 'frog':
+      return 150
+    case 'duck':
+      return 175
+    case 'fox':
+      return 215
+  }
+}
+
 /** The painted sizes, row units: the flower's and the ship's height, the bug's, the owl's; the
- *  sheep's, the leaf's, the ladybug's and the lone hat's width; a dot's. */
+ *  sheep's, the leaf's, the ladybug's and the lone hat's width; a dot's (Swift `SkySights.Painted`;
+ *  its function is `paintedCritterHeight`). */
 export const Painted = {
   flowerHeight: 310,
   bugHeight: 100,
@@ -104,10 +118,6 @@ export const Painted = {
   /** A hat sits this far below the very top of a head (row units, at the owl's size). */
   hatSink: 22,
   pigHeight: 240,
-  /** The animals' heights, on a log or in a tub or a box: frog 150, duck 175, fox 215. */
-  critterHeight(c: SkySight.Critter): number {
-    return c === 'frog' ? 150 : c === 'duck' ? 175 : 215
-  },
   logWidth: 340,
   tubWidth: 290,
   boxWidth: 270,

@@ -30,12 +30,12 @@ import { notPorted } from '../notPorted'
 /** What a sound challenge tells the story (the Swift protocol; Vec2 arguments spelt out). */
 export type PhonicsEvents = {
   /** She tapped a sound at screen point (x, y): she should say it now. */
-  phonicsPicked(x: number, y: number): void
+  phonicsPicked: (x: number, y: number) => void
   /** The grown-up confirmed the sound she said: it's hers. `sound` is its letters, (x, y) its
    *  middle on the screen and `height` its letter height there (screen units). */
-  phonicsCollected(sound: string, x: number, y: number, height: number): void
+  phonicsCollected: (sound: string, x: number, y: number, height: number) => void
   /** A sound flew past without being confirmed. */
-  phonicsMissed(): void
+  phonicsMissed: () => void
 }
 
 /** Tunables. */

@@ -190,19 +190,23 @@ export function faceAt(_face: Face, _u: number, _v: number, _out: Vec2): Vec2 {
  *  `hat` of the usual size. Swift defaults: du 0, k 1, top −0.5, bottom 0.5, hat 1. */
 export type FaceLayout = { du: number; k: number; top: number; bottom: number; hat: number }
 
-/** How the painted art (`MeadowArt`) sits on it, fractions of its size: each body's visible width
- *  (of the squashed width, `fill`), where things go on each painted body (`layout`: the moon is
- *  chunkier than the shader's: its face sits further in and bigger), the face's width and drop below
- *  its middle, the tooth's width, the dish's width and how far its rim sits above the bottom, the
+/** Each painted body's visible width, of the squashed width (Swift `Painted.fill`). */
+export function paintedFill(_shape: ThingShape.ThingShape): number {
+  return notPorted('ClueThing.Painted.fill')
+}
+
+/** Where things go on each painted body (the moon is chunkier than the shader's: its face sits
+ *  further in and bigger). A shared constant record per shape (Swift `Painted.layout`). */
+export function paintedLayout(_shape: ThingShape.ThingShape): Readonly<FaceLayout> {
+  return notPorted('ClueThing.Painted.layout')
+}
+
+/** How the painted art (`MeadowArt`) sits on it, fractions of its size (Swift `ClueThing.Painted`;
+ *  its two functions are `paintedFill` and `paintedLayout`): the face's width and drop below its
+ *  middle, the tooth's width, the dish's width and how far its rim sits above the bottom, the
  *  chick's and the hat's width (the add-ons are measured on the ball: docs/objects/prompt.md,
  *  unit C). */
 export const Painted = {
-  fill(_shape: ThingShape.ThingShape): number {
-    return notPorted('ClueThing.Painted.fill')
-  },
-  layout(_shape: ThingShape.ThingShape): Readonly<FaceLayout> {
-    return notPorted('ClueThing.Painted.layout')
-  },
   faceWidth: 0.66,
   faceDrop: 0.02,
   toothWidth: 0.12,

@@ -42,7 +42,8 @@
 // and front halves). Reading the whole sentence allocates nothing after `create`.
 //
 // The Swift class conforms to `PhonicsEvents`: `phonicsPicked`, `phonicsCollected` and
-// `phonicsMissed` below, which the turn hands to its `flying` challenge as a record.
+// `phonicsMissed` below, which the turn hands to its `flying` challenge as a record
+// (`phonicsEvents`).
 
 import type { Vec2 } from '../../engine/core/math'
 import type * as InputState from '../../engine/input/inputState'
@@ -356,4 +357,10 @@ export function phonicsCollected(_turn: ReadingTurn, _sound: string, _x: number,
 /** A flying letter rushed past (nothing happens). */
 export function phonicsMissed(_turn: ReadingTurn): void {
   return notPorted('ReadingTurn.phonicsMissed')
+}
+
+/** This turn as its `flying` challenge's `PhonicsEvents` record (Swift's conformance). Load time:
+ *  it makes closures. */
+export function phonicsEvents(_turn: ReadingTurn): PhonicsChallenge.PhonicsEvents {
+  return notPorted('ReadingTurn.phonicsEvents')
 }
