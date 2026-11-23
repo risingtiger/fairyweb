@@ -11,6 +11,7 @@ import {
 import type { Texture as ThreeTexture, WebGPURenderer } from 'three/webgpu'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import * as Bundle from '../core/bundle'
+import * as Ktx2Header from './ktx2Header'
 import type * as Quads from './quads'
 
 /** Tunables. */
@@ -21,24 +22,35 @@ export const Tuning = {
 
 /**
  * A loaded GPU texture plus the facts the renderer needs. Compare with `===`.
- * `gpu` is null only for textures made headless (tests). `repeatU`: sampled with repeat in U
- * (`loadRepeatingU`), the only kind a `wrapU` quad may use.
+ *
+ * `width`/`height` are the image's original size (what iOS reports, what game code reasons in);
+ * the file may be larger (block compression wants multiples of 4, see `ktx2Header.ts`). Game code
+ * passes texture coordinates in 0…1 of the original image; `Quads` multiplies them by
+ * `uMax`/`vMax`, the share of the file the image fills (both 1 for most files), when it writes a
+ * quad. `gpu` is null only for textures made headless (tests). `repeatU`: sampled with repeat in U
+ * (`loadRepeatingU`), the only kind a `wrapU` quad may use (its `uMax` is always 1).
  */
 export type Texture = {
   readonly name: string
-  /** Size of mip level 0, pixels. */
+  /** The image's original size, pixels. */
   readonly width: number
   readonly height: number
+  readonly uMax: number
+  readonly vMax: number
   readonly gpu: ThreeTexture | null
   readonly repeatU: boolean
+  /** Set by `dispose`; drawing it afterwards is an Error. */
+  disposed: boolean
 }
 
 /** Made once from the renderer; loads KTX2 files through `Bundle`. */
 export type Loader = { readonly renderer: WebGPURenderer | null; readonly ktx2: KTX2Loader | null }
 
 /** Wraps a three texture (or nothing, headless) as a `Texture` (Swift `Texture.init(_:name:)`). */
-export function create(gpu: ThreeTexture | null, name: string, width: number, height: number, repeatU = false): Texture {
-  return { name, width, height, gpu, repeatU }
+export function create(
+  gpu: ThreeTexture | null, name: string, width: number, height: number, repeatU = false, uMax = 1, vMax = 1,
+): Texture {
+  return { name, width, height, uMax, vMax, gpu, repeatU, disposed: false }
 }
 
 /** The renderer comes from `Quads` (headless quads make a loader that cannot load). */
@@ -56,10 +68,19 @@ export function load(loader: Loader, stem: string): Promise<Texture> {
 
 /** Like `load`, but the texture repeats in U (clamp in V): parallax layers, drawn with `wrapU`.
  *  iOS chose a repeat sampler per quad; on the web the sampler belongs to the texture (one sample
- *  per fragment, one binding per batch), so a looping strip is loaded as one. Its mips must have
- *  been built with wrapping edges (`toktx --wmode wrap`) so they tile as seamlessly as level 0. */
+ *  per fragment, one binding per batch), so a looping strip is loaded as one. The pipeline builds
+ *  such files a whole multiple of 4 wide (resampled, so `uMax` is 1) with mips made with wrapping
+ *  edges, so they tile as seamlessly as level 0. */
 export function loadRepeatingU(loader: Loader, stem: string): Promise<Texture> {
   return loadWith(loader, stem, true)
+}
+
+/** Frees the GPU texture (a level's textures go when the next level takes over; iOS relied on ARC).
+ *  Drawing it afterwards is an Error. Event time. */
+export function dispose(texture: Texture): void {
+  if (texture.disposed) return
+  texture.disposed = true
+  if (texture.gpu !== null) texture.gpu.dispose()
 }
 
 /** A texture made from premultiplied RGBA bytes, top row first (pictures made at run time, and the
@@ -74,14 +95,21 @@ export function fromBytes(loader: Loader, name: string, width: number, height: n
 }
 
 async function loadWith(loader: Loader, stem: string, repeatU: boolean): Promise<Texture> {
-  if (loader.ktx2 === null || loader.renderer === null) throw new Error(`Texture.load needs a renderer (${stem})`)
-  const url = Bundle.url(`${stem}.ktx2`)
-  const gpu = await loader.ktx2.loadAsync(url).catch((error: unknown) => {
-    throw new Error(`Could not load texture ${stem}.ktx2: ${String(error)}`)
+  const ktx2 = loader.ktx2
+  if (ktx2 === null || loader.renderer === null) throw new Error(`Texture.load needs a renderer (${stem})`)
+  const path = `${stem}.ktx2`
+  const bytes = await Bundle.fetchBytes(path)
+  // The sizes first: parsing hands the bytes to a worker.
+  const sizes = Ktx2Header.readSizes(bytes, path)
+  const uMax = sizes.contentWidth / sizes.fileWidth
+  const vMax = sizes.contentHeight / sizes.fileHeight
+  if (repeatU && uMax !== 1) throw new Error(`${path} repeats in U but its image does not fill the file's width`)
+  const gpu = await new Promise<ThreeTexture>((resolve, reject) => {
+    ktx2.parse(bytes, resolve, (error: unknown) => reject(new Error(`Could not decode ${path}: ${String(error)}`)))
   })
   configure(gpu, repeatU)
   loader.renderer.initTexture(gpu)
-  return create(gpu, stem, gpu.image.width as number, gpu.image.height as number, repeatU)
+  return create(gpu, stem, sizes.width, sizes.height, repeatU, uMax, vMax)
 }
 
 /** Bytes reach the shader untouched (no colour space), linear filtering with linear mip blending,

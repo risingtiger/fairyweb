@@ -50,6 +50,9 @@ export type Passes = {
   /** Required by three's `render`; the material ignores it (positions are computed in clip space). */
   readonly camera: OrthographicCamera
   readonly pools: Map<Texture.Texture, Pool>
+  /** Meshes of disposed textures, handed to the next new texture (their geometries are never
+   *  disposed: three would free the index buffer they all share). */
+  readonly spare: Mesh[]
   pass: number
   /** Bound for batches that only hold shapes (iOS bound its white texture to empty slots). */
   readonly white: Texture.Texture
@@ -85,7 +88,7 @@ export function create(renderer: WebGPURenderer, data: Float32Array, glowLayers:
   }
   const p: Passes = {
     renderer, storage, uploadRange, material: quadMaterial.material, map, bindTexture, index: makeIndex(), scene,
-    slots: scene.children, slotsUsed: 0, placeholder: makePlaceholder(), camera, pools: new Map(), pass: 0, white,
+    slots: scene.children, slotsUsed: 0, placeholder: makePlaceholder(), camera, pools: new Map(), spare: [], pass: 0, white,
     glowTargets: [], glowTextures: [], clear: new ThreeColor(0, 0, 0), transparent: new ThreeColor(0, 0, 0),
     cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight,
   }
@@ -217,10 +220,7 @@ function fillScene(p: Passes, r: Quads.Quads, target: number): void {
 /** The next unused mesh of `texture`'s pool in this pass (made the first time it is needed). */
 function meshFor(p: Passes, texture: Texture.Texture): Mesh {
   let pool = p.pools.get(texture)
-  if (pool === undefined) {
-    pool = { meshes: [], used: 0, pass: p.pass }
-    p.pools.set(texture, pool)
-  }
+  if (pool === undefined) pool = addPool(p, texture)
   if (pool.pass !== p.pass) {
     pool.pass = p.pass
     pool.used = 0
@@ -231,7 +231,28 @@ function meshFor(p: Passes, texture: Texture.Texture): Mesh {
   return mesh
 }
 
+/** A pool for a texture's first use; when the texture is disposed its meshes become spares. */
+function addPool(p: Passes, texture: Texture.Texture): Pool {
+  const pool: Pool = { meshes: [], used: 0, pass: p.pass }
+  p.pools.set(texture, pool)
+  const gpu = texture.gpu
+  if (gpu === null) return pool
+  const recycle = (): void => {
+    p.pools.delete(texture)
+    for (const mesh of pool.meshes) p.spare.push(mesh)
+    gpu.removeEventListener('dispose', recycle)
+  }
+  gpu.addEventListener('dispose', recycle)
+  return pool
+}
+
 function makeMesh(p: Passes, texture: Texture.Texture): Mesh {
+  const spare = p.spare.pop()
+  if (spare !== undefined) {
+    spare.geometry.userData['texture'] = texture.gpu ?? p.white.gpu
+    spare.name = `Quads ${texture.name}`
+    return spare
+  }
   const geometry = new BufferGeometry()
   geometry.setIndex(p.index)
   geometry.userData['texture'] = texture.gpu ?? p.white.gpu

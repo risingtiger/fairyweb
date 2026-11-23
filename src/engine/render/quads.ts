@@ -483,12 +483,13 @@ export function spriteScaled(
     ox = rx
   }
   if (!textureFor(r, sheet.texture)) return
+  const t = sheet.texture
   write(r, Shape.texture, hue !== 0 ? QuadFlags.hue : 0, x + ox - r.viewCentreX, y + oy - r.viewCentreY, w, h, rotation,
-    skew, hue !== 0 ? fract(hue) : flash, f.u0, f.v0, f.u1, f.v1, color, alpha, blend)
+    skew, hue !== 0 ? fract(hue) : flash, f.u0 * t.uMax, f.v0 * t.vMax, f.u1 * t.uMax, f.v1 * t.vMax, color, alpha, blend)
 }
 
 /** A textured quad centred at (x, y), `w` × `h` world units, showing (u0, v0)–(u1, v1) of
- *  `texture`. `wrapU` lets u run past 0…1 on a texture loaded with `Texture.loadRepeatingU`
+ *  `texture` (0…1 of the original image, as everywhere: `Quads` scales them to the file). `wrapU` lets u run past 0…1 on a texture loaded with `Texture.loadRepeatingU`
  *  (looping strips); asking it of a clamped texture is an Error. */
 export function image(
   r: Quads, texture: Texture.Texture, x: number, y: number, w: number, h: number, u0 = 0, v0 = 0, u1 = 1, v1 = 1,
@@ -496,7 +497,8 @@ export function image(
 ): void {
   if (wrapU && !texture.repeatU) throwNotRepeating(texture)
   if (!textureFor(r, texture)) return
-  write(r, Shape.texture, 0, x - r.viewCentreX, y - r.viewCentreY, w, h, rotation, 0, flash, u0, v0, u1, v1, color, alpha, blend)
+  write(r, Shape.texture, 0, x - r.viewCentreX, y - r.viewCentreY, w, h, rotation, 0, flash,
+    u0 * texture.uMax, v0 * texture.vMax, u1 * texture.uMax, v1 * texture.vMax, color, alpha, blend)
 }
 
 /** A textured quad like `image`, painted `paint`'s colour keeping its light and shade: texels
@@ -507,7 +509,7 @@ export function imagePaint(
 ): void {
   if (!textureFor(r, texture)) return
   write(r, Shape.texture, QuadFlags.paint, x - r.viewCentreX, y - r.viewCentreY, w, h, rotation, 0, lightness,
-    u0, v0, u1, v1, paint, alpha, Blend.alpha)
+    u0 * texture.uMax, v0 * texture.vMax, u1 * texture.uMax, v1 * texture.vMax, paint, alpha, Blend.alpha)
 }
 
 /** The raw call: a fully specified quad. `x, y` is its centre in the current view; `u0…v1` is the
@@ -522,6 +524,9 @@ export function quad(
     if (texture === null) return
     if (wrapU && !texture.repeatU) throwNotRepeating(texture)
     if (!textureFor(r, texture)) return
+    write(r, shape, 0, x - r.viewCentreX, y - r.viewCentreY, w, h, rotation, skew, param,
+      u0 * texture.uMax, v0 * texture.vMax, u1 * texture.uMax, v1 * texture.vMax, color, alpha, blend)
+    return
   }
   write(r, shape, 0, x - r.viewCentreX, y - r.viewCentreY, w, h, rotation, skew, param, u0, v0, u1, v1, color, alpha, blend)
 }
@@ -600,6 +605,7 @@ function growGlowBounds(r: Quads, cx: number, cy: number, w: number, h: number, 
 /** Makes `texture` the open batch's texture: kept if it already is, claimed if the batch has none
  *  yet (shapes only), otherwise a new batch starts. False when out of batches (the quad is lost). */
 function textureFor(r: Quads, texture: Texture.Texture): boolean {
+  if (texture.disposed) throw new Error(`Drawing a disposed texture: ${texture.name}`)
   const current = r.batchTexture[r.open]
   if (current === texture) return true
   if (current === null) {

@@ -19,7 +19,7 @@ import {
 } from 'three/webgpu'
 import type { Node, StorageBufferAttribute, StorageBufferNode, Texture as ThreeTexture, TextureNode } from 'three/webgpu'
 import {
-  Break, Fn, If, Loop, abs, cos, cross, dFdx, dFdy, dot, float, fwidth, length, max, mix, select, sin, smoothstep,
+  Break, Fn, If, Loop, abs, cos, cross, dFdx, dFdy, dot, float, fwidth, length, max, min, mix, select, sin, smoothstep,
   storage, texture, uint, varying, vec2, vec3, vec4, vertexIndex,
 } from 'three/tsl'
 import {
@@ -157,8 +157,15 @@ function hasFlag(flags: U, flag: number): Node<'bool'> {
 /** The texture path: view style (unless a composite), then paint, hue or flash, then the tint. */
 function texturedColor(buffer: Buffer, texel: V4, v: Varyings, flags: U): V4 {
   const c = texel.toVar('tc')
-  If(hasFlag(flags, QuadFlags.styled).and(hasFlag(flags, QuadFlags.fullScreen).not()), () => {
-    applyViewStyle(buffer, c, v)
+  If(hasFlag(flags, QuadFlags.fullScreen).not(), () => {
+    // Block compression leaves rgb a little above alpha on some texels (and small values where
+    // alpha is 0), which would show as faint halos under premultiplied blending: clamp to valid
+    // premultiplied colour first. Not for a glow-layer composite: additive light in the layer is
+    // rgb above alpha on purpose.
+    c.assign(vec4(min(c.rgb, c.a), c.a))
+    If(hasFlag(flags, QuadFlags.styled), () => {
+      applyViewStyle(buffer, c, v)
+    })
   })
   const result = vec4(0, 0, 0, 0).toVar('texOut')
   If(hasFlag(flags, QuadFlags.paint), () => {
