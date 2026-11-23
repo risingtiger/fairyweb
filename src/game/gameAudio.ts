@@ -1,4 +1,4 @@
-// Port of GameAudio in FairyWings/Game/Assets.swift
+// Port of FairyWings/Game/Assets.swift (GameAudio)
 // SKELETON: signatures only
 import type * as AudioMixer from '../engine/audio/audioMixer'
 import type * as MusicPlayer from '../engine/audio/musicPlayer'

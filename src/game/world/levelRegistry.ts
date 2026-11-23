@@ -1,5 +1,6 @@
 // Port of FairyWings/Game/World/LevelRegistry.swift
-// SKELETON: signatures only (the two lists are ported in full)
+// SKELETON: signatures only
+// (the two lists are ported in full)
 import { notPorted } from '../notPorted'
 import * as Clouds from './clouds'
 import * as Dragons from './dragons'

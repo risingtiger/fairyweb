@@ -47,7 +47,7 @@ export function surfaceWidth(_sprite: AtlasSprite): number {
  * (null: the frame's height), into `out`. Frame path. Swift `uv(columns:_:rows:_:)`; its defaults
  * (`top` 0, `bottom` nil) are spelt out because `out` comes last.
  */
-export function uv(
+export function uvColumns(
   _sprite: AtlasSprite,
   _from: number,
   _to: number,

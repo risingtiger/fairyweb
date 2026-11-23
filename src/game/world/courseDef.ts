@@ -1,5 +1,6 @@
-// Port of CourseDef in FairyWings/Game/World/Level.swift
-// SKELETON: signatures only (`none` is data, ported in full)
+// Port of FairyWings/Game/World/Level.swift (CourseDef)
+// SKELETON: signatures only
+// (`none` is data, ported in full)
 import { notPorted } from '../notPorted'
 import type * as Level from './level'
 

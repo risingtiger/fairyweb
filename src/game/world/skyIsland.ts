@@ -1,4 +1,4 @@
-// Port of SkyIsland in FairyWings/Game/World/LevelExit.swift
+// Port of FairyWings/Game/World/LevelExit.swift (SkyIsland)
 // SKELETON: signatures only
 import { notPorted } from '../notPorted'
 

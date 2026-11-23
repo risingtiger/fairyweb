@@ -1,5 +1,6 @@
-// Port of ElfRig in FairyWings/Game/Actors/Npc.swift
-// SKELETON: signatures only (the spec's tables are data, ported in full)
+// Port of FairyWings/Game/Actors/Npc.swift (ElfRig)
+// SKELETON: signatures only
+// (the spec's tables are data, ported in full)
 import * as SpriteSheet from '../../engine/anim/spriteSheet'
 import { notPorted } from '../notPorted'
 

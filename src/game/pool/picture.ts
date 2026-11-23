@@ -3,11 +3,12 @@
 
 // The picture a reading phrase describes, or a near miss of it (one part different): what every
 // level shows for her to find once she has read the phrase. The file's two types with methods are
-// their own modules: `SkySight` (`pool/skySight.ts`) and `Figure` (`pool/figure.ts`); the
-// `ThingLook.differences` extension is in `reading/thingLook.ts`. What is left here is data.
+// their own modules: `SkySight` (`pool/skySight.ts`) and `Figure` (`pool/figure.ts`). The file's
+// `extension ThingLook { func differences(from:) }` is `differences(look, other)` here.
 
 import { notPorted } from '../notPorted'
 import type * as Sentences from '../reading/sentences'
+import type * as ThingLook from '../reading/thingLook'
 
 /** The things pictures are made of (`one`, `two`): each painted in the sky-sights atlas when the
  *  art is there (`SkySightArt`), drawn from shapes until then. The Swift raw values are the case
@@ -87,4 +88,10 @@ export const allMotions: readonly Motion[] = [
 /** The toy's move as a picture motion (Swift `Motion.init(_ move: ThingMove)`). */
 export function createMotion(_move: Sentences.ThingMove): Motion {
   return notPorted('Motion.init')
+}
+
+/** How many parts `look` differs from `other` in: shape, colour, size, move and each add-on (Swift
+ *  `extension ThingLook { func differences(from:) }`, declared in Picture.swift). */
+export function differences(_look: ThingLook.ThingLook, _other: ThingLook.ThingLook): number {
+  return notPorted('ThingLook.differences')
 }

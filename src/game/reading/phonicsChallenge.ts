@@ -118,12 +118,14 @@ export type PhonicsChallenge = {
   readonly particles: ParticlePool.ParticlePool
   /** The picked item, or −1. Read only. */
   picked: number
-  /** The point her wand should point at (the picked sound's middle, screen units), or null.
-   *  Otherwise a record the challenge owns and updates in place. Read only. */
-  pickedPoint: Vec2 | null
-  /** Where her wand's stream ends: the edge of the picked sound's dusky cloud, toward her wand; null
-   *  as `pickedPoint`. A kept record. Read only. */
-  streamEnd: Vec2 | null
+  /** The point her wand should point at (the picked sound's middle, screen units), valid while
+   *  `hasPickedPoint` (Swift `pickedPoint: Vec2?`): the challenge's own record. Read only. */
+  readonly pickedPoint: Vec2
+  hasPickedPoint: boolean
+  /** Where her wand's stream ends: the edge of the picked sound's dusky cloud, toward her wand;
+   *  valid while `hasStreamEnd` (as `pickedPoint`). The challenge's own record. Read only. */
+  readonly streamEnd: Vec2
+  hasStreamEnd: boolean
   // + private state (pending, the sounds laid out, soundIndex, mix, lastSound, lastLane, the items,
   //   pushWant, the letters, clock, nextIn, lastPress, okSince, rng, t)
 }

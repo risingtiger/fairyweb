@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/Config/Controls.swift
-// SKELETON: signatures only
 // (Everything here is constant data built from the engine's makers, so it is ported in full.)
 import * as GamepadInput from '../../engine/input/gamepadInput'
 import * as KeyboardInput from '../../engine/input/keyboardInput'

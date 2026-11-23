@@ -1,5 +1,6 @@
 // Port of FairyWings/Game/Prizes/WingStyle.swift
-// SKELETON: signatures only (the styles are data, ported in full)
+// SKELETON: signatures only
+// (the styles are data, ported in full)
 // `FlightAbility`, declared in WingStyle.swift, has members of its own: prizes/flightAbility.ts.
 import type { Vec2 } from '../../engine/core/math'
 import * as Color from '../../engine/render/color'

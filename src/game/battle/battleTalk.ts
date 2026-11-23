@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/Battle/BattleTalk.swift
-// SKELETON: signatures only
 import type * as CastleTalk from '../clouds/castleTalk'
 
 // The talking in the dragon fights (docs/level4/DESIGN.md §6), in `CastleTalk`'s form. A line

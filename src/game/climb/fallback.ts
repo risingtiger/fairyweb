@@ -135,7 +135,7 @@ export function perchBroke(_fallback: Fallback, _perch: Perch.Perch): void {
  * skipping perches that have gone; 0 is the ground. (Swift `targetIndex(broke:)`, beside the stored
  * `targetIndex`.)
  */
-export function targetIndex(_fallback: Fallback, _broke: boolean): number {
+export function targetIndexBroke(_fallback: Fallback, _broke: boolean): number {
   return notPorted('Fallback.targetIndex')
 }
 

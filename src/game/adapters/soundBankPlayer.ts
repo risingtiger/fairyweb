@@ -1,4 +1,4 @@
-// Port of SoundBankPlayer in FairyWings/Game/Adapters/AudioAdapters.swift
+// Port of FairyWings/Game/Adapters/AudioAdapters.swift (SoundBankPlayer)
 // SKELETON: signatures only
 import type * as SoundBank from '../../engine/audio/soundBank'
 import type * as AudioMix from '../config/audioMix'

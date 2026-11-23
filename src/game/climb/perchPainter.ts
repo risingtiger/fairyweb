@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/Climb/PerchPainter.swift
-// SKELETON: signatures only
 // `DebrisPiece` and `PerchDebris` have methods, so they are their own modules beside this one
 // (`debrisPiece.ts`, `perchDebris.ts`).
 import type * as Quads from '../../engine/render/quads'

@@ -25,7 +25,10 @@ export type ClimbEvents = {
   climbSettled: (perch: Perch.Perch | null) => void
 }
 
+/** What `withDefaults` takes: any of the members. Load time. */
+export type ClimbEventsParts = Partial<ClimbEvents>
+
 /** A `ClimbEvents` with the members `parts` leaves out doing nothing (the Swift protocol extension). Load time. */
-export function withDefaults(_parts: Partial<ClimbEvents>): ClimbEvents {
+export function withDefaults(_parts: ClimbEventsParts): ClimbEvents {
   return notPorted('ClimbEvents.withDefaults')
 }

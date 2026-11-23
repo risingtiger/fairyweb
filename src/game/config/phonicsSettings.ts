@@ -103,8 +103,9 @@ export function create(store = false): PhonicsSettings {
   return notPorted('PhonicsSettings.create')
 }
 
-/** The way a level's challenges go: the grown-up's pick, else the level's own way. */
-export function mode(settings: PhonicsSettings, levelDefault: ReadingMode): ReadingMode {
+/** The way a level's challenges go: the grown-up's pick, else the level's own way (Swift
+ *  `mode(levelDefault:)`, its label appended beside the `mode` field). */
+export function modeLevelDefault(settings: PhonicsSettings, levelDefault: ReadingMode): ReadingMode {
   void [settings, levelDefault]
   return notPorted('PhonicsSettings.mode')
 }

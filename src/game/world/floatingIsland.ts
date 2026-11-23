@@ -1,4 +1,4 @@
-// Port of FloatingIsland in FairyWings/Game/World/ObstacleCourse.swift
+// Port of FairyWings/Game/World/ObstacleCourse.swift (FloatingIsland)
 // SKELETON: signatures only
 import type * as Span from '../../engine/core/span'
 import { notPorted } from '../notPorted'

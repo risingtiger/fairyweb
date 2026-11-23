@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/Climb/TreeArt.swift
-// SKELETON: signatures only
 
 // Where Level 2's art lives in the bundle (DESIGN §9.2) and the names it goes by
 // (docs/level2/ART-SLOT-IN.md).

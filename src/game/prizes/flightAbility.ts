@@ -1,5 +1,6 @@
-// Port of FlightAbility in FairyWings/Game/Prizes/WingStyle.swift
-// SKELETON: signatures only (the maker and `tallTree` are data, ported in full)
+// Port of FairyWings/Game/Prizes/WingStyle.swift (FlightAbility)
+// SKELETON: signatures only
+// (the maker and `tallTree` are data, ported in full)
 import { notPorted } from '../notPorted'
 
 /** What a pair of worn wings lets her do in the air (spec 4.6, 3.6). */

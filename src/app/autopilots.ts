@@ -1,4 +1,4 @@
-// Port of Autopilots in FairyWings/App/StoryAutopilot.swift
+// Port of FairyWings/App/StoryAutopilot.swift (Autopilots)
 // SKELETON: signatures only
 import { notPorted } from '../game/notPorted'
 import type * as Level from '../game/world/level'

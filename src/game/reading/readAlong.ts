@@ -94,9 +94,11 @@ export type ReadAlong = {
   wordBeganAt: number
   /** True when her wand should be up (a letter lit, the finger down, or pointing high enough). */
   wandUp: boolean
-  /** Where her wand points: the lit letter's body middle, else the aim; null when nothing points.
-   *  Otherwise a record the read-along owns and updates in place: copy its fields out. */
-  pointAt: Vec2 | null
+  /** Where her wand points: the lit letter's body middle, else the aim; valid while `hasPointAt`
+   *  (Swift `pointAt: Vec2?`, nil when nothing points). The read-along's own record: copy its
+   *  fields out. Read only. */
+  readonly pointAt: Vec2
+  hasPointAt: boolean
   /** How many sounds the current word has. */
   soundCount: number
   // + private state (lastPressAt, soundStarts, soundLengths, the kept pointAt record)

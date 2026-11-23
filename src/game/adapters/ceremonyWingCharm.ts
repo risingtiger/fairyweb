@@ -1,4 +1,4 @@
-// Port of CeremonyWingCharm in FairyWings/Game/Adapters/CeremonyAdapters.swift
+// Port of FairyWings/Game/Adapters/CeremonyAdapters.swift (CeremonyWingCharm)
 // SKELETON: signatures only
 import type * as Player from '../actors/player'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'

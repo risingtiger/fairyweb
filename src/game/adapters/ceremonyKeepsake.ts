@@ -1,4 +1,4 @@
-// Port of CeremonyKeepsake in FairyWings/Game/Adapters/CeremonyAdapters.swift
+// Port of FairyWings/Game/Adapters/CeremonyAdapters.swift (CeremonyKeepsake)
 // SKELETON: signatures only
 import type * as Player from '../actors/player'
 import type * as PipWings from '../climb/pipWings'

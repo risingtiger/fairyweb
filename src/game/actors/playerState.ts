@@ -1,4 +1,4 @@
-// Port of PlayerState in FairyWings/Game/Actors/Player.swift
+// Port of FairyWings/Game/Actors/Player.swift (PlayerState)
 // SKELETON: signatures only
 import { notPorted } from '../notPorted'
 

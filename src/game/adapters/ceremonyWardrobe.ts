@@ -1,4 +1,4 @@
-// Port of CeremonyWardrobe in FairyWings/Game/Adapters/CeremonyAdapters.swift
+// Port of FairyWings/Game/Adapters/CeremonyAdapters.swift (CeremonyWardrobe)
 // SKELETON: signatures only
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
 import { notPorted } from '../notPorted'

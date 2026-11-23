@@ -329,7 +329,7 @@ export function update(
 }
 
 /** The story's phase for a reading stop's phase. (Swift's static `phase(for:)`.) */
-export function phase(_p: ClueChallenge.Phase): Phase {
+export function phaseFor(_p: ClueChallenge.Phase): Phase {
   return notPorted('ClimbStory.phase')
 }
 

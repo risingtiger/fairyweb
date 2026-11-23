@@ -1,4 +1,4 @@
-// Port of SentenceOption in FairyWings/HUD/HudModel.swift
+// Port of FairyWings/HUD/HudModel.swift (SentenceOption)
 // SKELETON: signatures only
 import { notPorted } from '../game/notPorted'
 
@@ -30,8 +30,8 @@ export function wordCount(option: SentenceOption): number {
   return notPorted('SentenceOption.wordCount')
 }
 
-/** The id for a sentence: lower case, spaces turned into hyphens. Swift `SentenceOption.id(for:)`. */
-export function id(text: string): string {
+/** The id for a sentence: lower case, spaces turned into hyphens. Swift `SentenceOption.id(for:)`, its label appended beside the `id` field. */
+export function idFor(text: string): string {
   void text
   return notPorted('SentenceOption.id')
 }

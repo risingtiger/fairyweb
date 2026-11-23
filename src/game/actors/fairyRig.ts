@@ -1,5 +1,6 @@
-// Port of FairyRig in FairyWings/Game/Actors/Player.swift
-// SKELETON: signatures only (the spec's table is data, ported in full)
+// Port of FairyWings/Game/Actors/Player.swift (FairyRig)
+// SKELETON: signatures only
+// (the spec's table is data, ported in full)
 import type * as SpriteSheet from '../../engine/anim/spriteSheet'
 import type { Vec2 } from '../../engine/core/math'
 import { notPorted } from '../notPorted'

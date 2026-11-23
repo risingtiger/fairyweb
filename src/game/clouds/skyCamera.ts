@@ -59,13 +59,16 @@ export type SkyCamera = {
   /**
    * The castle scene's stage (DESIGN §10): while set, the world view is centred here and
    * `stageHeight` tall (its width follows the aspect) instead of the sky's projection. The story
-   * moves it before `update`. Keep one record and move its fields each step (null: unset, the
-   * start). `stageHeight` starts 1080.
+   * moves it before `update`: write `stageTarget.x`/`.y` and set `hasStageTarget` (Swift
+   * `stageTarget: Vec2?`; unset at the start), never assign another record. `stageHeight` starts
+   * 1080.
    */
-  stageTarget: Vec2 | null
+  readonly stageTarget: Vec2
+  hasStageTarget: boolean
   stageHeight: number
-  /** Read only. Starts null. */
-  stage: Vec2 | null
+  /** Where the stage view is now, valid while `hasStage` (Swift `stage: Vec2?`, unset at the start). Read only. */
+  readonly stage: Vec2
+  hasStage: boolean
   // + private state (prevLift, liftDamped, prevRise, riseDamped, pan, prevStage)
 }
 

@@ -1,4 +1,4 @@
-// Port of StarFace in FairyWings/Game/Actors/Sidekick.swift
+// Port of FairyWings/Game/Actors/Sidekick.swift (StarFace)
 // SKELETON: signatures only
 import { notPorted } from '../notPorted'
 

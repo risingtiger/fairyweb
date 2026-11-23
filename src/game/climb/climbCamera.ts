@@ -139,7 +139,7 @@ export function viewWidth(_camera: ClimbCamera): number {
  * The zoom that fits `span` (with `Tuning.showMargin` either side) in a view of this aspect: 1 if it
  * already fits, never more than `Tuning.maxZoom`. (Swift's static `zoom(toShow:aspect:)`.)
  */
-export function zoom(_span: ClosedRange.ClosedRange, _aspect: number): number {
+export function zoomToShow(_span: ClosedRange.ClosedRange, _aspect: number): number {
   return notPorted('ClimbCamera.zoom')
 }
 

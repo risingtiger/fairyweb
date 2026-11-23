@@ -1,6 +1,6 @@
-// Port of FairyWings/Game/Reading/Sentences.swift (ThingLook), with the `differences(from:)`
-// extension that Pool/Picture.swift adds to it
+// Port of FairyWings/Game/Reading/Sentences.swift (ThingLook)
 // SKELETON: signatures only
+// The `differences(from:)` extension Pool/Picture.swift adds to it is in `pool/picture.ts`.
 
 import { notPorted } from '../notPorted'
 import type * as Sentences from './sentences'
@@ -31,11 +31,14 @@ export type ThingLook = {
   bench: boolean
 }
 
+/** What `create` takes besides the shape and colour: the flags and `move` it changes. Load time. */
+export type ThingLookFields = Partial<Omit<ThingLook, 'shape' | 'color'>>
+
 /** The labelled memberwise init: every flag false and `move` 'still' unless `changes` says
  *  otherwise (`ThingLook(shape: .ball, color: .pink, big: true)` →
  *  `create('ball', 'pink', { big: true })`). Load time. */
 export function create(
-  _shape: ThingShape.ThingShape, _color: ThingColor.ThingColor, _changes: Partial<Omit<ThingLook, 'shape' | 'color'>> = {},
+  _shape: ThingShape.ThingShape, _color: ThingColor.ThingColor, _changes: ThingLookFields = {},
 ): ThingLook {
   return notPorted('ThingLook.create')
 }
@@ -76,8 +79,3 @@ export function decoyText(_look: ThingLook): string {
   return notPorted('ThingLook.decoyText')
 }
 
-/** How many parts it differs from `other` in: shape, colour, size, move and each add-on (the
- *  extension in Pool/Picture.swift). */
-export function differences(_look: ThingLook, _other: ThingLook): number {
-  return notPorted('ThingLook.differences')
-}

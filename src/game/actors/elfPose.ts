@@ -1,4 +1,4 @@
-// Port of ElfPose in FairyWings/Game/Actors/Npc.swift
+// Port of FairyWings/Game/Actors/Npc.swift (ElfPose)
 // SKELETON: signatures only
 import { notPorted } from '../notPorted'
 

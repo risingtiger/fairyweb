@@ -1,4 +1,4 @@
-// Port of TwinkleReactor in FairyWings/Game/Adapters/CeremonyAdapters.swift
+// Port of FairyWings/Game/Adapters/CeremonyAdapters.swift (TwinkleReactor)
 // SKELETON: signatures only
 import type * as Sidekick from '../actors/sidekick'
 import type * as StarFace from '../actors/starFace'

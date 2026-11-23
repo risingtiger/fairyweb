@@ -140,9 +140,11 @@ export type ReadingTurn = {
   /** The level is seen from the side, in world units the size of the screen's (see the module's
    *  notes); false for the clouds. Change it with `setSideView` (the sign's shade follows). */
   readonly sideView: boolean
-  /** Where her wand tip is on the screen (null: worked out from her pose, side view). Read when the
-   *  turn steps (copy into a record you keep; it is never stored by reference). */
-  screenTip: Readonly<Vec2> | null
+  /** Where her wand tip is on the screen, while `hasScreenTip` (Swift `screenTip: Vec2?`; unset:
+   *  worked out from her pose, side view). The turn's own record: write `screenTip.x`/`.y` and set
+   *  `hasScreenTip`, never assign another record. */
+  readonly screenTip: Vec2
+  hasScreenTip: boolean
   /** She read a word (the whole sentence), or a word's last gap filled (the gaps way): its index. */
   onWordRead: ((word: number) => void) | null
   /** She caught a flying letter (the gaps way): its letters. */
@@ -171,8 +173,10 @@ export type ReadingTurn = {
   /** The grown-up skipped the reading of this sentence. */
   skipped: boolean
   /** Where her wand points now (screen units): the lit letter, the picked flying letter, the letter
-   *  she drags; null when it's down. Otherwise a record the turn owns: copy its fields out. */
-  pickedPoint: Vec2 | null
+   *  she drags; valid while `hasPickedPoint` (Swift `pickedPoint: Vec2?`, nil when it's down). The
+   *  turn's own record: copy its fields out. Read only. */
+  readonly pickedPoint: Vec2
+  hasPickedPoint: boolean
   /** How much the shade behind the flying letters shows (side view), 0…1. */
   shade: number
   // + private state (okPending, skipPending, confirmPending, gapPieces, caught, readAllOnSettle,

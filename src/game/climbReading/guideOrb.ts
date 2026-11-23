@@ -245,7 +245,7 @@ export function atTarget(_orb: GuideOrb): boolean {
 }
 
 /** Its position between the last two steps, into `out`. Frame path. (Swift `position(alpha:)`.) */
-export function position(_orb: GuideOrb, _alpha: number, _out: Vec2): Vec2 {
+export function positionAlpha(_orb: GuideOrb, _alpha: number, _out: Vec2): Vec2 {
   return notPorted('GuideOrb.position')
 }
 

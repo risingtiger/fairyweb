@@ -1,5 +1,4 @@
-// Port of AssetRef in FairyWings/Game/World/Level.swift
-// SKELETON: signatures only (the two makers are ported: the level constants are built with them)
+// Port of FairyWings/Game/World/Level.swift (AssetRef)
 
 /**
  * A file a level loads for its story besides its parallax layers: a name without its extension

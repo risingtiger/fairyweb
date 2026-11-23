@@ -28,16 +28,19 @@ export type SkyFrame = {
   span: Vec2
   /**
    * A second measured point, atlas pixels from its top-left (where a hat sits on the owl, the top
-   * of the bench's seat, a door leaf's hinge from the door's feet); null when there's none.
+   * of the bench's seat, a door leaf's hinge from the door's feet), valid while `hasMark` (Swift
+   * `mark: Vec2?`): the frame's own record, copied field by field, never replaced.
    */
-  mark: Vec2 | null
+  readonly mark: Vec2
+  hasMark: boolean
   /** The walking line (stepping clouds): its ends and its row, atlas pixels. */
   surfaceLeft: number
   surfaceRight: number
   surfaceY: number
 }
 
-/** Swift's memberwise `SkyFrame(uv:w:h:anchor:span:mark:surfaceLeft:surfaceRight:surfaceY:)`. Load time. */
+/** Swift's memberwise `SkyFrame(uv:w:h:anchor:span:mark:surfaceLeft:surfaceRight:surfaceY:)`: `mark` is
+ *  copied into the frame's own record (null: `hasMark` false). Load time. */
 export function create(
   _u0: number, _v0: number, _u1: number, _v1: number, _w: number, _h: number, _anchorX: number, _anchorY: number,
   _spanX: number, _spanY: number, _mark: Vec2 | null = null, _surfaceLeft = 0, _surfaceRight = 0, _surfaceY = 0,
@@ -47,7 +50,7 @@ export function create(
 
 /**
  * Copies every field of `from` into `into` (Swift's struct assignment), the vectors field by
- * field. Frame path while `into.mark` is non-null whenever `from.mark` is.
+ * field. Frame path.
  */
 export function copy(_from: SkyFrame, _into: SkyFrame): SkyFrame {
   return notPorted('SkyFrame.copy')
@@ -55,7 +58,7 @@ export function copy(_from: SkyFrame, _into: SkyFrame): SkyFrame {
 
 /**
  * The frame mirrored left to right (its uv swapped; the anchor and mark mirrored), into `out`
- * (which may not be `f`). Frame path while `out.mark` is non-null whenever `f.mark` is.
+ * (which may not be `f`). Frame path.
  */
 export function mirrored(_f: SkyFrame, _out: SkyFrame): SkyFrame {
   return notPorted('SkyFrame.mirrored')

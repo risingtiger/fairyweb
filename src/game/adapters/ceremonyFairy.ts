@@ -1,4 +1,4 @@
-// Port of CeremonyFairy in FairyWings/Game/Adapters/CeremonyAdapters.swift
+// Port of FairyWings/Game/Adapters/CeremonyAdapters.swift (CeremonyFairy)
 // SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
 import type * as Player from '../actors/player'

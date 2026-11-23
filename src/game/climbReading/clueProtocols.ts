@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/ClimbReading/ClueProtocols.swift
-// SKELETON: signatures only
 // How the climb's reading stops talk to the world (DESIGN §6.3). The reading package doesn't own
 // perches: the climb story implements `ClueStage`, the perch conforms to `ClueCandidate`
 // (`Perch.clue`, made by `PerchClue.clueCandidate`), and the story tells the challenge when she
