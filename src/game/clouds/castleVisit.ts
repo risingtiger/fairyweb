@@ -194,14 +194,14 @@ export type CastleVisit = {
   readonly twinkle: TwinkleFairy.TwinkleFairy
   readonly dragon: Dragon.Dragon
   readonly talk: TalkRunner.TalkRunner
-  /** Read only. */
+  /** Read only. Start 'arrive', 0. */
   beat: Beat
   beatTime: number
-  /** 0 … 1: how far the scene is faded (and blurred) out to white. Read only. */
+  /** 0 … 1: how far the scene is faded (and blurred) out to white. Read only. Starts 1. */
   whiteout: number
-  /** The stage as laid out for the screen's shape. Read only. */
+  /** The stage as laid out for the screen's shape. Read only. Starts `createLayout(1440 * 1.55)`. */
   stage: Layout
-  /** Read only. */
+  /** Read only. Start 'free', 'glide'. */
   herMode: Mode
   pipMode: Mode
   // + private state (manifest, layers, things, drifters, aspect, time, now, camera move, glides,

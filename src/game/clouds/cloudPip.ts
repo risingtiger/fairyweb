@@ -64,22 +64,22 @@ export type CloudPip = {
   readonly elf: Npc.Npc
   readonly course: CloudCourse.CloudCourse
   readonly backSheet: SpriteSheet.SpriteSheet | null
-  /** Hovering in place at the castle: drawn in his hover loop (when the art has it) instead of his fly clip. */
+  /** Hovering in place at the castle: drawn in his hover loop (when the art has it) instead of his fly clip. Starts false. */
   hovering: boolean
-  /** The cloud he's on (or flying to), and his depth now and a step ago. Read only. */
+  /** The cloud he's on (or flying to), and his depth now and a step ago. Read only. Start 0. */
   at: number
   depth: number
   prevDepth: number
-  /** Read only. */
+  /** Read only. Starts 'none'. */
   hop: Hop
-  /** The story holds him where he is (she's being rescued; the reading; the ending). */
+  /** The story holds him where he is (she's being rescued; the reading; the ending). Starts false. */
   holding: boolean
   /**
    * He never hops on past this cloud (a reading challenge's, until she has chosen the cloud after
    * it: he mustn't give the answer away). Swift's `Int.max` default is `Number.MAX_SAFE_INTEGER`.
    */
   limit: number
-  /** Cheering (from behind): the ceremony. */
+  /** Cheering (from behind): the ceremony. This flag and the two below start false. */
   cheering: boolean
   /** Seen from behind even standing (he looks out at the reading with her). */
   facingAway: boolean

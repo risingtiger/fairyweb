@@ -36,34 +36,35 @@ export type SkyCamera = {
   /** Her depth now and a step ago (the world view's depth). Read only. */
   focus: number
   prevFocus: number
-  /** Rows per second it glides forward. */
+  /** Rows per second it glides forward. Starts 0. */
   speed: number
   /**
    * The camera's x stays within this either side of the middle (the story widens it to frame the
-   * ending up close).
+   * ending up close). Starts `Tuning.panLimit`.
    */
   panLimit: number
   /**
    * How far the picture should be lowered on the screen (`SkyFrameView.lift`); the camera eases
-   * there over `liftSmoothing` seconds.
+   * there over `liftSmoothing` seconds. Starts 0.
    */
   liftTarget: number
-  /** Read only. */
+  /** Read only. Starts 0. */
   lift: number
-  /** How far the eye should rise (`SkyFrameView.rise`); it eases there over `riseSmoothing` seconds. */
+  /** How far the eye should rise (`SkyFrameView.rise`); it eases there over `riseSmoothing` seconds. Starts 0. */
   riseTarget: number
-  /** Read only. */
+  /** Read only. Starts 0. */
   rise: number
-  /** What the story wants framed at her depth this step (set before `update`). */
+  /** What the story wants framed at her depth this step (set before `update`). Starts at `focus`. */
   focusTarget: number
   /**
    * The castle scene's stage (DESIGN §10): while set, the world view is centred here and
    * `stageHeight` tall (its width follows the aspect) instead of the sky's projection. The story
-   * moves it before `update`. Keep one record and move its fields each step (null: unset).
+   * moves it before `update`. Keep one record and move its fields each step (null: unset, the
+   * start). `stageHeight` starts 1080.
    */
   stageTarget: Vec2 | null
   stageHeight: number
-  /** Read only. */
+  /** Read only. Starts null. */
   stage: Vec2 | null
   // + private state (prevLift, liftDamped, prevRise, riseDamped, pan, prevStage)
 }

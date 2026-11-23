@@ -15,7 +15,7 @@ export type FreeFlight = {
   readonly speed: number
   /** Units/s². */
   readonly accel: number
-  /** Units/s; set it directly to stop her. */
+  /** Units/s; set its fields directly to stop her. Starts (0, 0). */
   velocity: Vec2
 }
 

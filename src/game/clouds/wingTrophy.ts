@@ -49,10 +49,10 @@ export type WingTrophy = {
   readonly texture: Texture | null
   readonly rainbow: SkyFrame.SkyFrame | null
   readonly emerald: SkyFrame.SkyFrame | null
-  /** Read only. */
+  /** Read only. Start 'waiting', 0. */
   state: State
   stateTime: number
-  /** Orbs arrived, and the fill shown (0…1). Read only. */
+  /** Orbs arrived, and the fill shown (0…1). Read only. Start 0. */
   arrived: number
   fill: number
   /** Its sparkles (capacity 900, seed 78), screen space. */
@@ -60,7 +60,7 @@ export type WingTrophy = {
   /**
    * Where each pair is drifting to (screen units; the story sets them every step while they
    * drift: write the fields, never another record): Crystal's back, Pip's back; and how big they
-   * should end up (screen width).
+   * should end up (screen width). Start (0, 0), (0, 0), 200, 180.
    */
   readonly rainbowTarget: Vec2
   readonly emeraldTarget: Vec2
@@ -68,7 +68,7 @@ export type WingTrophy = {
   emeraldEndWidth: number
   /**
    * 0…1: how much the pair shows in the corner (the story fades them right down while a sentence
-   * is up there, so they never get in its way).
+   * is up there, so they never get in its way). Starts 1.
    */
   veil: number
   // + private state (flyers, pulse, time, rng, screenWidth, badgeRight, badgeMiddle, badgeHeight)

@@ -9,7 +9,7 @@ import type * as CastleTalk from './castleTalk'
  * for its length and says who's speaking now. `skip` cuts the current line short.
  */
 export type TalkRunner = {
-  /** The lines said so far (tests and the log). Read only. */
+  /** The lines said so far (tests and the log). Read only. Starts []. */
   said: string[]
   // + private state (voice, lines, index, time, now)
 }

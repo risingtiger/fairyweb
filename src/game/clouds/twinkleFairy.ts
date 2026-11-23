@@ -44,15 +44,16 @@ export type TwinkleFairy = {
    * sheet's), with their back and spine sockets (her wings tilt with her spine).
    */
   readonly fightSheet: SpriteSheet.SpriteSheet | null
-  /** The dragon fights: a frame of `fightSheet` shown instead of her own (null: her own). */
+  /** The dragon fights: a frame of `fightSheet` shown instead of her own (null: her own, the start). */
   fightFrame: number | null
-  /** Feet, world units, now and a step ago. Read only. */
+  /** Feet, world units, now and a step ago. Read only. All start 0. */
   x: number
   y: number
   prevX: number
   prevY: number
+  /** Starts 1. */
   facing: number
-  /** In the air (flying or hovering) rather than standing. Read only. */
+  /** In the air (flying or hovering) rather than standing. Read only. The four flags below start false. */
   flying: boolean
   /** Saying a line. */
   talking: boolean

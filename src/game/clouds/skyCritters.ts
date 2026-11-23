@@ -109,7 +109,7 @@ export type SkyCritters = {
   critters: Critter[]
   /** Indices into `critters`, deepest first (sorted each step, no allocation). Read only. */
   order: number[]
-  /** The sounds are flying: everyone fades away and no new arcs start. */
+  /** The sounds are flying: everyone fades away and no new arcs start. Starts false. */
   calm: boolean
   // + private state (frames per kind, rng, course, nextKind, calmFade)
 }

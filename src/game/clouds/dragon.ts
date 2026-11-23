@@ -36,15 +36,15 @@ export const Tuning = {
  * sockets.
  */
 export type Dragon = {
-  /** Its body (the pivot), world units, and how big it's drawn (1: full size, close by). Read only. */
+  /** Its body (the pivot), world units, and how big it's drawn (1: full size, close by). Read only. Start 0, 0, 0.2. */
   x: number
   y: number
   size: number
-  /** −1 faces left (the art's way). */
+  /** −1 faces left (the art's way). Starts −1. */
   facing: number
-  /** Shown at all. Read only. */
+  /** Shown at all (from `approach` on). Read only. Starts false. */
   visible: boolean
-  /** Wingbeats so far (a downstroke whooshes). Read only. */
+  /** Wingbeats so far (a downstroke whooshes). Read only. Starts 0. */
   strokes: number
   // + private state (sheet, frames, sockets, prev x/y/size, from, to, farDistance, approach timing, time, flap, roarLeft)
 }

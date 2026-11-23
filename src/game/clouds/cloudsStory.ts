@@ -307,28 +307,32 @@ export type CloudsStory = {
   readonly castle: CastleVisit.CastleVisit
   /** Level 4: the story starts at the castle instead of over the clouds. */
   readonly startsAtCastle: boolean
-  /** The game, once started (Swift's weak `events`). */
+  /** The game, once started (Swift's weak `events`; null until `start`). */
   events: Story.StoryEvents | null
   // Read only from here down (Swift's private(set)).
+  /** Starts 'arrive'; `phaseTime` and `clock` start 0. */
   phase: Phase
   phaseTime: number
   clock: number
-  /** Her row and depth (now and a step ago). */
+  /** Her row and depth (now and a step ago). Start 0, `Tuning.arriveDepth`, `Tuning.arriveDepth`. */
   row: number
   depth: number
   prevDepth: number
-  /** The cloud she last stood on. */
+  /** The cloud she last stood on. Starts 0. */
   lastCloud: number
+  /** Starts 'arrive'. */
   flight: Flight
+  /** Starts 'none'. */
   rescue: Rescue
   /**
    * The way she's flying (−1 diagonally left, 0 straight ahead, +1 diagonally right), and whether
-   * it's the way to the next cloud.
+   * it's the way to the next cloud. Start 0, true.
    */
   lean: number
   onCourse: boolean
-  /** The cloud she stands on or is flying to (the camera follows it in). */
+  /** The cloud she stands on or is flying to (the camera follows it in). Starts 0. */
   aimCloud: number
+  /** Starts 0. */
   roundsDone: number
   /**
    * The phrase of the challenge going on now (or the last one), as it was picked when the
@@ -340,19 +344,19 @@ export type CloudsStory = {
    * starts, each looked at again as its challenge begins (`PhrasePool.refresh`).
    */
   picks: PhraseChoice.PhraseChoice[]
-  /** The cloud with the thing she has just read about, the right one to fly to (−1: none). */
+  /** The cloud with the thing she has just read about, the right one to fly to (−1: none, the start). */
   prizeCloud: number
   /**
    * The three clouds she chooses from (up-left, ahead, up-right; empty when there's no choice),
-   * and their row (−1: none).
+   * and their row (−1: none). Start [], −1.
    */
   candidates: Candidate[]
   choiceRow: number
-  /** Wrong clouds she has flown to. */
+  /** Wrong clouds she has flown to. Starts 0. */
   wrongChoices: number
-  /** Seconds since the thing's orb of light popped (−1: none). */
+  /** Seconds since the thing's orb of light popped (−1: none, the start). */
   prizeTime: number
-  /** Sounds caught in all. */
+  /** Sounds caught in all. Starts 0. */
   orbsCollected: number
   // + private state (art, frames, sockets, game, row clouds, moves, seed, rescue timing, read rows,
   //   sights by row, challenge rows, pool settings, choice timing and rng, prize, shade, flags,
