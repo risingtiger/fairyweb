@@ -51,14 +51,14 @@ the driver's `frameDt`, so coming back runs one step instead of catching up. Clo
 | `type GameScene` | `{ frameBegan(loop, frameDt), step(dt, now), render(r, alpha), frameEnded() }`, all required. |
 | `type GameSceneParts` | The same with `frameBegan` and `frameEnded` optional (input of `withDefaults`). |
 | `withDefaults(parts)` | Makes a `GameScene`, filling the two optional hooks with no-ops (the Swift protocol extension). |
-| `type FrameStats` | `fps`, `cpuMilliseconds`, `simMilliseconds` (averaged over 0.5 s), `frameCpuMilliseconds`, `frameSimMilliseconds` (last frame), `quads`, `draws`, `glowDraws`, `glowLayers`, `glowArea`, `droppedQuads`, `steps` (last frame), and `drawableWidth`, `drawableHeight`, `renderScale`, which **the renderer fills**: the driver never writes them. No `gpuMilliseconds`. |
+| `type FrameStats` | `fps`, `cpuMilliseconds`, `simMilliseconds` (averaged over 0.5 s), `frameCpuMilliseconds`, `frameSimMilliseconds` (last frame), `quads`, `draws`, `glowDraws`, `glowLayers`, `glowArea`, `droppedQuads`, `steps` (last frame), and `drawableWidth`, `drawableHeight`, `renderScale`, which the driver never writes: the boot code fills them from the renderer once the render package is merged. No `gpuMilliseconds`. |
 | `type Host` | What the driver needs from the browser: `now()` (s), `requestFrame(cb)`, `cancelFrame(handle)`, `visibility` (a `VisibilitySource` or null). |
 | `type VisibilitySource` | The part of `document` used: `visibilityState`, `add/removeEventListener('visibilitychange', …)`. |
-| `browserHost()` | The real `performance.now`, `requestAnimationFrame`, `document`; safe to call without a browser (`requestFrame` then throws a clear error). |
+| `browserHost()` | The real `performance.now`, `requestAnimationFrame`, `document` (browser only: tests and scripts pass their own `Host`). |
 | `Tuning` | `statsWindow` 0.5 s, `displayRateEvery` 1 s. |
 | `create(renderer, host = browserHost())` | The driver for a `Quads` record: fields `renderer`, `loop`, `scene` (set it before `start`), `stats`, `logsDisplayRate`, `host`, `running`. |
-| `start(driver)` | Starts a frame per animation frame and the hidden-tab listener. Twice is harmless. |
-| `stop(driver)` | Cancels the next frame and removes the listener. A scene may call it mid-frame. |
+| `start(driver)` | Starts a frame per animation frame and the hidden-tab listener. Twice is harmless. Each animation frame requests the next one before running, so exactly one request is ever pending: `stop`, or `stop` then `start`, from inside a frame leaves one chain (or none), and a frame that throws does not end the loop. |
+| `stop(driver)` | Cancels the pending frame and removes the listener. A scene may call it mid-frame (the current frame finishes). |
 | `frame(driver, t0)` | One whole frame at wall time `t0` (s) — the frame flow above. For tests and automation (a hidden pane throttles rAF). With no scene it does nothing. Frame path. |
 | `logsDisplayRate` | When true, logs once a second `[fps] drawn (web: no present times) 60.0 fps over 60 frames (gaps a–b ms, 0 not shown) · drawable W×H · render scale s`. |
 
@@ -75,12 +75,21 @@ not shown), `take(clock, out)` (copies the window into `out`, starts a new one).
 
 | Export | What it does |
 |---|---|
-| `type ClosedRange` | `{ readonly lowerBound, readonly upperBound }` — the Swift names, so `r.lowerBound` ports unchanged. |
-| `closed(lowerBound, upperBound)` | Swift's `a...b`. Throws on a reversed range, as Swift traps. Load time. |
+| `type ClosedRange` | `{ lowerBound, upperBound }` — the Swift names, so `r.lowerBound` ports unchanged. |
+| `closed(lowerBound, upperBound)` | Swift's `a...b` as a new record: constants and load time. Throws on a reversed range, as Swift traps. |
+| `set(out, lowerBound, upperBound)` | Frame path: `out = a...b` into a range you keep (same throw). |
+| `copy(from, into)` | Frame path: Swift's range assignment, field by field. |
 
-**Every Swift `ClosedRange<Float>` in the game (recipes, `Tuning` tables) is written `closed(a, b)`**,
-made once at load time: `speed: 175...500` → `speed: closed(175, 500)`; a fixed `14...14` →
-`closed(14, 14)`. Read it on the frame path as `Rng.range(rng, r.lowerBound, r.upperBound)`.
+**Constants** (recipes, `Tuning` tables) are written `closed(a, b)` and made once at load time:
+`speed: 175...500` → `speed: closed(175, 500)`; a fixed `14...14` → `closed(14, 14)`. Read one on
+the frame path as `Rng.range(rng, r.lowerBound, r.upperBound)`.
+
+**Ranges built or stored per step** (the climb's `candidateSpan(stop:)`, the camera's
+`show: ClosedRange<Float>?`) keep one record made at load time and fill it:
+`ClosedRange.set(this.span, lo, hi)` for `span = lo...hi`, `ClosedRange.copy(src, this.show)` for
+`show = src` (import the module as `import * as ClosedRange`). A Swift optional range becomes the
+record plus a `hasShow` flag, or `null` while unset and the kept record otherwise — never a new
+`closed(…)` per step.
 
 ### `core/math.ts` (port of `Engine/Core/Math.swift`, free functions)
 
@@ -120,6 +129,7 @@ the velocity). Fields `stiffness`, `damping`, `value`, `velocity`, `target`. Fra
 |---|---|
 | `create(seed)` | A generator (seed taken as a UInt32). |
 | `copy(rng)` | A new generator at the same point (Swift copies the struct to fork a sequence). Load time. |
+| `seed(rng, seed)` | Restarts `rng` at `seed` exactly as `create(seed)` would start, in place; returns it. Frame path. |
 | `nextUInt32(rng)` | The next raw 32-bit output. |
 | `nextDouble(rng)` | output / 2³², the old game's exact value. |
 | `next(rng)` | 0..<1 with 24 bits, Swift's `Float` value exactly. |
@@ -130,7 +140,18 @@ the velocity). Fields `stiffness`, `damping`, `value`, `velocity`, `target`. Fra
 | `sign(rng)` | −1 or +1. |
 | `spawnCount(n, rng)` | floor(n) plus one more with probability fract(n) (note: `n` first). |
 
-All frame path. Pass the record, never a copy, where Swift passed `inout`.
+All but `create` and `copy` are frame path. Pass the record, never a copy, where Swift passed `inout`.
+
+Swift draw code often makes a generator per frame or per item (`BossScene`, `BattleMagic`,
+`SpellMagic`, `BossFinale`), e.g. `var g = Rng(seed: UInt32(truncatingIfNeeded: tick &* 37 &+ i &* 149))`.
+`Rng.create` allocates, so keep one module-level scratch and reseed it at each use (`seed` takes
+the low 32 bits, as `truncatingIfNeeded` does; write `&*` as `Math.imul`):
+
+```ts
+const sparkleRng = Rng.create(0)                                   // module level, made once
+// in draw, per item:
+const g = Rng.seed(sparkleRng, Math.imul(tick, 37) + Math.imul(i, 149))
+```
 
 ### `core/bundle.ts` — `Bundle` (the web's `Bundle.main`; no Swift file)
 
@@ -144,7 +165,10 @@ ogg, opus, mp3, flac, wav; throws if none); `hasAudio(stem)`; `fetchJson<T>(path
 
 `bool(key, fallback = false)` / `setBool`, `number(key, fallback = 0)` / `setNumber` (a stored
 non-number gives the fallback), `string(key)` (null if unset) / `setString`, `json<T>(key)` /
-`setJson`, `remove(key)`. Keys keep their iOS names (`fairywings.muted`).
+`setJson`, `remove(key)`. Keys keep their iOS names (`fairywings.muted`). Storage is probed once
+on first use; if the browser refuses it (Safari with "Block All Cookies" throws a `SecurityError`
+on any `localStorage` access) the preferences live in a `Map` for the session instead, so the game
+still starts and nothing is remembered. A write refused later (storage full) still throws.
 
 ## anim
 
@@ -316,12 +340,12 @@ to +0.82.
 | `create()` | Builds another (only tests need to). |
 | `glyph(font, c)` | The `Glyph` for a one-character string, or null (space, most punctuation). |
 | `characters(font)` | All 53, sorted. |
-| `points(font, c, spacing)` | Points every `spacing` letter heights along the strokes (spec algorithm; A 37, B 49 at 0.07). Cached per (letter, spacing): **the returned array is the cache, never change it**. `[]` for a letter without a glyph. Load time. |
+| `points(font, c, spacing)` | Points every `spacing` letter heights along the strokes (spec algorithm; A 37, B 49 at 0.07). Cached per (letter, spacing): **the returned array is the cache**, typed read only so the compiler refuses an in-place edit; copy the fields out (`x + p.position.x * h`). `[]` for a letter without a glyph. Load time. |
 | `layout(font, word)` | One-line layout: `GlyphPlacement`s (`glyph`, `x` centre, `width`) in letter heights, word centred on 0, `Spacing.letter` apart; unknown characters skipped. Load time. |
 | `width(font, word)` | Σ widths + 0.3·(letters − 1). |
 | `Spacing` | `letter` 0.3, `word` 0.85, `line` 1.65, `minSeparation` 0.55. |
-| `type Glyph` | `character`, `strokes` (re-centred polylines), `width`, `middle`, `bottom`, `centreOffsetX`. |
-| `type StrokePoint` | `position`, `tangent` (unit). |
+| `type Glyph` | `character`, `strokes` (re-centred polylines), `width`, `middle`, `bottom`, `centreOffsetX`; shared and read only (points `Readonly<Vec2>`). |
+| `type StrokePoint` | `position`, `tangent` (unit), both `Readonly<Vec2>`. |
 
 Multiply by the letter height (world units) and add the letter's anchor to draw.
 
@@ -329,16 +353,21 @@ Multiply by the letter height (world units) and add the letter's anchor to draw.
 
 - **Numbers are doubles.** Swift's simulation runs in 32-bit `Float`s. Where a Swift `Float`
   conversion decides a whole number the port rounds to 32 bits with `Math.fround` so the outcome
-  matches iOS: `Rng.int`, a spray's particle count (5 × 0.3 is 1.5000001 in `Float`: two particles),
+  matches iOS: `Rng.int`, a spray's particle count (15 × 2.1 is 31.5 in doubles but 31.499998 in
+  `Float`: 31 particles, not 32; 25 × 0.58 gives 15, not 14),
   and the stroke font's spacing. Elsewhere results agree to rounding noise; measured against the
   Swift engine (see Tests), particles and terrain match to 2·10⁻⁴ or exactly, swarm positions after
   360 steps to 0.006 world units. A particle whose life ends within float rounding of a step may die
   one step earlier or later than on iOS, which changes the swap-remove order of the pool from then on.
+- **Animator frame boundaries.** `Animator.time` accumulates in doubles; Swift's `Float` time drifts
+  (5.6 ms after 60 s of one clip at 120 steps/s). So a frame change, `frameChanged` and
+  `isFinished` can land one step apart from iOS: measured over 60 s, 276 of 7 200 steps show a
+  different frame at 8 fps, 412 at 12 fps. Invisible, the same class as the particle deaths.
 - **`GameLoop.dt` is 1/120 exactly**, not `Float(1/120)`.
 - **The frame driver** runs from `requestAnimationFrame` and takes a `Quads` record and an
   injectable `Host` instead of owning a Metal context. No GPU time (`gpuMilliseconds` is gone: the
-  web has no portable GPU timer); the drawable size and render scale in `FrameStats` are the
-  renderer's to fill. A hidden tab resets the loop (iOS never needs to: the view stops drawing).
+  web has no portable GPU timer); the drawable size and render scale in `FrameStats` are filled
+  by the boot code from the renderer, not by the driver. A hidden tab resets the loop (iOS never needs to: the view stops drawing).
   The `[fps]` line counts frames drawn, as the iOS simulator build does (no present times).
 - **`GameScene`** is a record of four functions; `withDefaults` supplies the two optional ones.
 - **Out records.** Everything that returned a struct takes an `out` as its last argument
