@@ -7,7 +7,7 @@ import { build } from '../scripts/build'
 
 // A private out dir, so the test never races the dev server over dist/.
 const out = join(await mkdtemp(join(tmpdir(), 'fairyweb-')), 'dist')
-const outputs = await build(out)
+const outputs = await build({ outdir: out })
 const html = await Bun.file(join(out, 'index.html')).text()
 
 afterAll(() => rm(join(out, '..'), { recursive: true, force: true }))

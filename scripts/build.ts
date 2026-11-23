@@ -8,7 +8,7 @@ import { basename, join, relative } from 'node:path'
 
 const ROOT = join(import.meta.dir, '..')
 export const DIST = join(ROOT, 'dist')
-const PUBLIC = join(ROOT, 'public')
+export const PUBLIC = join(ROOT, 'public')
 const THREE_WEBGPU = join(ROOT, 'node_modules/three/build/three.webgpu.js')
 const BASIS = join(ROOT, 'node_modules/three/examples/jsm/libs/basis')
 const BASIS_FILES = ['basis_transcoder.js', 'basis_transcoder.wasm']
@@ -25,12 +25,20 @@ const threeIsWebGPU: BunPlugin = {
   },
 }
 
+export type BuildOptions = {
+  /** Where the site goes (default dist/). */
+  outdir?: string
+  /** Copy public/ into the output (default true). The dev server serves public/ in place. */
+  copyPublic?: boolean
+}
+
 /**
  * Builds into a sibling `<outdir>.next/` and swaps it over `outdir` only when the build succeeds,
  * so a broken build leaves the last good one in place. Returns the bundled files' paths in
  * `outdir`; throws Bun's diagnostics on failure.
  */
-export async function build(outdir = DIST): Promise<string[]> {
+export async function build(options: BuildOptions = {}): Promise<string[]> {
+  const { outdir = DIST, copyPublic = true } = options
   const staging = `${outdir}.next`
   await rm(staging, { recursive: true, force: true })
   const result = await Bun.build({
@@ -44,14 +52,14 @@ export async function build(outdir = DIST): Promise<string[]> {
     naming: { chunk: '[name]-[hash].[ext]', asset: '[name]-[hash].[ext]' },
     plugins: [threeIsWebGPU],
   })
-  await copyPublic(staging)
+  if (copyPublic) await copyPublicInto(staging)
   await copyBasis(staging)
   await rm(outdir, { recursive: true, force: true })
   await rename(staging, outdir)
   return result.outputs.map((output) => join(outdir, relative(staging, output.path)))
 }
 
-async function copyPublic(target: string): Promise<void> {
+async function copyPublicInto(target: string): Promise<void> {
   // NOTE: public/ only exists once it holds files (git keeps no empty folders).
   if (!existsSync(PUBLIC)) return
   await cp(PUBLIC, target, { recursive: true, filter: (path) => basename(path) !== '.DS_Store' })

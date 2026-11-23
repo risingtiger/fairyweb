@@ -1,27 +1,28 @@
-// Local dev and preview server: builds dist/, rebuilds on change, serves dist/ on all interfaces.
+// Local dev and preview server: builds dist/ and rebuilds it when src/ or index.html change, and
+// serves dist/ with public/ behind it, in place (a copy of public/ per rebuild is far too slow).
 // PORT (default 3000) picks the port; BASE (e.g. /fairyweb/) mounts the site under a sub-path the
 // way GitHub Pages does; TLS_CERT and TLS_KEY (PEM file paths) switch to HTTPS so a LAN device
 // gets a secure context. Stateless: no cookies, no request logging, and nothing written but dist/
 // and its staging folder dist.next/.
 
-import { existsSync, statSync, watch, type FSWatcher } from 'node:fs'
+import { existsSync, statSync, watch, type Stats } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
-import { build, DIST } from './scripts/build'
+import { build, DIST, PUBLIC } from './scripts/build'
 
 const ROOT = import.meta.dir
 const SRC = join(ROOT, 'src')
-const PUBLIC = join(ROOT, 'public')
 const PORT = Number(process.env.PORT ?? 3000)
 const BASE = withSlashes(process.env.BASE ?? '/')
 const TLS_CERT = process.env.TLS_CERT ?? null
 const TLS_KEY = process.env.TLS_KEY ?? null
 const DEBOUNCE_MS = 100
+/** Where a request is looked up, in order. */
+const SERVED = [DIST, PUBLIC]
 const HEADERS = { 'Cache-Control': 'no-cache' }
 const HTML_HEADERS = { ...HEADERS, 'Content-Type': 'text/html;charset=utf-8' }
 
 let pending: ReturnType<typeof setTimeout> | null = null
 let queue = Promise.resolve()
-let publicWatcher: FSWatcher | null = null
 /** The latest build's error text, or null when the latest build succeeded. */
 let buildError: string | null = null
 
@@ -33,7 +34,7 @@ function withSlashes(base: string): string {
 async function rebuild(): Promise<void> {
   const started = performance.now()
   try {
-    await build()
+    await build({ copyPublic: false })
     buildError = null
     console.log(`[dev] built in ${Math.round(performance.now() - started)} ms`)
   } catch (error) {
@@ -56,20 +57,12 @@ function scheduleRebuild(): void {
   }, DEBOUNCE_MS)
 }
 
-function watchPublic(): void {
-  if (publicWatcher !== null || !existsSync(PUBLIC)) return
-  publicWatcher = watch(PUBLIC, { recursive: true }, scheduleRebuild)
-}
-
-/** The root watch sees index.html change and public/ appear; src/ and public/ get their own. */
+/** Only the bundle's sources trigger a rebuild; public/ is served in place, so needs none. */
 function watchSources(): void {
   watch(ROOT, (_event, name) => {
-    if (name !== 'index.html' && name !== 'public') return
-    watchPublic()
-    scheduleRebuild()
+    if (name === 'index.html') scheduleRebuild()
   })
   watch(SRC, { recursive: true }, scheduleRebuild)
-  watchPublic()
 }
 
 function notFound(): Response {
@@ -89,11 +82,22 @@ function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
-/** Maps a URL path below BASE to a path in dist/, or null when it would leave dist/. */
-function fileFor(pathname: string): string | null {
-  const path = resolve(DIST, decodeURIComponent(pathname.slice(BASE.length)))
-  if (path !== DIST && !path.startsWith(DIST + sep)) return null
+/** Resolves a site-relative path inside `root`, or null when it would leave `root`. */
+function inside(root: string, sitePath: string): string | null {
+  const path = resolve(root, sitePath)
+  if (path !== root && !path.startsWith(root + sep)) return null
   return path
+}
+
+/** The first file or folder the site-relative path names in dist/, then public/. */
+function locate(sitePath: string): { path: string; stat: Stats } | null {
+  for (const root of SERVED) {
+    const path = inside(root, sitePath)
+    if (path === null) continue
+    const stat = statSync(path, { throwIfNoEntry: false })
+    if (stat !== undefined) return { path, stat }
+  }
+  return null
 }
 
 /** Bun answers Range requests (206/416) itself when the body is a Bun.file. */
@@ -107,13 +111,12 @@ function handle(request: Request): Response {
   if (buildError !== null && navigation) return brokenBuild(buildError)
   if (pathname === BASE.slice(0, -1)) return redirect(BASE + search)
   if (!pathname.startsWith(BASE)) return notFound()
-  const path = fileFor(pathname)
-  if (path === null) return notFound()
-  const stat = statSync(path, { throwIfNoEntry: false })
-  if (stat === undefined) return notFound()
-  if (!stat.isDirectory()) return serveFile(path)
+  // Malformed paths (a bad %-escape, a NUL byte) throw here; the error handler answers 404.
+  const found = locate(decodeURIComponent(pathname.slice(BASE.length)))
+  if (found === null) return notFound()
+  if (!found.stat.isDirectory()) return serveFile(found.path)
   if (!pathname.endsWith('/')) return redirect(pathname + '/' + search)
-  const index = join(path, 'index.html')
+  const index = join(found.path, 'index.html')
   return existsSync(index) ? serveFile(index) : notFound()
 }
 
@@ -131,7 +134,6 @@ Bun.serve({
   tls: secure,
   development: false,
   fetch: handle,
-  // Malformed paths (a bad %-escape, a NUL byte) throw in fileFor; answer them like any miss.
   error: notFound,
 })
 const scheme = secure === undefined ? 'http' : 'https'
