@@ -55,7 +55,6 @@ import type * as StarOrbs from '../fx/starOrbs'
 import type * as WandStream from '../fx/wandStream'
 import { notPorted } from '../notPorted'
 import type { PhraseChoice } from '../pool/phraseChoice'
-import * as ReadingQuest from '../quest/readingQuest'
 import type * as Story from '../quest/story'
 import type { GapSentence } from './gapSentence'
 import type { GapPiece } from './markedSentence'
@@ -89,21 +88,15 @@ export const allPhases: readonly Phase[] = [
   'idle', 'toss', 'read', 'wordCheer', 'fly', 'rise', 'fill', 'readAll', 'allRead', 'dissolve', 'done',
 ]
 
-/** Level 1's reading constants (`ReadingQuest.Tuning`), plus the climb's short cheer. */
+/**
+ * The climb's short cheer and the gaps' timings. Swift's `ReadingTurn.Tuning` also repeats seven of
+ * Level 1's constants (`grownUpWord`, `okSwallowsCastMs`, `starDrop`, `starPop`, `starRise`,
+ * `wordCheerFor`, `chimeStep`) as `ReadingQuest.Tuning.x`; they are not repeated here: the bodies
+ * read `ReadingQuest.Tuning` when they run. (Copying them at load would read `ReadingQuest` while it
+ * is still loading: `readingQuest` imports this module, so whichever loads first sees the other
+ * half-made.)
+ */
 export const Tuning = {
-  /** What the grown-up types. */
-  grownUpWord: ReadingQuest.Tuning.grownUpWord,
-  /** A typed "ok" swallows a K (spell) pressed this recently, milliseconds. */
-  okSwallowsCastMs: ReadingQuest.Tuning.okSwallowsCastMs,
-  /** A word's star orb waits this far below the sign (world units), pops this far above that, is
-   *  rounded up `starRise` seconds after it popped (on its own clock); the next word starts after
-   *  `wordCheerFor`, almost at once. */
-  starDrop: ReadingQuest.Tuning.starDrop,
-  starPop: ReadingQuest.Tuning.starPop,
-  starRise: ReadingQuest.Tuning.starRise,
-  wordCheerFor: ReadingQuest.Tuning.wordCheerFor,
-  /** Each confirmed sound's chime is this much higher than the one before (rate step). */
-  chimeStep: ReadingQuest.Tuning.chimeStep,
   /** The all-read cheer lasts this long before the words dissolve, seconds (DESIGN §6.2.4's 1.2 s,
    *  cut to a third so the climb carries on quickly). The gaps way cheers as long as `GapSentence`
    *  does. */
