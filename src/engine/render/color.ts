@@ -28,9 +28,10 @@ export function hex(value: number, alpha = 1): Color {
   return rgba((value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff, alpha)
 }
 
-export const WHITE: Color = { r: 1, g: 1, b: 1, a: 1 }
-export const BLACK: Color = { r: 0, g: 0, b: 0, a: 1 }
-export const CLEAR: Color = { r: 0, g: 0, b: 0, a: 0 }
+/** Swift's `static let`s: frozen, so a stray write cannot repaint every later draw. */
+export const WHITE: Readonly<Color> = Object.freeze({ r: 1, g: 1, b: 1, a: 1 })
+export const BLACK: Readonly<Color> = Object.freeze({ r: 0, g: 0, b: 0, a: 1 })
+export const CLEAR: Readonly<Color> = Object.freeze({ r: 0, g: 0, b: 0, a: 0 })
 
 // The four below make a new Color: load time and constants only.
 

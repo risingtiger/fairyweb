@@ -68,9 +68,9 @@ export type ViewStyle = {
 }
 
 /** No styling at all. */
-export const PLAIN_STYLE: ViewStyle = {
+export const PLAIN_STYLE: Readonly<ViewStyle> = Object.freeze({
   saturation: 1, hazeColor: Color.WHITE, hazeAmount: 0, topFade: 0, imageHeight: 1080, raggedWidth: 120, raggedOverhang: 60,
-}
+})
 
 /** A painted picture drawn instead of a procedural shape wherever that shape is asked for (the
  *  touch pad's icons, the heart particles): `u0…v1` of `texture`, `w` × `h` times the shape's quad.
@@ -79,6 +79,9 @@ export type Skin = { texture: Texture.Texture; u0: number; v0: number; u1: numbe
 
 /** The quad renderer's state. Called `r` everywhere. */
 export type Quads = {
+  // Game code writes `clearColor` and `glowLayersEnabled`; the frame driver writes `renderScale`;
+  // tests may zero `quadCount`. Everything else is read-only outside this module (written through
+  // `Mutable`).
   /** Background colour the main pass clears to (opaque). Assign a constant Color. */
   clearColor: Color.Color
   /** Set false to draw glow-layer quads inline at full resolution instead (a fallback, and handy
@@ -88,30 +91,33 @@ export type Quads = {
    *  the frame driver copies it here). Read at `beginFrame`. */
   renderScale: number
   /** The drawable's size in pixels (iOS `drawableSize`). Kept current at `beginFrame` from the
-   *  canvas; headless, set it yourself. */
-  drawableWidth: number
-  drawableHeight: number
+   *  canvas; headless, `setDrawableSize`. */
+  readonly drawableWidth: number
+  readonly drawableHeight: number
   /** The current view's size, world units (width follows the aspect; height is 1080). */
-  viewWidth: number
-  viewHeight: number
+  readonly viewWidth: number
+  readonly viewHeight: number
 
   // Stats (last frame, after `endFrame`).
-  /** Quads submitted (the glow composites included). */
+  /** Quads submitted (the glow composites included). Reset by `beginFrame`; the one stat left
+   *  writable, because tests zero it to count what a single draw call adds. */
   quadCount: number
   /** Draw calls, all passes together. */
-  drawCount: number
+  readonly drawCount: number
   /** Of those, draw calls inside glow-layer passes. */
-  glowDrawCount: number
+  readonly glowDrawCount: number
   /** Glow layers rendered. */
-  glowLayerCount: number
+  readonly glowLayerCount: number
   /** Screen area the glow-layer composites covered, in screens (1 = one full-screen blend). */
-  glowCompositeArea: number
+  readonly glowCompositeArea: number
   /** Quads dropped for lack of room (should stay 0). */
-  droppedQuads: number
+  readonly droppedQuads: number
+  /** Textured quads lost because all 256 batches were used (should stay 0). */
+  readonly lostQuads: number
   /** Views used. */
-  viewCount: number
+  readonly viewCount: number
   /** CPU time from `beginFrame` to the end of `endFrame` (building + submitting), milliseconds. */
-  cpuMilliseconds: number
+  readonly cpuMilliseconds: number
 
   /** The renderer (null headless). */
   readonly renderer: WebGPURenderer | null
@@ -127,36 +133,40 @@ export type Quads = {
   readonly batchStart: Int32Array
   readonly batchCount: Int32Array
   readonly batchTexture: (Texture.Texture | null)[]
-  batchesUsed: number
+  readonly batchesUsed: number
   /** The batch quads currently go to, and its pass. */
-  open: number
-  target: number
+  readonly open: number
+  readonly target: number
   /** Painted pictures standing in for shapes, by shape value (`setSkin`). */
   readonly skins: (Skin | null)[]
-  viewCentreX: number
-  viewCentreY: number
-  currentView: number
+  readonly viewCentreX: number
+  readonly viewCentreY: number
+  readonly currentView: number
   /** The current view has a non-plain style: its quads carry `QuadFlags.styled`. */
-  viewStyled: boolean
+  readonly viewStyled: boolean
   /** The current view's world-to-clip scale (2 / width, −2 / height). */
-  viewScaleX: number
-  viewScaleY: number
-  gapCount: number
+  readonly viewScaleX: number
+  readonly viewScaleY: number
+  readonly gapCount: number
   /** The glow layers' textures (render targets; headless: stand-ins with no GPU texture). */
   readonly glowTextures: Texture.Texture[]
-  glowWidth: number
-  glowHeight: number
-  glowLayersUsed: number
-  glowQuadsInLayer: number
+  readonly glowWidth: number
+  readonly glowHeight: number
+  readonly glowLayersUsed: number
+  readonly glowQuadsInLayer: number
   /** Clip-space bounds of what the open glow layer has drawn (its composite covers only these). */
-  glowMinX: number
-  glowMinY: number
-  glowMaxX: number
-  glowMaxY: number
-  frameBegan: number
-  warnedDrop: boolean
-  warnedViews: boolean
+  readonly glowMinX: number
+  readonly glowMinY: number
+  readonly glowMaxX: number
+  readonly glowMaxY: number
+  readonly frameBegan: number
+  readonly warnedDrop: boolean
+  readonly warnedViews: boolean
+  readonly warnedBatches: boolean
 }
+
+/** The fields this module (and quadPasses.ts, through `beginFrame`) writes. */
+type Mutable = { -readonly [K in keyof Quads]: Quads[K] }
 
 /** Made once. With no renderer it is headless: quads are built, batched and counted but nothing is
  *  drawn. The renderer must come from `MetalContext.create` (initialised, set up for
@@ -168,7 +178,7 @@ export function create(renderer: WebGPURenderer | null = null): Quads {
   return {
     clearColor: Color.rgb(30, 148, 251), glowLayersEnabled: true, renderScale: 1,
     drawableWidth: 2732, drawableHeight: 2048, viewWidth: 1440, viewHeight: 1080,
-    quadCount: 0, drawCount: 0, glowDrawCount: 0, glowLayerCount: 0, glowCompositeArea: 0, droppedQuads: 0,
+    quadCount: 0, drawCount: 0, glowDrawCount: 0, glowLayerCount: 0, glowCompositeArea: 0, droppedQuads: 0, lostQuads: 0,
     viewCount: 0, cpuMilliseconds: 0,
     renderer, passes, data,
     batchTarget: new Int32Array(Tuning.maxBatches), batchStart: new Int32Array(Tuning.maxBatches),
@@ -179,7 +189,7 @@ export function create(renderer: WebGPURenderer | null = null): Quads {
     gapCount: 0,
     glowTextures, glowWidth: 0, glowHeight: 0, glowLayersUsed: 0, glowQuadsInLayer: 0,
     glowMinX: Infinity, glowMinY: Infinity, glowMaxX: -Infinity, glowMaxY: -Infinity,
-    frameBegan: 0, warnedDrop: false, warnedViews: false,
+    frameBegan: 0, warnedDrop: false, warnedViews: false, warnedBatches: false,
   }
 }
 
@@ -194,13 +204,19 @@ function headlessGlowTextures(): Texture.Texture[] {
 
 /** Starts a frame: resizes the canvas if its size or the render scale changed, resets the quad
  *  list and selects the screen view. Call once per displayed frame, before any drawing. */
-export function beginFrame(r: Quads): void {
-  if (r.passes !== null) QuadPasses.fitCanvas(r.passes, r, r.renderScale)
+export function beginFrame(quads: Quads): void {
+  const r: Mutable = quads
+  if (r.passes !== null) {
+    QuadPasses.fitCanvas(r.passes, r.renderScale)
+    r.drawableWidth = r.passes.renderer.domElement.width
+    r.drawableHeight = r.passes.renderer.domElement.height
+  }
   r.frameBegan = performance.now()
   // Last frame's batch textures: forget them, so a disposed texture is not kept reachable.
   for (let b = 0; b < r.batchesUsed; b++) r.batchTexture[b] = null
   r.quadCount = 0
   r.droppedQuads = 0
+  r.lostQuads = 0
   r.viewCount = 0
   r.gapCount = 0
   r.glowLayersUsed = 0
@@ -213,6 +229,14 @@ export function beginFrame(r: Quads): void {
   ensureGlowTextures(r)
 }
 
+/** The drawable's size in pixels for a headless `Quads` (tests); with a renderer `beginFrame`
+ *  takes it from the canvas. */
+export function setDrawableSize(r: Quads, width: number, height: number): void {
+  const m: Mutable = r
+  m.drawableWidth = width
+  m.drawableHeight = height
+}
+
 /** The width of a 1080-tall view at the drawable's aspect ratio (world units). */
 export function screenWidth(r: Quads): number {
   return r.drawableHeight > 0 ? Tuning.viewHeight * (r.drawableWidth / r.drawableHeight) : 1440
@@ -221,7 +245,8 @@ export function screenWidth(r: Quads): number {
 /** Draws the frame: the glow-layer passes first (if any were used), then the main pass to the
  *  canvas (headless: only the stats). A glow layer left open is closed first. Call once per
  *  `beginFrame`. */
-export function endFrame(r: Quads): void {
+export function endFrame(quads: Quads): void {
+  const r: Mutable = quads
   if (r.target !== 0) endGlowLayer(r)
   r.drawCount = 0
   r.glowDrawCount = 0
@@ -238,7 +263,7 @@ export function endFrame(r: Quads): void {
 }
 
 /** Draw calls one pass makes: its batches that hold quads. */
-function drawsFor(r: Quads, target: number): number {
+function drawsFor(r: Mutable, target: number): number {
   let draws = 0
   for (let b = 0; b < r.batchesUsed; b++) {
     if (r.batchTarget[b] === target && r.batchCount[b]! > 0) draws += 1
@@ -273,7 +298,7 @@ export function setViewGaps(
 }
 
 function setViewInternal(
-  r: Quads, x: number, y: number, width: number, height: number, style: ViewStyle, gaps: Span[] | null, gapCount: number,
+  r: Mutable, x: number, y: number, width: number, height: number, style: ViewStyle, gaps: Span[] | null, gapCount: number,
 ): void {
   if (r.viewCount >= Tuning.maxViews) {
     warnViewsOnce(r)
@@ -309,7 +334,7 @@ function setViewInternal(
 }
 
 /** Appends the view's gaps (relative to its centre x) while room lasts; returns how many. */
-function writeGaps(r: Quads, x: number, gaps: Span[] | null, gapCount: number): number {
+function writeGaps(r: Mutable, x: number, gaps: Span[] | null, gapCount: number): number {
   if (gaps === null) return 0
   let count = 0
   for (let i = 0; i < gapCount && r.gapCount < Tuning.maxGaps; i++) {
@@ -328,7 +353,7 @@ function writeGaps(r: Quads, x: number, gaps: Span[] | null, gapCount: number): 
   return count
 }
 
-function warnViewsOnce(r: Quads): void {
+function warnViewsOnce(r: Mutable): void {
   if (r.warnedViews) return
   r.warnedViews = true
   console.log(`QuadRenderer: more than ${Tuning.maxViews} views in one frame; reusing the last one.`)
@@ -343,7 +368,8 @@ function warnViewsOnce(r: Quads): void {
  * resolution and cost a quarter of the fill. At most two per frame; a third (or with
  * `glowLayersEnabled` off) just draws inline.
  */
-export function beginGlowLayer(r: Quads): void {
+export function beginGlowLayer(quads: Quads): void {
+  const r: Mutable = quads
   if (!r.glowLayersEnabled || r.target !== 0 || r.glowLayersUsed >= Tuning.maxGlowLayers) return
   r.target = r.glowLayersUsed + 1
   r.glowQuadsInLayer = 0
@@ -359,7 +385,8 @@ export function beginGlowLayer(r: Quads): void {
  * only the screen rectangle the layer's quads reach (the sentence's dusk cloud is a band across the
  * top, not the whole screen), so the full-resolution blend costs only what it shows.
  */
-export function endGlowLayer(r: Quads): void {
+export function endGlowLayer(quads: Quads): void {
+  const r: Mutable = quads
   if (r.target === 0) return
   const layer = r.target - 1
   r.target = 0
@@ -390,7 +417,7 @@ export function isGlowLayerAvailable(r: Quads): boolean {
   return r.glowLayersEnabled
 }
 
-function ensureGlowTextures(r: Quads): void {
+function ensureGlowTextures(r: Mutable): void {
   const w = Math.max(1, Math.ceil(r.drawableWidth * Tuning.glowScale))
   const h = Math.max(1, Math.ceil(r.drawableHeight * Tuning.glowScale))
   if (w === r.glowWidth && h === r.glowHeight) return
@@ -542,7 +569,7 @@ function throwNotRepeating(texture: Texture.Texture): never {
 /** Appends one quad: `cx, cy` relative to the view centre, the colour premultiplied (× `alpha`;
  *  additive writes alpha 0). Drops it (and counts it) when the frame is full. */
 function write(
-  r: Quads, shape: number, flags: number, cx: number, cy: number, w: number, h: number, rotation: number, skew: number,
+  r: Mutable, shape: number, flags: number, cx: number, cy: number, w: number, h: number, rotation: number, skew: number,
   param: number, u0: number, v0: number, u1: number, v1: number, color: Color.Color, alpha: number, blend: Blend,
 ): void {
   if (r.quadCount >= Tuning.maxQuads) {
@@ -573,7 +600,7 @@ function write(
   if (r.target !== 0) growGlowBounds(r, cx, cy, w, h, rotation, skew)
 }
 
-function dropQuad(r: Quads): void {
+function dropQuad(r: Mutable): void {
   r.droppedQuads += 1
   if (r.warnedDrop) return
   r.warnedDrop = true
@@ -581,7 +608,7 @@ function dropQuad(r: Quads): void {
 }
 
 /** Grows the open glow layer's clip-space bounds by the quad's rotated (and skewed) bounding box. */
-function growGlowBounds(r: Quads, cx: number, cy: number, w: number, h: number, rotation: number, skew: number): void {
+function growGlowBounds(r: Mutable, cx: number, cy: number, w: number, h: number, rotation: number, skew: number): void {
   r.glowQuadsInLayer += 1
   const halfX = 0.5 * Math.abs(w)
   const halfY = 0.5 * Math.abs(h)
@@ -605,8 +632,9 @@ function growGlowBounds(r: Quads, cx: number, cy: number, w: number, h: number, 
 }
 
 /** Makes `texture` the open batch's texture: kept if it already is, claimed if the batch has none
- *  yet (shapes only), otherwise a new batch starts. False when out of batches (the quad is lost). */
-function textureFor(r: Quads, texture: Texture.Texture): boolean {
+ *  yet (shapes only), otherwise a new batch starts. False when out of batches (the quad is lost
+ *  and counted in `lostQuads`). */
+function textureFor(r: Mutable, texture: Texture.Texture): boolean {
   if (texture.disposed) throw new Error(`Drawing a disposed texture: ${texture.name}`)
   const current = r.batchTexture[r.open]
   if (current === texture) return true
@@ -614,13 +642,24 @@ function textureFor(r: Quads, texture: Texture.Texture): boolean {
     r.batchTexture[r.open] = texture
     return true
   }
-  if (!openBatch(r, r.target)) return false
+  if (!openBatch(r, r.target)) {
+    loseQuad(r)
+    return false
+  }
   r.batchTexture[r.open] = texture
   return true
 }
 
+/** A textured quad with no batch left for its texture: counted, warned about once. */
+function loseQuad(r: Mutable): void {
+  r.lostQuads += 1
+  if (r.warnedBatches) return
+  r.warnedBatches = true
+  console.log(`QuadRenderer: more than ${Tuning.maxBatches} batches in one frame; textured quads are lost.`)
+}
+
 /** Starts a new batch (no texture yet) at the end of the quad list. False when out of batches. */
-function openBatch(r: Quads, target: number): boolean {
+function openBatch(r: Mutable, target: number): boolean {
   if (r.batchesUsed >= Tuning.maxBatches) return false
   const b = r.batchesUsed
   r.batchTarget[b] = target

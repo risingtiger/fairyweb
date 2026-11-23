@@ -165,17 +165,16 @@ function warmUp(p: Passes): void {
 // MARK: - Per frame
 
 /** Backs the canvas by CSS size × min(devicePixelRatio, 2) × `scale` pixels, when that changed.
- *  Never resizes to zero (a hidden or collapsed canvas keeps its last size). */
-export function fitCanvas(p: Passes, r: Quads.Quads, scale: number): void {
+ *  Never resizes to zero (a hidden or collapsed canvas keeps its last size). The canvas's width and
+ *  height are then the drawable size. */
+export function fitCanvas(p: Passes, scale: number): void {
   if (p.cssWidth <= 0 || p.cssHeight <= 0) return
   const ratio = Math.min(window.devicePixelRatio, Tuning.maxPixelRatio) * scale
   const w = Math.max(1, Math.round(p.cssWidth * ratio))
   const h = Math.max(1, Math.round(p.cssHeight * ratio))
   const canvas = p.renderer.domElement
-  if (w === canvas.width && h === canvas.height && w === r.drawableWidth && h === r.drawableHeight) return
+  if (w === canvas.width && h === canvas.height) return
   p.renderer.setSize(w, h, false)
-  r.drawableWidth = w
-  r.drawableHeight = h
 }
 
 /** Resizes the glow-layer targets (event time: the drawable changed size). */

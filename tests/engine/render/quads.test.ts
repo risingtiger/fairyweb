@@ -18,8 +18,7 @@ function smallTexture(i: number, repeatU = false): Texture.Texture {
 
 function makeRenderer(width = 64, height = 64): Quads.Quads {
   const r = Quads.create(null)
-  r.drawableWidth = width
-  r.drawableHeight = height
+  Quads.setDrawableSize(r, width, height)
   return r
 }
 
@@ -138,6 +137,7 @@ describe('batching', () => {
     Quads.endFrame(r)
     expect(r.drawCount).toBe(Quads.Tuning.maxBatches)
     expect(r.quadCount).toBe(Quads.Tuning.maxBatches + 1)
+    expect(r.lostQuads).toBe(4)
   })
 
   test('wrapU needs a texture that repeats in U', () => {
