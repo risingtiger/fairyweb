@@ -321,8 +321,8 @@ describe('glow layer', () => {
     const padY = 4 / 540
     expect(c[4]).toBeCloseTo(-0.5)
     expect(c[5]).toBeCloseTo(0.5)
-    expect(c[6]).toBeCloseTo((0.2 + 2 * padX) * 1.002)
-    expect(c[7]).toBeCloseTo((0.2 + 2 * padY) * 1.002)
+    expect(c[6]).toBeCloseTo((0.2 + 2 * padX) * 1.002, 6)
+    expect(c[7]).toBeCloseTo((0.2 + 2 * padY) * 1.002, 6)
     expect(packed(r, 1).flags).toBe(QuadFlags.fullScreen)
     expect(r.batchTexture[2]).toBe(r.glowTextures[0]!)
     expect(r.glowCompositeArea).toBeCloseTo(((0.2 + 2 * padX) * (0.2 + 2 * padY)) / 4)
@@ -340,8 +340,8 @@ describe('glow layer', () => {
     // half (50, 25), skewed hx = 75; turned 45°: ext = (75 + 25) / √2 each way.
     const ext = 100 / Math.SQRT2
     const c = quadData(r, 1)
-    expect(c[6]).toBeCloseTo((2 * ext * (2 / 1440) + 8 / 720) * 1.002)
-    expect(c[7]).toBeCloseTo((2 * ext * (2 / 1080) + 8 / 540) * 1.002)
+    expect(c[6]).toBeCloseTo((2 * ext * (2 / 1440) + 8 / 720) * 1.002, 6)
+    expect(c[7]).toBeCloseTo((2 * ext * (2 / 1080) + 8 / 540) * 1.002, 6)
   })
 
   test('an off-screen layer costs nothing; a third layer and an open layer', () => {
@@ -389,3 +389,47 @@ describe('glow layer', () => {
     expect(r.glowDrawCount).toBe(1)
   })
 })
+
+describe('details mutation testing probed', () => {
+  test('sprite frames are scaled to a padded texture’s content', () => {
+    const r = makeRenderer()
+    const sheet = makeSheet(Texture.create(null, 'padded', 200, 50, false, 200 / 204, 50 / 52))
+    Quads.beginFrame(r)
+    Quads.sprite(r, sheet, 1, 0, 0)
+    const q = quadData(r, 0)
+    expect(q[0]).toBeCloseTo(0.5 * 200 / 204, 6)
+    expect(q[2]).toBeCloseTo(200 / 204, 6)
+    expect(q[3]).toBeCloseTo(50 / 52, 6)
+  })
+
+  test('haze alone makes a view styled', () => {
+    const r = makeRenderer()
+    Quads.beginFrame(r)
+    Quads.setViewStyle(r, 0, 0, 100, 100, { ...Quads.PLAIN_STYLE, hazeAmount: 0.1 })
+    Quads.image(r, smallTexture(0), 0, 0, 1, 1)
+    Quads.setViewStyle(r, 0, 0, 100, 100, Quads.PLAIN_STYLE)
+    Quads.image(r, smallTexture(0), 0, 0, 1, 1)
+    expect(packed(r, 0).flags).toBe(QuadFlags.styled)
+    expect(packed(r, 1).flags).toBe(0)
+  })
+
+  test('the orb shape’s core is the colour 30 % toward white in every channel', () => {
+    const r = makeRenderer()
+    Quads.beginFrame(r)
+    Quads.shape(r, Shape.orb, 0, 0, 10, 10, Color.rgba(51, 102, 153, 0.5))
+    const q = quadData(r, 0)
+    const core = [0.2, 0.4, 0.6].map((c) => (c + (1 - c) * 0.3) * 0.5)
+    expect(q[0]).toBeCloseTo(core[0]!, 6)
+    expect(q[1]).toBeCloseTo(core[1]!, 6)
+    expect(q[2]).toBeCloseTo(core[2]!, 6)
+  })
+
+  test('a gap seed rounds half away from zero, also when negative', () => {
+    const r = makeRenderer()
+    Quads.beginFrame(r)
+    Quads.setViewGaps(r, 0, 0, 1440, 1080, Quads.PLAIN_STYLE, [{ left: -171.5, right: 0 }, { left: 171.5, right: 300 }], 2)
+    expect(r.data[GAPS_BASE * 4 + 2]).toBe(-25) // -24.5 → -25 (Math.round would give -24)
+    expect(r.data[GAPS_BASE * 4 + 6]).toBe(25)
+  })
+})
+
