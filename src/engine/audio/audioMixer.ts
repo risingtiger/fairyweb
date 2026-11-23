@@ -245,7 +245,7 @@ export function start(mixer: AudioMixer): void {
   }
   context.resume().then(
     () => stateChanged(mixer),
-    (error: unknown) => console.log("AudioMixer: couldn't start the audio context:", error),
+    (error: unknown) => console.log(`AudioMixer: couldn't start the audio context: ${String(error)}`),
   )
 }
 
