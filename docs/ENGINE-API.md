@@ -28,12 +28,12 @@ hslToRGB(h, s, l, out: { r: number; g: number; b: number }): typeof out
 ### `core/bundle.ts` — `Bundle` (the web's `Bundle.main`: asset name → URL)
 
 `public/assets/index.json` lists every downloadable file: `{ "files": { "sprites/fairy/fairy.ktx2":
-{ "bytes": 123456, "hash": "ab12cd34" }, … } }`, keyed by its path under `assets/`. Game code names
+{ "bytes": 123456, "hash": "ab12cd34ef56ab78" }, … } }`, keyed by its path under `assets/`. Game code names
 assets the way iOS does, by **stem** (path without extension): `sprites/fairy/fairy`.
 
 ```ts
 init(indexUrl = './assets/index.json'): Promise<void>   // once at boot
-url(path): string             // 'sprites/fairy/fairy.ktx2' → './assets/sprites/fairy/fairy.ktx2?v=ab12cd34'; throws if unknown
+url(path): string             // 'sprites/fairy/fairy.ktx2' → './assets/sprites/fairy/fairy.ktx2?v=ab12cd34ef56ab78'; throws if unknown
 has(path): boolean            // for optional assets
 audioUrl(stem): string        // 'sounds/land-1' → the URL of whichever audio file the pipeline made for it; throws if none
 hasAudio(stem): boolean
@@ -90,10 +90,22 @@ export type Texture = { readonly name: string; readonly width: number; readonly 
 export type Loader                                    // made once from the renderer
 createLoader(r: Quads.Quads): Loader
 load(loader, stem: string): Promise<Texture>          // 'scenes/meadow/sky' → loads scenes/meadow/sky.ktx2 through Bundle
+dispose(texture)                                      // frees the GPU texture (a level's textures, when the next takes over)
 ```
 
-Compare textures with `===`. Files are KTX2 (Basis UASTC or ETC1S), already premultiplied, flagged
+Compare textures with `===`. Files are KTX2 (Basis UASTC, zstd), already premultiplied, flagged
 linear (never sRGB-decoded), top-left origin, with their mip chain inside the file.
+
+- **Padding.** WebGPU only takes compressed textures sized in multiples of 4, so the pipeline grows
+  a file to the next multiple by repeating its last column and row and records the image's real
+  size in the KTX2 key `fairyweb.size` (`"1536x507"`, on every file). `Texture.width`/`height` are
+  that original size, and UVs stay 0…1 of the original image: `Quads` scales them by
+  original ÷ file size as it writes a quad. A `wrapU` texture is never padded in width (the
+  pipeline refuses to build one).
+- **Clamp.** Block compression leaves rgb above alpha on some texels (up to 80/255), which would
+  glow as halos under premultiplied blending: the fragment stage takes `rgb = min(rgb, a)` right
+  after sampling. This is part of the contract, not an option.
+
 `SpriteSheet.load(loader, stem): Promise<SpriteSheet>` loads `stem.json` and the texture beside it
 named by the JSON's `image` (its extension swapped for `.ktx2`).
 

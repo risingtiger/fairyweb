@@ -14,6 +14,15 @@ export function create(seed: number): Rng {
   return { state: seed >>> 0 }
 }
 
+/**
+ * Restarts the generator at `seed`, exactly as `create(seed)` would start, without making a record:
+ * draw code that seeds a generator per frame or per item reseeds one module-level scratch.
+ */
+export function seed(rng: Rng, seed: number): Rng {
+  rng.state = seed >>> 0
+  return rng
+}
+
 /** Forks the sequence: a new generator at the same point. Load time only. */
 export function copy(rng: Rng): Rng {
   return { state: rng.state }

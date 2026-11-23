@@ -119,7 +119,8 @@ are the stutter you see on an old iPad). In anything reached from `step` or `ren
 
 - `strict` is on. No `any`, no non-null `!` except right after a load-time lookup that must exist.
 - `type` aliases, not `interface`. Named exports only; no default exports.
-- Relative imports without extensions. Nothing outside `src/engine/` may import `three`.
+- Relative imports without extensions. Within `src/`, only `src/engine/` may import `three`
+  (developer tools under `scripts/` are not bound by this).
 - `src/` is checked twice: as browser code (`src/tsconfig.json`: DOM only, no Bun or Node globals)
   and, for every file a test imports, alongside Bun's types. So never use `process`, `Bun`,
   `Buffer`, `__dirname`, `require` or `node:` imports in `src/`, and type timer handles as
@@ -142,3 +143,23 @@ are the stutter you see on an old iPad). In anything reached from `step` or `ren
 - **Report:** what you ported (Swift file → TS file), what you deliberately left out and why, every
   assumption about modules you do not own, anything in the Swift you think is a bug, and how you
   verified the work. State plainly what you did not verify.
+
+## 9. Skeletons first
+
+The game's modules lean on each other in every direction, so their contracts are fixed before
+their bodies are written. A **skeleton** of a Swift file is its TypeScript module with everything
+other files can see and nothing else:
+
+- the header `// Port of …` followed by `// SKELETON: signatures only`;
+- every type: the record with each stored property that is not `private` (doc comments kept),
+  nested types, enums, protocols as structural types;
+- `Tuning` and other small constants in full (signatures default to them);
+- every non-private `init`, method, computed property and static as an exported function with its
+  final name, parameters, defaults and return type, its doc comment, and the body
+  `return notPorted('Player.step')` (`src/game/notPorted.ts`);
+- larger data tables as a typed export with an empty value and `// SKELETON: data not ported`.
+
+Signatures are decided here, with the frame path in mind (§4): a function that returns a struct
+on iOS takes its `out` record now. Whoever later fills a skeleton in adds private state and
+helpers freely, but changes an exported signature only by also fixing every caller, and says so in
+the report. A filled-in module drops the `// SKELETON` line; when none is left the port is whole.
