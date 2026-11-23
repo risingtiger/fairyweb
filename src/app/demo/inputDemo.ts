@@ -1,7 +1,8 @@
-// Input demo (`?demo=input`): the game's controls from FairyWings/Game/Config/Controls.swift bound to
+// Input demo: the game's controls from FairyWings/Game/Config/Controls.swift bound to
 // the canvas, with a text readout of everything the input system knows, refreshed every frame, and
 // the touch pad's geometry outlined with Canvas 2D (the real pad is drawn by the renderer through
 // `TouchController.draw`; here that call runs headless and only its quad count is shown).
+// NOTE: nothing routes to it yet; the coordinator wires `?demo=input` in `src/app/main.ts` after the merge.
 // NOTE: the readout builds strings every frame; a demo may, the game's frame path may not.
 import * as GamepadInput from '../../engine/input/gamepadInput'
 import * as InputState from '../../engine/input/inputState'

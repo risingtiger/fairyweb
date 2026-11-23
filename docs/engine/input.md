@@ -40,7 +40,9 @@ numbered `0, 1, 2, …` without gaps, and passes the count to `InputState.create
 per-action field is a typed array indexed by the action number (`held: Uint8Array`, `strength:
 Float64Array` of `count × 4` sources, `pressedAt`, …), so reading or writing input hashes and
 allocates nothing. Every binding (keys, gamepad, pad buttons, stick actions) is checked against the
-count when it is made; a number outside `0..<count` throws there, never on the frame path.
+count when the input object that uses it is created (`KeyboardInput.create`, `GamepadInput.create`,
+`TouchController.create`, so `InputSystem.create`); a number outside `0..<count` throws there,
+never on the frame path. The binding records themselves (`createKeyBinding`, …) are not checked.
 
 ## Naming
 
@@ -50,6 +52,13 @@ types that share its Swift file are made with `create<Type>` (`createTouchButton
 required argument (`InputState.set`'s `strength`, `releaseAll`'s `source`, `takeAim`'s
 `viewHeight`), the default is kept and reached by passing `undefined`. Fields the Swift marks
 `private(set)` are plain fields: read them, never write them outside their module.
+
+A Swift stored property with a `didSet` is a **`readonly` field plus a setter**: the pad's
+`isEnabled` and `gamepadConnected` are read directly (`tc.isEnabled`), and changed only with
+`TouchController.setEnabled(tc, enabled)` / `setGamepadConnected(tc, connected)`, which run the
+release the `didSet` ran. Writing the field fails to typecheck. (iOS `input.touch.isEnabled =
+enabled` becomes `TouchController.setEnabled(input.touch, enabled)`.) No other property in this
+package has an observer; `GameSurfaceView.renderScale`'s belongs to the renderer.
 
 ## `inputState.ts` — `InputState`
 
@@ -95,6 +104,7 @@ required argument (`InputState.set`'s `strength`, `releaseAll`'s `source`, `take
 | `TouchLayout`, `createTouchLayout(stick = createStickConfig(), stickActions, buttons, sentenceZoneHeight = 300, minTarget = 72, hitSlop = 16, fadeTime = 0.3)` | The pad as data. |
 | `create(layout, input)` | The pad. It **copies** the layout (Swift copies the struct), so `setButtonVisible` never edits the game's constant. |
 | `isActive(tc)` | Responds to touches: enabled and not hidden by a gamepad. |
+| `tc.isEnabled`, `tc.gamepadConnected` | `readonly`: change them only through the two setters below. |
 | `setGamepadConnected(tc, connected)` | The Swift `gamepadConnected` setter: connecting hides and releases the pad (unless `hidesWhenGamepadConnected` is false). |
 | `setEnabled(tc, enabled)` | The Swift `isEnabled` setter: false fades out and releases everything (while frozen reading). |
 | `tc.hidesWhenGamepadConnected`, `tc.showsDirections` | Plain fields (true / false): keep the pad with a controller; draw the six direction arrows. |
@@ -201,13 +211,15 @@ the renderer). Also exports `TouchPhase` (`'began' | 'moved' | 'ended' | 'cancel
   so a finger leaving the canvas keeps reporting. `pointerup` → ended, `pointercancel` and a
   `lostpointercapture` without an up → cancelled. A mouse is one finger (main button only; hover
   moves are ignored); a pen is a finger.
-- **Keys** on `window` (`keydown`/`keyup`, `code`, the modifier mask, `timeStamp`). Ignored while an
+- **Keys** on `window` (`keydown`/`keyup`, `code`, the modifier mask, `timeStamp`); `event.repeat` key-downs are dropped. Ignored while an
   `<input>`, `<textarea>` or contenteditable has focus; focusing one releases everything (the iOS
   `textDidBeginEditing` handler). Command/Control combinations reach the browser untouched; bound
   keys otherwise have their default cancelled (Space, arrows, `/` and F3 quick-find, F1 help).
 - **Focus**: `blur`, `pagehide` and `visibilitychange` to hidden → `surfaceLostFocus`. Detaching does
   too.
-- **Layout**: a `ResizeObserver` on the canvas plus `resize`/`orientationchange` → size from
+- **Layout**: a `ResizeObserver` on the canvas and on the inset probe's border box (its padding is
+  the insets, so an inset change alone resizes it: the Swift `safeAreaInsetsDidChange`), plus
+  `resize`/`orientationchange` → size from
   `getBoundingClientRect` (CSS pixels) and the safe-area insets read from a hidden fixed probe
   element padded with `env(safe-area-inset-*)`.
 - **Gamepads**: `gamepadconnected`/`gamepaddisconnected` → `GamepadInput.refresh`.
@@ -226,8 +238,9 @@ the renderer). Also exports `TouchPhase` (`'began' | 'moved' | 'ended' | 'cancel
 
 - **Actions are integers in typed arrays** instead of a generic `Hashable` dictionary: nothing
   hashes or allocates per frame.
-- **Setters with `didSet`** (`gamepadConnected`, `isEnabled`) are functions: `setGamepadConnected`,
-  `setEnabled`. There are no property observers without classes.
+- **Properties with `didSet`** (`gamepadConnected`, `isEnabled`) are `readonly` fields changed by
+  `setGamepadConnected` / `setEnabled`. There are no property observers without classes, and a
+  writable field would let a direct write skip the release (the stick held while she reads).
 - **`TouchController.create` copies the layout** explicitly: Swift structs copy on assignment,
   JavaScript objects alias, and `setButtonVisible` writes into it.
 - **Results that were structs** are `out` records (`takeAim`, `restPoint`, `buttonCentre`); Vec2
@@ -240,8 +253,11 @@ the renderer). Also exports `TouchPhase` (`'began' | 'moved' | 'ended' | 'cancel
   `<textarea>` or a contenteditable element; a focused checkbox in a HUD panel leaves the keys to
   the game.
 - **macOS loses the key-up of a key released while ⌘ is held.** When a Meta key comes up, the
-  surface lets go of every key; one still held comes back with its next auto-repeat key-down
-  (repeats are passed through for exactly this; `handle` drops them while the key is down).
+  surface lets go of every key.
+- **Auto-repeat key-downs (`event.repeat`) are dropped by the surface, always.** iPadOS sends no
+  repeats; the browser does. After the ⌘-up release a key still physically held therefore stays
+  up until it is pressed again — it never comes back as a fresh press (a phantom second Jump is a
+  flight).
 - **Gamepad selection**: GameController's `current` controller has no web equivalent; the first
   connected standard-mapping pad is used. Browsers only expose a pad after a button is pressed
   on it (privacy), so `isConnected` turns true on first use, not at plug-in. `getGamepads()` in
