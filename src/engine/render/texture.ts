@@ -4,7 +4,10 @@
 // asset pipeline does that work at build time: every texture is a KTX2 file (Basis UASTC or ETC1S,
 // zstd), already premultiplied, flagged linear (never sRGB-decoded), top-left origin, mips inside.
 // three's KTX2Loader transcodes it to ASTC (iPad), BC7 (desktop) or whatever the GPU takes.
-import { ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping } from 'three/webgpu'
+import {
+  ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RGBAFormat, RepeatWrapping,
+  UnsignedByteType,
+} from 'three/webgpu'
 import type { Texture as ThreeTexture, WebGPURenderer } from 'three/webgpu'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import * as Bundle from '../core/bundle'
@@ -57,6 +60,17 @@ export function load(loader: Loader, stem: string): Promise<Texture> {
  *  been built with wrapping edges (`toktx --wmode wrap`) so they tile as seamlessly as level 0. */
 export function loadRepeatingU(loader: Loader, stem: string): Promise<Texture> {
   return loadWith(loader, stem, true)
+}
+
+/** A texture made from premultiplied RGBA bytes, top row first (pictures made at run time, and the
+ *  byte-exact readback checks). No mips. Headless loaders make one with no GPU texture. */
+export function fromBytes(loader: Loader, name: string, width: number, height: number, bytes: Uint8Array, repeatU = false): Texture {
+  if (loader.renderer === null) return create(null, name, width, height, repeatU)
+  const gpu = new DataTexture(bytes, width, height, RGBAFormat, UnsignedByteType)
+  configure(gpu, repeatU)
+  gpu.needsUpdate = true
+  loader.renderer.initTexture(gpu)
+  return create(gpu, name, width, height, repeatU)
 }
 
 async function loadWith(loader: Loader, stem: string, repeatU: boolean): Promise<Texture> {

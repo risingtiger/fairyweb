@@ -144,10 +144,11 @@ function watchCanvas(p: Passes, canvas: HTMLCanvasElement): void {
   observer.observe(canvas)
 }
 
-/** Draws an empty batch into a glow target and into the canvas, so both pipelines exist. */
+/** Draws one quad of the still-zero buffer (no area, nothing shows) into a glow target and into the
+ *  canvas, so both pipelines exist. */
 function warmUp(p: Passes): void {
   const mesh = meshFor(p, p.white)
-  mesh.geometry.drawRange.count = 0
+  mesh.geometry.drawRange.count = 6
   p.slots.push(mesh)
   p.slotsUsed = 1
   p.renderer.setRenderTarget(p.glowTargets[0]!)
