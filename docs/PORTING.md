@@ -119,7 +119,8 @@ are the stutter you see on an old iPad). In anything reached from `step` or `ren
 
 - `strict` is on. No `any`, no non-null `!` except right after a load-time lookup that must exist.
 - `type` aliases, not `interface`. Named exports only; no default exports.
-- Relative imports without extensions. Nothing outside `src/engine/` may import `three`.
+- Relative imports without extensions. Within `src/`, only `src/engine/` may import `three`
+  (developer tools under `scripts/` are not bound by this).
 - `src/` is checked twice: as browser code (`src/tsconfig.json`: DOM only, no Bun or Node globals)
   and, for every file a test imports, alongside Bun's types. So never use `process`, `Bun`,
   `Buffer`, `__dirname`, `require` or `node:` imports in `src/`, and type timer handles as
