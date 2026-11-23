@@ -22,7 +22,7 @@ the rule book for translating Swift into this code base.
   live on the device in `localStorage`.
 - **Minimal dependencies:** runtime `three` only. Dev: `typescript`, type packages. Bun is the
   server, the bundler, the test runner and the script runner. No Vite, no frameworks.
-- **Easy to extend:** a level is a folder plus one line in the level registry.
+- **Easy to extend:** a level is a folder, a `Level` record and one line in the level registry.
 
 ## Repository layout
 
@@ -150,11 +150,12 @@ framework. Styles in `src/hud/hud.css`.
 - A `Story` is a record of functions (`game/quest/story.ts`): `start`, `update`, and the optional
   hooks the iOS protocol defaults (`beforePlayer`, `drawWorld`, `cameraTarget`, …).
   `Story.withDefaults` fills the hooks a story leaves out.
-- `game/world/levelRegistry.ts` lists the levels in play order. Each entry names the level and a
-  lazy `load: () => import('...')`, so a level's code and assets download when it is next.
+- `game/world/levelRegistry.ts` lists the levels in play order, exactly as iOS does. Level code is
+  bundled together (it is small next to three.js); a level's **assets** download when it is next.
 
-**Adding a level:** make `src/game/<name>/` with its story and a `level.ts` exporting the `Level`;
-put its art under `assets-src/` and run `bun run assets`; add one entry to `levelRegistry.ts`.
+**Adding a level:** make `src/game/<name>/` with its story, add `game/world/<name>.ts` exporting the
+`Level`, put its art under `assets-src/` and run `bun run assets`, and add the level to
+`levelRegistry.ts`.
 
 ## Assets
 
