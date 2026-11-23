@@ -3,10 +3,12 @@
 //
 // Metal computed `fwidth(d)` of a shape's distance inside the shape switch. WGSL allows
 // derivatives only in uniform control flow, so the fragment stage takes dFdx(p) and dFdy(p) once,
-// before branching, and the shapes below that need fwidth(d) evaluate their distance one pixel to
-// the right and one pixel down as well: |d(p + dFdx p) − d| + |d(p + dFdy p) − d| is the very
-// difference the hardware takes for fwidth(d) (p is affine across a quad, so p's derivatives are
-// exact). Those distances are layout functions taking p, so the three calls share one body.
+// before branching, and the shapes below that need fwidth(d) evaluate their distance at the
+// neighbouring pixel in x and in y as well (three emits dFdy negated, so that neighbour is the one
+// above): |d(p + dFdx p) − d| + |d(p + dFdy p) − d|. p is affine across a quad, so its derivatives
+// are exact; the result is a per-pixel forward difference, where the hardware takes one difference
+// per 2 × 2 pixel quad, so values agree to within the change of d's slope across one pixel. Those
+// distances are layout functions taking p, so the three calls share one body.
 import { Fn, If, abs, clamp, cos, dot, float, length, max, min, sign, sin, sqrt, vec2 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 
