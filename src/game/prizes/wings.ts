@@ -94,7 +94,13 @@ export type Wings = {
   // + private state (the arts, the sheen clock)
 }
 
-/** A wardrobe drawn with `arts` (aligned with `WingStyle.all`, padded with nulls; empty = draws nothing). */
+/**
+ * A wardrobe drawn with `arts` (aligned with `WingStyle.all`, padded with nulls; empty = draws nothing).
+ *
+ * Defaults: owned []; worn false; styleIndex null; presence 0; pop a `Spring(Tuning.popStiffness,
+ * Tuning.popDamping)`; rate, depth and mode `FlapMode.standing`; phase 0; celebrating false; glee 0;
+ * onFlap null.
+ */
 export function create(arts: readonly (Art | null)[] = []): Wings {
   void arts
   return notPorted('Wings.init')

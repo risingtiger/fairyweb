@@ -99,6 +99,10 @@ export type Sidekick = {
   // + private state
 }
 
+/**
+ * Defaults: x, y, prevX, prevY, vx, vy 0; face 1; asleep false; expression `StarFace.idle`; px, py 0;
+ * avoid null; talking false; onTrail null.
+ */
 export function create(sheet: SpriteSheet.SpriteSheet | null = null): Sidekick {
   void sheet
   return notPorted('Sidekick.init')

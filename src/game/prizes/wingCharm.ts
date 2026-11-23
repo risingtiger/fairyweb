@@ -77,6 +77,10 @@ export type WingCharm = {
   // + private state
 }
 
+/**
+ * Defaults: prevX, prevY = x, y; time x × 0.001; excite 0; grown 1; flap 0; hidden, collected, flying,
+ * summoned, emerged false; excitement null; onCollected null.
+ */
 export function create(style: WingStyle.WingStyle, x: number, y: number, art: Wings.Art | null, locked = true): WingCharm {
   void [style, x, y, art, locked]
   return notPorted('WingCharm.init')

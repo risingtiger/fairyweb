@@ -57,6 +57,8 @@ export type PlayScene = {
 /**
  * The scene for `game`: makes the input system (`Controls`' layout, keys and gamepad), the
  * autopilot when `options.autopilot`, keeps the pad with a controller when `options.touchPad`.
+ *
+ * Defaults: driver null.
  */
 export function create(
   game: Game.Game, hud: HudModel.HudModel, audio: GameAudio.GameAudio | null, options: LaunchOptions.LaunchOptions,

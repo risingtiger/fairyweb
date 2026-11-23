@@ -285,7 +285,16 @@ export type Player = {
   // + private state
 }
 
-/** A fairy using `rig` (default: the spec's) and optionally drawn from `sheet`. */
+/**
+ * A fairy using `rig` (default: the spec's) and optionally drawn from `sheet`.
+ *
+ * Defaults: x, y, vx, vy, prevX, prevY 0; facing 1; grounded true; supportPlatform null; flying,
+ * levitating false; state 'idle'; stateTime, idleTime, flightLeft 0; flightSpent false; flyEffort,
+ * invulnerable, hurtFlash, axis 0; running, crouching, jumpHeld false; flight null; still false;
+ * ceilingY `Tuning.worldCeiling`; lastSurfaceY 0; ignoresPlatforms, ignoresControls, hidden false;
+ * walkTarget, pointTarget null; squash a `Spring(Tuning.squashStiffness, Tuning.squashDamping)`; lean,
+ * time 0; pose `createPose()`; events null.
+ */
 export function create(rig: FairyRig.FairyRig = FairyRig.spec, sheet: SpriteSheet.SpriteSheet | null = null): Player {
   void [rig, sheet]
   return notPorted('Player.init')

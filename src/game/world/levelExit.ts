@@ -125,6 +125,11 @@ export type LevelExit = {
   // + private state
 }
 
+/**
+ * Defaults: island a `SkyIsland` at middle 0 with the def's swing, period, surfaceY and reach
+ * (replaced by `appear`); onThrough, platformDrawer, islandArt null; state `State.hidden`; stateTime,
+ * flash 0.
+ */
 export function create(def: Level.ExitDef, effects: Effects.Effects, sound: SpectacleProtocols.SoundPlayer | null): LevelExit {
   void [def, effects, sound]
   return notPorted('LevelExit.init')

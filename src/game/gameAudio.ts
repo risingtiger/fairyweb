@@ -28,7 +28,11 @@ export type GameAudio = {
   sfx: SoundBankPlayer.SoundBankPlayer | null
 }
 
-/** The mixer, the music player (`AudioMix.Music`'s manifest, folder and seed) and the voice queue. Boot. */
+/**
+ * The mixer, the music player (`AudioMix.Music`'s manifest, folder and seed) and the voice queue. Boot.
+ *
+ * Defaults: sounds, sfx null.
+ */
 export function create(): GameAudio {
   return notPorted('GameAudio.init')
 }

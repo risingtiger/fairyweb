@@ -200,7 +200,16 @@ export type HudModel = {
   onLevel: (id: string) => void
 }
 
-/** A model with every field at its Swift default and the callbacks doing nothing. */
+/**
+ * A model with every field at its Swift default and the callbacks doing nothing.
+ *
+ * Defaults: status loading; showHelp, showDebug, showGrownUps, showPhrases, showSounds false;
+ * levelReadingMode 'wholeSentence'; stats `createHudStats()`; wingBadgeFrame and screenSize all zero;
+ * wingName ''; wingsWorn false; flight −1; stars, starGoal 0; orbs −1; muted, musicOff false;
+ * hintSentences []; sentenceId ''; sentenceLocked false; canSkipReading true; levels []; levelId '';
+ * touch true; spellWord null; spellLetter 0; caption, captionWho null; talking false; isPortrait
+ * false; ending, whiteout 0; every `on…` callback does nothing.
+ */
 export function create(
   phonics: PhonicsSettings.PhonicsSettings = PhonicsSettings.create(),
   pool: PhraseSettings.PhraseSettings = PhraseSettings.create(),

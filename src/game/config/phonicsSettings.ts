@@ -95,6 +95,8 @@ export function sounds(word: string, grouped: boolean): SoundSpan[] {
 /**
  * Settings kept in `Prefs` when `store` is true, read back from it now (false: just for now —
  * tests). Swift `init(store: UserDefaults? = nil)`.
+ *
+ * Defaults (nothing stored, or `store` false): mode null; groupSounds false; outlineGaps true.
  */
 export function create(store = false): PhonicsSettings {
   void store

@@ -58,6 +58,10 @@ export type SkyIsland = {
   // + private state
 }
 
+/**
+ * Defaults: x, prevX = middle; time 0; sway 1; moved, movedY 0; left, right, y from x, reach,
+ * surfaceY.
+ */
 export function create(middle: number, swing: number, period: number, surfaceY: number, reach: number = Tuning.reach): SkyIsland {
   void [middle, swing, period, surfaceY, reach]
   return notPorted('SkyIsland.init')

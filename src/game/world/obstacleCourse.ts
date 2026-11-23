@@ -119,6 +119,10 @@ export type ObstacleCourse = {
   // + private state
 }
 
+/**
+ * Defaults: events null; origin null; gaps, islands []; endX, fieldX 0; art, cloudArt null;
+ * lastGroundX 0; rescuing false.
+ */
 export function create(def: CourseDef.CourseDef, terrain: Terrain.Terrain): ObstacleCourse {
   void [def, terrain]
   return notPorted('ObstacleCourse.init')

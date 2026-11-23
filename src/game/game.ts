@@ -157,6 +157,9 @@ export type Game = {
  * `phrase` is the meadow's phrase when it's given (null: the reading pool picks). `sound` and
  * `voice` replace the assets' audio (tests). `makeStory` makes the story instead of
  * `level.makeStory` (tests). Load time.
+ *
+ * Defaults: featuredCharm null; onOutcome null; outcome null; aspect `Tuning.defaultAspect`; time,
+ * quietTime 0.
  */
 export function create(
   level: Level.Level, assets: Assets.Assets, hud: HudModel.HudModel | null, phrase: PhrasePool.PhraseChoice | null = null,

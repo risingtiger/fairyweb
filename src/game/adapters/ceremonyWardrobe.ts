@@ -17,6 +17,9 @@ export type CeremonyWardrobe = {
   flash: number
 }
 
+/**
+ * Defaults: flash 0.
+ */
 export function create(wings: Wings.Wings): CeremonyWardrobe {
   void wings
   return notPorted('CeremonyWardrobe.init')

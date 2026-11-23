@@ -55,7 +55,13 @@ export type FloatingIsland = {
   movedY: number
 }
 
-/** An island for `gap` (absolute), starting `phase` seconds into its cycle. Load or event time. */
+/**
+ * An island for `gap` (absolute), starting `phase` seconds into its cycle. Load or event time.
+ *
+ * Fields: from = gap.left − overlap + reach, to = gap.right + overlap − reach, run = |to − from| /
+ * speed, period = 2 (rest + run), time = phase, x = prevX = `position(from, to, run, phase)`; moved,
+ * movedY 0.
+ */
 export function create(gap: Span.Span, seed: number, phase: number): FloatingIsland {
   void [gap, seed, phase]
   return notPorted('FloatingIsland.init')

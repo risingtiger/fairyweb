@@ -71,9 +71,9 @@ export type LaunchOptions = {
 /**
  * Reads the options from a URL query string (`'?level=tree&autopilot'`; the leading `?` is
  * optional). Swift `LaunchOptions(arguments:)` with the process arguments as its default; here
- * the page passes `location.search` (tests pass their own string; '' gives every default).
+ * the page's `location.search` is the default (tests pass their own string; '' gives every default).
  */
-export function create(search: string): LaunchOptions {
+export function create(search: string = location.search): LaunchOptions {
   void search
   return notPorted('LaunchOptions.init')
 }

@@ -148,7 +148,12 @@ export type FinaleStory = {
   // + private state
 }
 
-/** Makes the finale from the game's cast and the level's files (the tree's backdrop, Pip's wings). */
+/**
+ * Makes the finale from the game's cast and the level's files (the tree's backdrop, Pip's wings).
+ *
+ * Defaults: phase 'arrive'; phaseTime, clock 0; answer −1; ending 0; events null; `answers` holds
+ * "Yes", "No".
+ */
 export function create(setup: Story.StorySetup): FinaleStory {
   void setup
   return notPorted('FinaleStory.init')

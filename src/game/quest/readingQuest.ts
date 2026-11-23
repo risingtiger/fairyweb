@@ -270,6 +270,9 @@ export type ReadingQuest = {
  * Makes the meadow's story for `cast`. `phrase` is the phrase when it's given (tests,
  * `?sentence=`; null: the reading pool picks one now and again at `start`). `art` paints the
  * clue things and `sightArt` the reading pool's pictures (null: drawn from shapes).
+ *
+ * Defaults: phase 'greet'; phaseTime, clock 0; sentenceLocked, wingsGone, greeted false; ending 0;
+ * usesDoor `Tuning.usesDoor`; events null.
  */
 export function create(
   cast: QuestCast, phrase: PhrasePool.PhraseChoice | null = null, art: MeadowArt.MeadowArt | null = null,

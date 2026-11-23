@@ -64,6 +64,9 @@ export type VoiceCues = {
   // + private state
 }
 
+/**
+ * Defaults: said []; lastLine null.
+ */
 export function create(voice: VoicePlayer | null): VoiceCues {
   void voice
   return notPorted('VoiceCues.init')

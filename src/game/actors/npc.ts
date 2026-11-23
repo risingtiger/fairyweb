@@ -181,7 +181,13 @@ export type Npc = {
   // + private state
 }
 
-/** The elf at (x, 0) facing `facing`, drawn from the two sheets if given. */
+/**
+ * The elf at (x, 0) facing `facing`, drawn from the two sheets if given.
+ *
+ * Defaults: y, prevY, vy, vx 0; prevX = x; showing a pose: one of `Tuning.usualPoses` picked by his
+ * seeded RNG (as are the hold times); greeting false; herIdle 0; talking false; talkAmount 0; settle a
+ * `Spring(Tuning.settleStiffness, Tuning.settleDamping)`; time 0; leadState 'run'.
+ */
 export function create(
   x: number, facing: number, terrain: Terrain.Terrain, rig: ElfRig.ElfRig = ElfRig.spec,
   idle: SpriteSheet.SpriteSheet | null = null, moves: SpriteSheet.SpriteSheet | null = null,
