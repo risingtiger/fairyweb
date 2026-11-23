@@ -2,6 +2,7 @@
 // UserDefaults); these pin the contract in docs/ENGINE-API.md Part 1 with a fake fetch and storage.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import * as Bundle from '../../../src/engine/core/bundle'
+import * as ClosedRange from '../../../src/engine/core/closedRange'
 import { closed } from '../../../src/engine/core/closedRange'
 import * as Prefs from '../../../src/engine/core/prefs'
 
@@ -104,5 +105,17 @@ describe('closed (Swift a...b)', () => {
     expect(closed(14, 14)).toEqual({ lowerBound: 14, upperBound: 14 })
     expect(() => closed(2, 1)).toThrow('Range requires lowerBound <= upperBound')
     expect(() => closed(Number.NaN, 1)).toThrow()
+  })
+
+  test('set and copy reuse a kept range on the frame path', () => {
+    const show = closed(0, 0)
+    expect(ClosedRange.set(show, -120, 340)).toBe(show)
+    expect(show).toEqual({ lowerBound: -120, upperBound: 340 })
+    expect(() => ClosedRange.set(show, 5, 4)).toThrow('Range requires lowerBound <= upperBound')
+    expect(show).toEqual({ lowerBound: -120, upperBound: 340 }) // untouched by the refused one
+    const other = closed(1, 2)
+    expect(ClosedRange.copy(show, other)).toBe(other)
+    expect(other).toEqual(show)
+    expect(other).not.toBe(show)
   })
 })
