@@ -1,50 +1,72 @@
 // Bundles index.html (and everything it links) into dist/ for GitHub Pages and the dev server.
 // Every URL in the output is relative, so the site works at / and under /<repo>/.
 
-import { cp, mkdir, rm } from 'node:fs/promises'
+import type { BunPlugin } from 'bun'
+import { cp, mkdir, rename, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { basename, join, relative } from 'node:path'
 
 const ROOT = join(import.meta.dir, '..')
 export const DIST = join(ROOT, 'dist')
 const PUBLIC = join(ROOT, 'public')
+const THREE_WEBGPU = join(ROOT, 'node_modules/three/build/three.webgpu.js')
 const BASIS = join(ROOT, 'node_modules/three/examples/jsm/libs/basis')
 const BASIS_FILES = ['basis_transcoder.js', 'basis_transcoder.wasm']
 
-/** Rebuilds dist/ from scratch. Throws (with Bun's diagnostics) when bundling fails. */
-export async function build(): Promise<Bun.BuildArtifact[]> {
-  await rm(DIST, { recursive: true, force: true })
+/**
+ * three's addons (KTX2Loader, …) import the bare specifier `three`, which pulls in
+ * three.module.js and with it the unused WebGL renderer (~170 kB minified). three.webgpu.js
+ * re-exports the same core, so the addons resolve to it instead.
+ */
+const threeIsWebGPU: BunPlugin = {
+  name: 'three-is-webgpu',
+  setup(builder) {
+    builder.onResolve({ filter: /^three$/ }, () => ({ path: THREE_WEBGPU }))
+  },
+}
+
+/**
+ * Builds into a sibling `<outdir>.next/` and swaps it over `outdir` only when the build succeeds,
+ * so a broken build leaves the last good one in place. Returns the bundled files' paths in
+ * `outdir`; throws Bun's diagnostics on failure.
+ */
+export async function build(outdir = DIST): Promise<string[]> {
+  const staging = `${outdir}.next`
+  await rm(staging, { recursive: true, force: true })
   const result = await Bun.build({
     entrypoints: [join(ROOT, 'index.html')],
-    outdir: DIST,
+    outdir: staging,
     target: 'browser',
     splitting: true,
     minify: true,
+    // Published on purpose: Safari only fetches them while Web Inspector is attached.
     sourcemap: 'linked',
     naming: { chunk: '[name]-[hash].[ext]', asset: '[name]-[hash].[ext]' },
+    plugins: [threeIsWebGPU],
   })
-  await copyPublic()
-  await copyBasis()
-  await Bun.write(join(DIST, '.nojekyll'), '')
-  return result.outputs
+  await copyPublic(staging)
+  await copyBasis(staging)
+  await rm(outdir, { recursive: true, force: true })
+  await rename(staging, outdir)
+  return result.outputs.map((output) => join(outdir, relative(staging, output.path)))
 }
 
-async function copyPublic(): Promise<void> {
+async function copyPublic(target: string): Promise<void> {
   // NOTE: public/ only exists once it holds files (git keeps no empty folders).
   if (!existsSync(PUBLIC)) return
-  await cp(PUBLIC, DIST, { recursive: true })
+  await cp(PUBLIC, target, { recursive: true, filter: (path) => basename(path) !== '.DS_Store' })
 }
 
-async function copyBasis(): Promise<void> {
-  const target = join(DIST, 'vendor/basis')
-  await mkdir(target, { recursive: true })
-  for (const name of BASIS_FILES) await cp(join(BASIS, name), join(target, name))
+async function copyBasis(target: string): Promise<void> {
+  const vendor = join(target, 'vendor/basis')
+  await mkdir(vendor, { recursive: true })
+  for (const name of BASIS_FILES) await cp(join(BASIS, name), join(vendor, name))
 }
 
-function report(outputs: Bun.BuildArtifact[]): void {
-  for (const output of outputs) {
-    const kb = (output.size / 1024).toFixed(1).padStart(8)
-    console.log(`${kb} kB  ${relative(ROOT, output.path)}`)
+function report(paths: string[]): void {
+  for (const path of paths) {
+    const kb = (Bun.file(path).size / 1024).toFixed(1).padStart(8)
+    console.log(`${kb} kB  ${relative(ROOT, path)}`)
   }
 }
 
