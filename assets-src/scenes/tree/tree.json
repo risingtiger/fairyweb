@@ -1,0 +1,43 @@
+{
+  "segments": [
+    {
+      "name": "tree-base",
+      "w": 1024,
+      "h": 1536,
+      "trunkX": 510.5,
+      "trunkWidth": 267.0,
+      "groundRow": 1338
+    },
+    {
+      "name": "tree-middle-1",
+      "w": 1024,
+      "h": 1025,
+      "trunkX": 511.2,
+      "trunkWidth": 266.5
+    },
+    {
+      "name": "tree-middle-2",
+      "w": 1024,
+      "h": 1075,
+      "trunkX": 512.8,
+      "trunkWidth": 266.5
+    },
+    {
+      "name": "tree-middle-3",
+      "w": 1024,
+      "h": 1096,
+      "trunkX": 512.5,
+      "trunkWidth": 267.0
+    },
+    {
+      "name": "tree-top",
+      "w": 1024,
+      "h": 1536,
+      "trunkX": 518.0,
+      "trunkWidth": 266.0,
+      "crownRow": 575
+    }
+  ],
+  "worldWidth": 2400,
+  "overlap": 0.08
+}

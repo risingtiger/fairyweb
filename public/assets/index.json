@@ -1,0 +1,900 @@
+{
+  "files": {
+    "music/CREDITS.md": {
+      "bytes": 2285,
+      "hash": "0e61a433c0755d64"
+    },
+    "music/boss-suspense.mp3": {
+      "bytes": 3026329,
+      "hash": "b6cea2718ece8c38"
+    },
+    "music/choco-birds-run.mp3": {
+      "bytes": 1957346,
+      "hash": "902aa3d72b681686"
+    },
+    "music/dragon-fight-2.mp3": {
+      "bytes": 2138009,
+      "hash": "785a399cc7d7e565"
+    },
+    "music/dragon-fight.mp3": {
+      "bytes": 2726443,
+      "hash": "2ebe80ca604fc649"
+    },
+    "music/knights-challenge.mp3": {
+      "bytes": 1748573,
+      "hash": "6efacf8a66cf683b"
+    },
+    "music/minstrel-dance.mp3": {
+      "bytes": 1941254,
+      "hash": "b834fcecce94ad4a"
+    },
+    "music/rejoicing.mp3": {
+      "bytes": 1441689,
+      "hash": "47004e4a1aa7fd0c"
+    },
+    "music/sunflower-valley.mp3": {
+      "bytes": 1989894,
+      "hash": "036aadbb4f69f177"
+    },
+    "music/superhero.mp3": {
+      "bytes": 1944180,
+      "hash": "592294b0ba493683"
+    },
+    "music/tracks.json": {
+      "bytes": 1445,
+      "hash": "ca2e1a840f03ba66"
+    },
+    "music/treasure-hunter.mp3": {
+      "bytes": 1822763,
+      "hash": "c328ad12ef9ccdf6"
+    },
+    "scenes/castle/castle-cloudbank.ktx2": {
+      "bytes": 464190,
+      "hash": "87e70cb6176512de"
+    },
+    "scenes/castle/castle-land-far.ktx2": {
+      "bytes": 1111938,
+      "hash": "17e8002a3151d1ab"
+    },
+    "scenes/castle/castle-sky.ktx2": {
+      "bytes": 609460,
+      "hash": "6716743c4eab7f18"
+    },
+    "scenes/castle/castle-tower.ktx2": {
+      "bytes": 960304,
+      "hash": "ef9ed3ed4fddb0dc"
+    },
+    "scenes/castle/castle-towers-back.ktx2": {
+      "bytes": 621329,
+      "hash": "d71aa31339f2cd12"
+    },
+    "scenes/castle/castle.json": {
+      "bytes": 865,
+      "hash": "a72c5bef35f605a5"
+    },
+    "scenes/clouds/castles.ktx2": {
+      "bytes": 336393,
+      "hash": "59e057ff3dac636a"
+    },
+    "scenes/clouds/clouds.json": {
+      "bytes": 664,
+      "hash": "bf698e1ea885de1d"
+    },
+    "scenes/clouds/cloudsea-far.ktx2": {
+      "bytes": 431166,
+      "hash": "047909fef2f453de"
+    },
+    "scenes/clouds/cloudsea-mid.ktx2": {
+      "bytes": 374010,
+      "hash": "500d6b8a0d6d34d1"
+    },
+    "scenes/clouds/cloudsea-near.ktx2": {
+      "bytes": 249402,
+      "hash": "d3192deb0fc7bda2"
+    },
+    "scenes/clouds/sky.ktx2": {
+      "bytes": 662537,
+      "hash": "f374c40d1c1b42c0"
+    },
+    "scenes/fairyland/fairyland-cloudbank.ktx2": {
+      "bytes": 326462,
+      "hash": "29ef3607ef883148"
+    },
+    "scenes/fairyland/fairyland-clouds-near.ktx2": {
+      "bytes": 314149,
+      "hash": "a1b0d33350f32167"
+    },
+    "scenes/fairyland/fairyland-hills.ktx2": {
+      "bytes": 889367,
+      "hash": "8e55126cbad1ad25"
+    },
+    "scenes/fairyland/fairyland-lands.ktx2": {
+      "bytes": 1806977,
+      "hash": "25c5b7cd44ae9610"
+    },
+    "scenes/fairyland/fairyland-peaks.ktx2": {
+      "bytes": 465146,
+      "hash": "028a76e81ea59198"
+    },
+    "scenes/fairyland/fairyland-sky.ktx2": {
+      "bytes": 292292,
+      "hash": "3bf550427599a255"
+    },
+    "scenes/meadow/forest.ktx2": {
+      "bytes": 1375617,
+      "hash": "2a984b484c1fae77"
+    },
+    "scenes/meadow/ground.ktx2": {
+      "bytes": 697764,
+      "hash": "e27e49ec9021c825"
+    },
+    "scenes/meadow/hills.ktx2": {
+      "bytes": 997912,
+      "hash": "d0de43a57c40f97b"
+    },
+    "scenes/meadow/sky.ktx2": {
+      "bytes": 1600218,
+      "hash": "f2f89f4579cf01e7"
+    },
+    "scenes/tree/tree-base.ktx2": {
+      "bytes": 1322352,
+      "hash": "7a5a11a03558531b"
+    },
+    "scenes/tree/tree-middle-1.ktx2": {
+      "bytes": 720148,
+      "hash": "db1437f826e5e0df"
+    },
+    "scenes/tree/tree-middle-2.ktx2": {
+      "bytes": 787818,
+      "hash": "45313be48fc1722f"
+    },
+    "scenes/tree/tree-middle-3.ktx2": {
+      "bytes": 772722,
+      "hash": "c284d4056803149f"
+    },
+    "scenes/tree/tree-top.ktx2": {
+      "bytes": 756974,
+      "hash": "9fdc739f39ad6c72"
+    },
+    "scenes/tree/tree.json": {
+      "bytes": 738,
+      "hash": "31919e1ff1698dba"
+    },
+    "sounds/CREDITS.md": {
+      "bytes": 7972,
+      "hash": "61a9c8a1093df151"
+    },
+    "sounds/attack-1.flac": {
+      "bytes": 40818,
+      "hash": "bde539dc72f7c71c"
+    },
+    "sounds/boom-1.flac": {
+      "bytes": 81256,
+      "hash": "36d159005777e101"
+    },
+    "sounds/boom-2.flac": {
+      "bytes": 86974,
+      "hash": "706f314074a66ca8"
+    },
+    "sounds/collect-1.flac": {
+      "bytes": 82553,
+      "hash": "ae156658b706272b"
+    },
+    "sounds/dragonHurt-1.flac": {
+      "bytes": 29046,
+      "hash": "744067e29630905c"
+    },
+    "sounds/dragonHurt-2.flac": {
+      "bytes": 45930,
+      "hash": "d891dd7070ed4762"
+    },
+    "sounds/fall-1.flac": {
+      "bytes": 41752,
+      "hash": "faf08f4ef4aa1d25"
+    },
+    "sounds/fire-1.flac": {
+      "bytes": 76756,
+      "hash": "812c6e749de85e09"
+    },
+    "sounds/fire-2.flac": {
+      "bytes": 112821,
+      "hash": "aa9710f51a0f34c6"
+    },
+    "sounds/fizzle-1.flac": {
+      "bytes": 29612,
+      "hash": "035e6d846cbf7f68"
+    },
+    "sounds/fizzle-2.flac": {
+      "bytes": 26957,
+      "hash": "cb2750647e0d4783"
+    },
+    "sounds/flap-1.flac": {
+      "bytes": 25881,
+      "hash": "04be93c91e52cf6a"
+    },
+    "sounds/flap-2.flac": {
+      "bytes": 25916,
+      "hash": "98b25a7b3de687cc"
+    },
+    "sounds/flap-3.flac": {
+      "bytes": 25027,
+      "hash": "2b55bd3face877d1"
+    },
+    "sounds/gem-1.flac": {
+      "bytes": 33279,
+      "hash": "f6d331bd240e554c"
+    },
+    "sounds/gem-2.flac": {
+      "bytes": 31952,
+      "hash": "0e47e380f3c338ae"
+    },
+    "sounds/gem-3.flac": {
+      "bytes": 30620,
+      "hash": "b02b70322336e1b6"
+    },
+    "sounds/hurt-1.flac": {
+      "bytes": 22468,
+      "hash": "c850f081f91caced"
+    },
+    "sounds/inhale-1.flac": {
+      "bytes": 64393,
+      "hash": "8bae92134f4598ff"
+    },
+    "sounds/inhale-2.flac": {
+      "bytes": 41284,
+      "hash": "c0870291b77b4fd6"
+    },
+    "sounds/jump-1.flac": {
+      "bytes": 17200,
+      "hash": "32352a4afe1b2b38"
+    },
+    "sounds/land-1.flac": {
+      "bytes": 9804,
+      "hash": "c8ca180abc6ce176"
+    },
+    "sounds/land-2.flac": {
+      "bytes": 12084,
+      "hash": "24b8d8ebbd380d68"
+    },
+    "sounds/land-3.flac": {
+      "bytes": 9931,
+      "hash": "399a261aa55cba74"
+    },
+    "sounds/land-4.flac": {
+      "bytes": 10139,
+      "hash": "8b766421fb662258"
+    },
+    "sounds/land-5.flac": {
+      "bytes": 10805,
+      "hash": "6114b4f6896f40bf"
+    },
+    "sounds/landStep-1.flac": {
+      "bytes": 16510,
+      "hash": "5c2dbf304aa3edfb"
+    },
+    "sounds/landStep-2.flac": {
+      "bytes": 17433,
+      "hash": "eab74cae7518db95"
+    },
+    "sounds/landStep-3.flac": {
+      "bytes": 17525,
+      "hash": "0a69e8272969f1ef"
+    },
+    "sounds/landStep-4.flac": {
+      "bytes": 15915,
+      "hash": "a88e35aaa3954e62"
+    },
+    "sounds/landStep-5.flac": {
+      "bytes": 15504,
+      "hash": "f2e1c8b49f294f23"
+    },
+    "sounds/magic-1.flac": {
+      "bytes": 68319,
+      "hash": "0919c6089c5f6cc2"
+    },
+    "sounds/magic-2.flac": {
+      "bytes": 113843,
+      "hash": "9057a6a3a54d5d8a"
+    },
+    "sounds/potion-1.flac": {
+      "bytes": 20953,
+      "hash": "3a7f708ebc7a91a7"
+    },
+    "sounds/potion-2.flac": {
+      "bytes": 42081,
+      "hash": "cae131a77de91b80"
+    },
+    "sounds/roar-1.flac": {
+      "bytes": 77355,
+      "hash": "7475870c4ebb2785"
+    },
+    "sounds/roar-2.flac": {
+      "bytes": 33984,
+      "hash": "ffb75749d4410148"
+    },
+    "sounds/run-1.flac": {
+      "bytes": 18641,
+      "hash": "3a47307e2f8bb415"
+    },
+    "sounds/run-2.flac": {
+      "bytes": 18888,
+      "hash": "8bd9af0a335142ee"
+    },
+    "sounds/run-3.flac": {
+      "bytes": 18726,
+      "hash": "c89e8d49498d3b81"
+    },
+    "sounds/run-4.flac": {
+      "bytes": 18992,
+      "hash": "d48ac900dfc53e2b"
+    },
+    "sounds/run-5.flac": {
+      "bytes": 18696,
+      "hash": "0e4f4706478bbbcf"
+    },
+    "sounds/sounds.json": {
+      "bytes": 1815,
+      "hash": "cdd46e3924a4f2d5"
+    },
+    "sounds/star-1.flac": {
+      "bytes": 70623,
+      "hash": "6997fa81a2550870"
+    },
+    "sounds/step-1.flac": {
+      "bytes": 22027,
+      "hash": "2837b6bd9818ca49"
+    },
+    "sounds/step-2.flac": {
+      "bytes": 21830,
+      "hash": "1d359104b186893f"
+    },
+    "sounds/step-3.flac": {
+      "bytes": 21320,
+      "hash": "f8a5e4ccb4c04d87"
+    },
+    "sounds/step-4.flac": {
+      "bytes": 21552,
+      "hash": "dad2c2a83e7debbd"
+    },
+    "sounds/step-5.flac": {
+      "bytes": 21425,
+      "hash": "249e37624c1d07b7"
+    },
+    "sounds/step-6.flac": {
+      "bytes": 21833,
+      "hash": "6d13be8b92906a02"
+    },
+    "sounds/stomp-1.flac": {
+      "bytes": 12428,
+      "hash": "53446869e696632a"
+    },
+    "sounds/stomp-2.flac": {
+      "bytes": 12292,
+      "hash": "fcdda6a78c163e63"
+    },
+    "sounds/stomp-3.flac": {
+      "bytes": 12426,
+      "hash": "a8e9beda947eec6d"
+    },
+    "sounds/stomp-4.flac": {
+      "bytes": 11957,
+      "hash": "d770e27d09010123"
+    },
+    "sounds/suspense-1.flac": {
+      "bytes": 166850,
+      "hash": "3e3553de570cbb4c"
+    },
+    "sounds/suspense-2.flac": {
+      "bytes": 180847,
+      "hash": "965e3194e1511a2b"
+    },
+    "sounds/throw-1.flac": {
+      "bytes": 15530,
+      "hash": "b5431172c876615c"
+    },
+    "sounds/throw-2.flac": {
+      "bytes": 18863,
+      "hash": "fe822c6a89dbad12"
+    },
+    "sounds/toss-1.flac": {
+      "bytes": 39546,
+      "hash": "cba57e4d312c7c16"
+    },
+    "sounds/victory-1.flac": {
+      "bytes": 119289,
+      "hash": "b9434be1f52ab340"
+    },
+    "sounds/whoosh-1.flac": {
+      "bytes": 61456,
+      "hash": "527e6a46a685a078"
+    },
+    "sounds/whoosh-2.flac": {
+      "bytes": 28661,
+      "hash": "eb88ebddd677eb84"
+    },
+    "sounds/wind-1.flac": {
+      "bytes": 61623,
+      "hash": "7bd21982e7af702a"
+    },
+    "sounds/wind-2.flac": {
+      "bytes": 57673,
+      "hash": "8b04c5a559e2aa07"
+    },
+    "sounds/wings-1.flac": {
+      "bytes": 194332,
+      "hash": "4dd413238e5ef2b3"
+    },
+    "sounds/zap-1.flac": {
+      "bytes": 79917,
+      "hash": "610920abbd7d2cdc"
+    },
+    "sounds/zap-2.flac": {
+      "bytes": 55702,
+      "hash": "171c43b37d4350b4"
+    },
+    "sprites/battle-things/battle-things.json": {
+      "bytes": 7732,
+      "hash": "b1a5b0f04de79780"
+    },
+    "sprites/battle-things/battle-things.ktx2": {
+      "bytes": 1202956,
+      "hash": "d2f0e97c6507afa3"
+    },
+    "sprites/boss-dragon/boss-dragon.json": {
+      "bytes": 7021,
+      "hash": "336fb753ca9eaa0a"
+    },
+    "sprites/boss-dragon/boss-dragon.ktx2": {
+      "bytes": 5660018,
+      "hash": "9b67148db572f707"
+    },
+    "sprites/boss-things/boss-things.json": {
+      "bytes": 4389,
+      "hash": "8cba0e66c973259b"
+    },
+    "sprites/boss-things/boss-things.ktx2": {
+      "bytes": 1393640,
+      "hash": "02c76d60c4b2d143"
+    },
+    "sprites/climb/extras.json": {
+      "bytes": 1746,
+      "hash": "4be1e06ecf1bc5ca"
+    },
+    "sprites/climb/extras.ktx2": {
+      "bytes": 382532,
+      "hash": "f1803c7c009be0d7"
+    },
+    "sprites/climb/perches.json": {
+      "bytes": 2641,
+      "hash": "366251d8af086269"
+    },
+    "sprites/climb/perches.ktx2": {
+      "bytes": 1154715,
+      "hash": "f223790c599695d5"
+    },
+    "sprites/cloud-perches/cloud-perches.json": {
+      "bytes": 1631,
+      "hash": "d7b405e38144271e"
+    },
+    "sprites/cloud-perches/cloud-perches.ktx2": {
+      "bytes": 1151151,
+      "hash": "43808e3bbc16f2b8"
+    },
+    "sprites/crystal-back/crystal-back.json": {
+      "bytes": 4448,
+      "hash": "4f1cafd9472fa026"
+    },
+    "sprites/crystal-back/crystal-back.ktx2": {
+      "bytes": 1569379,
+      "hash": "bdb418676783efe1"
+    },
+    "sprites/crystal-fight/crystal-fight.json": {
+      "bytes": 5917,
+      "hash": "f75c548d66d48b39"
+    },
+    "sprites/crystal-fight/crystal-fight.ktx2": {
+      "bytes": 2783621,
+      "hash": "a55cb9fc7852df7b"
+    },
+    "sprites/dragon-fight/dragon-fight.json": {
+      "bytes": 8175,
+      "hash": "02e77d293261c379"
+    },
+    "sprites/dragon-fight/dragon-fight.ktx2": {
+      "bytes": 5942769,
+      "hash": "5af485df5debbbf7"
+    },
+    "sprites/dragon/dragon.json": {
+      "bytes": 1285,
+      "hash": "9390b8c4118c70e0"
+    },
+    "sprites/dragon/dragon.ktx2": {
+      "bytes": 1081041,
+      "hash": "9d0cd0e7c30ba315"
+    },
+    "sprites/elf/elf-moves.json": {
+      "bytes": 8437,
+      "hash": "85d61dd8eeb89902"
+    },
+    "sprites/elf/elf-moves.ktx2": {
+      "bytes": 4191900,
+      "hash": "23ebe93a3b92fe31"
+    },
+    "sprites/elf/elf.json": {
+      "bytes": 2090,
+      "hash": "09eb1bf52ad0a44d"
+    },
+    "sprites/elf/elf.ktx2": {
+      "bytes": 862998,
+      "hash": "11b2ca40a21c2d84"
+    },
+    "sprites/fairy/fairy.json": {
+      "bytes": 7518,
+      "hash": "87f8d8ad7e8e41dd"
+    },
+    "sprites/fairy/fairy.ktx2": {
+      "bytes": 837004,
+      "hash": "b911b626b0f4405f"
+    },
+    "sprites/finale-things/finale-things.json": {
+      "bytes": 2628,
+      "hash": "4d9356c4d81d20da"
+    },
+    "sprites/finale-things/finale-things.ktx2": {
+      "bytes": 1020928,
+      "hash": "350c4b0ac667e1a4"
+    },
+    "sprites/fire/fire.json": {
+      "bytes": 1566,
+      "hash": "99752a14eaa0e92f"
+    },
+    "sprites/fire/fire.ktx2": {
+      "bytes": 1894030,
+      "hash": "11010cb3fa5e8a44"
+    },
+    "sprites/hud/icon-catch.png": {
+      "bytes": 11919,
+      "hash": "250cdb40a9fb0325"
+    },
+    "sprites/hud/icon-jump.png": {
+      "bytes": 9123,
+      "hash": "cf2bad65df30b99c"
+    },
+    "sprites/hud/icon-magic.png": {
+      "bytes": 11351,
+      "hash": "0cab653b8221467f"
+    },
+    "sprites/hud/icon-wand.png": {
+      "bytes": 11013,
+      "hash": "130bb00e95af1a56"
+    },
+    "sprites/hud/icon-wings.png": {
+      "bytes": 12047,
+      "hash": "aa5e2d4edfb32e84"
+    },
+    "sprites/hud/star.png": {
+      "bytes": 16790,
+      "hash": "0ea958ece3a7ad9e"
+    },
+    "sprites/magic-star/magic-star.json": {
+      "bytes": 551,
+      "hash": "98ef4f7e459bd2b4"
+    },
+    "sprites/magic-star/magic-star.ktx2": {
+      "bytes": 605702,
+      "hash": "b55fb615668d1839"
+    },
+    "sprites/magic/magic.json": {
+      "bytes": 1206,
+      "hash": "47c5dd313280aaa4"
+    },
+    "sprites/magic/magic.ktx2": {
+      "bytes": 1676185,
+      "hash": "9e7017a68b72d1f4"
+    },
+    "sprites/meadow-things/meadow-things.json": {
+      "bytes": 9865,
+      "hash": "7b2c1812efff7f88"
+    },
+    "sprites/meadow-things/meadow-things.ktx2": {
+      "bytes": 3672829,
+      "hash": "17096d84c46b0555"
+    },
+    "sprites/objects/objects.json": {
+      "bytes": 1930,
+      "hash": "2da5aa83ffce0b29"
+    },
+    "sprites/objects/objects.ktx2": {
+      "bytes": 518652,
+      "hash": "e94deaf0bb79b8e6"
+    },
+    "sprites/pip-back/pip-back.json": {
+      "bytes": 3689,
+      "hash": "5929fb040d652943"
+    },
+    "sprites/pip-back/pip-back.ktx2": {
+      "bytes": 1096748,
+      "hash": "3b33355dc2b75014"
+    },
+    "sprites/pip-fight/pip-fight.json": {
+      "bytes": 2416,
+      "hash": "3eb1450eacb1164a"
+    },
+    "sprites/pip-fight/pip-fight.ktx2": {
+      "bytes": 1415704,
+      "hash": "68948abe16ad7b8e"
+    },
+    "sprites/pip-hover/pip-hover.json": {
+      "bytes": 3076,
+      "hash": "1e0da550b446f4cc"
+    },
+    "sprites/pip-hover/pip-hover.ktx2": {
+      "bytes": 732884,
+      "hash": "95437bf984700485"
+    },
+    "sprites/pip-wings-emerald/pip-wings-emerald.json": {
+      "bytes": 456,
+      "hash": "abf0c4aa9775839f"
+    },
+    "sprites/pip-wings-emerald/pip-wings-emerald.ktx2": {
+      "bytes": 176624,
+      "hash": "68f3d24cec266d7b"
+    },
+    "sprites/pip-wings/pip-wings.json": {
+      "bytes": 448,
+      "hash": "1b7219ec9e3c586f"
+    },
+    "sprites/pip-wings/pip-wings.ktx2": {
+      "bytes": 190029,
+      "hash": "41fbddcca697c3b7"
+    },
+    "sprites/rhonoa/rhonoa.json": {
+      "bytes": 6806,
+      "hash": "5cce2085733cf4fc"
+    },
+    "sprites/rhonoa/rhonoa.ktx2": {
+      "bytes": 2186731,
+      "hash": "5904841093c99006"
+    },
+    "sprites/sky-sights/sky-sights.json": {
+      "bytes": 18147,
+      "hash": "c48691dbd463f0cd"
+    },
+    "sprites/sky-sights/sky-sights.ktx2": {
+      "bytes": 5207237,
+      "hash": "a6339456dad8411e"
+    },
+    "sprites/sky-things/sky-things.json": {
+      "bytes": 6562,
+      "hash": "855665693633a67f"
+    },
+    "sprites/sky-things/sky-things.ktx2": {
+      "bytes": 1692332,
+      "hash": "6e7ae872ea1888f5"
+    },
+    "sprites/star/star.json": {
+      "bytes": 3604,
+      "hash": "394a01b3d27388d9"
+    },
+    "sprites/star/star.ktx2": {
+      "bytes": 782724,
+      "hash": "13a4b5e14b086c7c"
+    },
+    "sprites/twinkle-fight/twinkle-fight.json": {
+      "bytes": 4882,
+      "hash": "e2d63fb7ea8826bc"
+    },
+    "sprites/twinkle-fight/twinkle-fight.ktx2": {
+      "bytes": 2581912,
+      "hash": "cc43e0ee00892c66"
+    },
+    "sprites/twinkle-wings/twinkle-wings.json": {
+      "bytes": 453,
+      "hash": "8def75fd3c347b16"
+    },
+    "sprites/twinkle-wings/twinkle-wings.ktx2": {
+      "bytes": 137107,
+      "hash": "ee54cd5285b42dd6"
+    },
+    "sprites/twinkle/twinkle.json": {
+      "bytes": 5350,
+      "hash": "2ce3610ee4d0e91d"
+    },
+    "sprites/twinkle/twinkle.ktx2": {
+      "bytes": 2043932,
+      "hash": "c1dac72eff7cec89"
+    },
+    "sprites/wings-open/wings-open.json": {
+      "bytes": 636,
+      "hash": "6b23e34fe8d07100"
+    },
+    "sprites/wings-open/wings-open.ktx2": {
+      "bytes": 691867,
+      "hash": "4e630a2537727ada"
+    },
+    "sprites/wings-purple/wings-purple.json": {
+      "bytes": 446,
+      "hash": "0c49224907531ded"
+    },
+    "sprites/wings-purple/wings-purple.ktx2": {
+      "bytes": 162589,
+      "hash": "3eb0487d632bef27"
+    },
+    "sprites/wings/wings.json": {
+      "bytes": 485,
+      "hash": "2c58e266ee019078"
+    },
+    "sprites/wings/wings.ktx2": {
+      "bytes": 70814,
+      "hash": "80817785bc63b6b3"
+    },
+    "voice/crystal-boss-a-little-scared.mp3": {
+      "bytes": 63573,
+      "hash": "92ec6d3f30228190"
+    },
+    "voice/crystal-boss-all-at-once.mp3": {
+      "bytes": 41421,
+      "hash": "06c7f704ce1066dd"
+    },
+    "voice/crystal-boss-really-big.mp3": {
+      "bytes": 117072,
+      "hash": "d19b4914b98ac880"
+    },
+    "voice/crystal-castle-dragon-coming.mp3": {
+      "bytes": 48109,
+      "hash": "10f408778696ff11"
+    },
+    "voice/crystal-castle-friends.mp3": {
+      "bytes": 36406,
+      "hash": "2ce1c9c5757c8896"
+    },
+    "voice/crystal-intro-accept.mp3": {
+      "bytes": 44347,
+      "hash": "5ca42f3c48f5a1e3"
+    },
+    "voice/crystal-kingdom.mp3": {
+      "bytes": 110803,
+      "hash": "d484010484f5b530"
+    },
+    "voice/crystal-little-scary.mp3": {
+      "bytes": 90323,
+      "hash": "bf77065da730bd29"
+    },
+    "voice/crystal-stronger-than-dragon.mp3": {
+      "bytes": 66081,
+      "hash": "7dd2b478df178f03"
+    },
+    "voice/crystal-wings-accept.mp3": {
+      "bytes": 101608,
+      "hash": "9343158d774b5200"
+    },
+    "voice/dragon-boss-owie.mp3": {
+      "bytes": 49363,
+      "hash": "126ced8c0ec38f0e"
+    },
+    "voice/dragon-boss-too-powerful.mp3": {
+      "bytes": 66081,
+      "hash": "add51d7832190b12"
+    },
+    "voice/elf-all-words.mp3": {
+      "bytes": 57721,
+      "hash": "55cadcc73d350008"
+    },
+    "voice/elf-better-hurry.mp3": {
+      "bytes": 30137,
+      "hash": "4dd3f1118f8bcb31"
+    },
+    "voice/elf-boss-knocking-them-out.mp3": {
+      "bytes": 84053,
+      "hash": "2bac60ff623f584d"
+    },
+    "voice/elf-boss-on-three.mp3": {
+      "bytes": 45601,
+      "hash": "59bf9a778a604272"
+    },
+    "voice/elf-boss-one.mp3": {
+      "bytes": 10910,
+      "hash": "01d9a1618b9e0e00"
+    },
+    "voice/elf-boss-spells-working.mp3": {
+      "bytes": 37660,
+      "hash": "b6f740881d683546"
+    },
+    "voice/elf-boss-three.mp3": {
+      "bytes": 10910,
+      "hash": "543bea53e26d2808"
+    },
+    "voice/elf-boss-two.mp3": {
+      "bytes": 9657,
+      "hash": "0dcd46be8bc51a8a"
+    },
+    "voice/elf-boss-wands-are-magical.mp3": {
+      "bytes": 150509,
+      "hash": "4fc02cefc08b800f"
+    },
+    "voice/elf-castle-came-fast.mp3": {
+      "bytes": 154270,
+      "hash": "bb1d5d04dd88d900"
+    },
+    "voice/elf-castle-use-your-wand.mp3": {
+      "bytes": 56886,
+      "hash": "5fc74ba3d795ff8b"
+    },
+    "voice/elf-found-it.mp3": {
+      "bytes": 47690,
+      "hash": "c4442327df85d69a"
+    },
+    "voice/elf-found-wings.mp3": {
+      "bytes": 72767,
+      "hash": "6fdd6e64cf6b0914"
+    },
+    "voice/elf-hello-crystal.mp3": {
+      "bytes": 172242,
+      "hash": "b7ba926b81c7fdbe"
+    },
+    "voice/elf-lets-go.mp3": {
+      "bytes": 23030,
+      "hash": "387f4e1ab5d849a8"
+    },
+    "voice/elf-theres-another-one.mp3": {
+      "bytes": 54378,
+      "hash": "efa40c26729d35d2"
+    },
+    "voice/elf-wings-stuck.mp3": {
+      "bytes": 124594,
+      "hash": "0c3f44059d40f93d"
+    },
+    "voice/elf-wings-up-tree.mp3": {
+      "bytes": 96592,
+      "hash": "eee336065f85d26c"
+    },
+    "voice/elf-words-clue.mp3": {
+      "bytes": 45601,
+      "hash": "fb5954fd3c583b3e"
+    },
+    "voice/elf-you-did-it.mp3": {
+      "bytes": 110803,
+      "hash": "cbdeef1b789a88fe"
+    },
+    "voice/everyone-boss-we-did-it.mp3": {
+      "bytes": 23867,
+      "hash": "f45fd65a10227f9d"
+    },
+    "voice/rhonoa-boss-kick-dragon.mp3": {
+      "bytes": 51870,
+      "hash": "e828a5054e901d23"
+    },
+    "voice/twinkle-boss-cant-believe-it.mp3": {
+      "bytes": 78620,
+      "hash": "fc7facb2b70ec75e"
+    },
+    "voice/twinkle-boss-knew-rhonoa-would-come.mp3": {
+      "bytes": 38914,
+      "hash": "cdbd7e0a39bc0c91"
+    },
+    "voice/twinkle-boss-my-friend-rhonoa.mp3": {
+      "bytes": 115818,
+      "hash": "19f8af1ef893ba2f"
+    },
+    "voice/twinkle-boss-need-your-help.mp3": {
+      "bytes": 73604,
+      "hash": "e7cc99e268c049e1"
+    },
+    "voice/twinkle-boss-runes-growing.mp3": {
+      "bytes": 46855,
+      "hash": "c430dda1b19cb477"
+    },
+    "voice/twinkle-castle-dragons-attacking.mp3": {
+      "bytes": 125013,
+      "hash": "03386448cfd00cd3"
+    },
+    "voice/twinkle-castle-thank-you.mp3": {
+      "bytes": 71097,
+      "hash": "d166144650354180"
+    },
+    "voice/twinkle-fight-dragons.mp3": {
+      "bytes": 71097,
+      "hash": "79a09cbe170e43c1"
+    }
+  }
+}

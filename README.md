@@ -21,7 +21,7 @@ bun run dev        # http://localhost:3000
 
 | Command | What it does |
 |---|---|
-| `bun run dev` | Builds `dist/`, rebuilds when `src/`, `public/` or `index.html` change, and serves `dist/` on all interfaces. No hot reload: refresh the page. While the latest build is broken, pages show the build error and everything else still comes from the last good build. |
+| `bun run dev` | Builds `dist/` (without copying `public/`), rebuilds when `src/` or `index.html` change, and serves `dist/` with `public/` behind it, in place, on all interfaces: a file changed under `public/` is served fresh on the next request, no rebuild. No hot reload: refresh the page. While the latest build is broken, pages show the build error and everything else still comes from the last good build. |
 | `bun run build` | Production build into `dist/`: minified, content-hashed JS and CSS, sourcemaps as separate files, `public/` and the Basis transcoder copied alongside. |
 | `bun run typecheck` | Two programs: `src/` as browser code (DOM, no Bun or Node globals, `src/tsconfig.json`), and `scripts/`, `tests/`, `server.ts` with Bun's types (`tsconfig.json`). |
 | `bun test` | Runs `tests/`. |
@@ -95,4 +95,4 @@ rule book for translating the Swift code. In short:
 - `index.html`: the page; `src/hud/hud.css`: the base page styles.
 - `src/app/`: boot code (now the proof scene); `src/engine/`, `src/game/`, `src/hud/`: the port.
 - `scripts/build.ts`: the build; `server.ts`: the dev server; `scripts/assets/`: the asset pipeline.
-- `public/`: copied into `dist/` as is; `tests/`: `bun test`.
+- `public/`: copied into `dist/` as is by `bun run build`; `tests/`: `bun test`.

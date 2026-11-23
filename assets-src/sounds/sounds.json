@@ -1,0 +1,126 @@
+{
+  "jump": [
+    "jump-1.wav"
+  ],
+  "land": [
+    "land-1.wav",
+    "land-2.wav",
+    "land-3.wav",
+    "land-4.wav",
+    "land-5.wav"
+  ],
+  "landStep": [
+    "landStep-1.wav",
+    "landStep-2.wav",
+    "landStep-3.wav",
+    "landStep-4.wav",
+    "landStep-5.wav"
+  ],
+  "step": [
+    "step-1.wav",
+    "step-2.wav",
+    "step-3.wav",
+    "step-4.wav",
+    "step-5.wav",
+    "step-6.wav"
+  ],
+  "run": [
+    "run-1.wav",
+    "run-2.wav",
+    "run-3.wav",
+    "run-4.wav",
+    "run-5.wav"
+  ],
+  "attack": [
+    "attack-1.wav"
+  ],
+  "star": [
+    "star-1.wav"
+  ],
+  "wings": [
+    "wings-1.wav"
+  ],
+  "hurt": [
+    "hurt-1.wav"
+  ],
+  "stomp": [
+    "stomp-1.wav",
+    "stomp-2.wav",
+    "stomp-3.wav",
+    "stomp-4.wav"
+  ],
+  "toss": [
+    "toss-1.wav"
+  ],
+  "collect": [
+    "collect-1.wav"
+  ],
+  "zap": [
+    "zap-1.wav",
+    "zap-2.wav"
+  ],
+  "fizzle": [
+    "fizzle-1.wav",
+    "fizzle-2.wav"
+  ],
+  "boom": [
+    "boom-1.wav",
+    "boom-2.wav"
+  ],
+  "roar": [
+    "roar-1.wav",
+    "roar-2.wav"
+  ],
+  "inhale": [
+    "inhale-1.wav",
+    "inhale-2.wav"
+  ],
+  "fire": [
+    "fire-1.wav",
+    "fire-2.wav"
+  ],
+  "flap": [
+    "flap-1.wav",
+    "flap-2.wav",
+    "flap-3.wav"
+  ],
+  "dragonHurt": [
+    "dragonHurt-1.wav",
+    "dragonHurt-2.wav"
+  ],
+  "fall": [
+    "fall-1.wav"
+  ],
+  "victory": [
+    "victory-1.wav"
+  ],
+  "gem": [
+    "gem-1.wav",
+    "gem-2.wav",
+    "gem-3.wav"
+  ],
+  "potion": [
+    "potion-1.wav",
+    "potion-2.wav"
+  ],
+  "whoosh": [
+    "whoosh-1.wav",
+    "whoosh-2.wav"
+  ],
+  "wind": [
+    "wind-1.wav",
+    "wind-2.wav"
+  ],
+  "magic": [
+    "magic-1.wav",
+    "magic-2.wav"
+  ],
+  "throw": [
+    "throw-1.wav",
+    "throw-2.wav"
+  ],
+  "suspense": [
+    "suspense-1.wav",
+    "suspense-2.wav"
+  ]
+}

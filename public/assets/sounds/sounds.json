@@ -1,0 +1,126 @@
+{
+  "jump": [
+    "jump-1.flac"
+  ],
+  "land": [
+    "land-1.flac",
+    "land-2.flac",
+    "land-3.flac",
+    "land-4.flac",
+    "land-5.flac"
+  ],
+  "landStep": [
+    "landStep-1.flac",
+    "landStep-2.flac",
+    "landStep-3.flac",
+    "landStep-4.flac",
+    "landStep-5.flac"
+  ],
+  "step": [
+    "step-1.flac",
+    "step-2.flac",
+    "step-3.flac",
+    "step-4.flac",
+    "step-5.flac",
+    "step-6.flac"
+  ],
+  "run": [
+    "run-1.flac",
+    "run-2.flac",
+    "run-3.flac",
+    "run-4.flac",
+    "run-5.flac"
+  ],
+  "attack": [
+    "attack-1.flac"
+  ],
+  "star": [
+    "star-1.flac"
+  ],
+  "wings": [
+    "wings-1.flac"
+  ],
+  "hurt": [
+    "hurt-1.flac"
+  ],
+  "stomp": [
+    "stomp-1.flac",
+    "stomp-2.flac",
+    "stomp-3.flac",
+    "stomp-4.flac"
+  ],
+  "toss": [
+    "toss-1.flac"
+  ],
+  "collect": [
+    "collect-1.flac"
+  ],
+  "zap": [
+    "zap-1.flac",
+    "zap-2.flac"
+  ],
+  "fizzle": [
+    "fizzle-1.flac",
+    "fizzle-2.flac"
+  ],
+  "boom": [
+    "boom-1.flac",
+    "boom-2.flac"
+  ],
+  "roar": [
+    "roar-1.flac",
+    "roar-2.flac"
+  ],
+  "inhale": [
+    "inhale-1.flac",
+    "inhale-2.flac"
+  ],
+  "fire": [
+    "fire-1.flac",
+    "fire-2.flac"
+  ],
+  "flap": [
+    "flap-1.flac",
+    "flap-2.flac",
+    "flap-3.flac"
+  ],
+  "dragonHurt": [
+    "dragonHurt-1.flac",
+    "dragonHurt-2.flac"
+  ],
+  "fall": [
+    "fall-1.flac"
+  ],
+  "victory": [
+    "victory-1.flac"
+  ],
+  "gem": [
+    "gem-1.flac",
+    "gem-2.flac",
+    "gem-3.flac"
+  ],
+  "potion": [
+    "potion-1.flac",
+    "potion-2.flac"
+  ],
+  "whoosh": [
+    "whoosh-1.flac",
+    "whoosh-2.flac"
+  ],
+  "wind": [
+    "wind-1.flac",
+    "wind-2.flac"
+  ],
+  "magic": [
+    "magic-1.flac",
+    "magic-2.flac"
+  ],
+  "throw": [
+    "throw-1.flac",
+    "throw-2.flac"
+  ],
+  "suspense": [
+    "suspense-1.flac",
+    "suspense-2.flac"
+  ]
+}

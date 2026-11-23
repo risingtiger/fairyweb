@@ -1,0 +1,62 @@
+{
+  "canvases": {
+    "castle-sky": [
+      1536,
+      1024
+    ],
+    "castle-land-far": [
+      1536,
+      1024
+    ],
+    "castle-cloudbank": [
+      1536,
+      1024
+    ],
+    "castle-towers-back": [
+      1536,
+      1024
+    ],
+    "castle-tower": [
+      1024,
+      1536
+    ]
+  },
+  "layers": {
+    "castle-sky": {
+      "x": 0,
+      "y": 0,
+      "w": 1536,
+      "h": 1024
+    },
+    "castle-land-far": {
+      "x": 0,
+      "y": 367,
+      "w": 1536,
+      "h": 657
+    },
+    "castle-cloudbank": {
+      "x": 0,
+      "y": 517,
+      "w": 1536,
+      "h": 507
+    },
+    "castle-towers-back": {
+      "x": 0,
+      "y": 93,
+      "w": 918,
+      "h": 931
+    },
+    "castle-tower": {
+      "x": 0,
+      "y": 0,
+      "w": 989,
+      "h": 1536
+    }
+  },
+  "horizon": 0.3682,
+  "deck": {
+    "y": 0.64,
+    "left": 0.293,
+    "right": 0.9082
+  }
+}
