@@ -1,6 +1,5 @@
 // Port of FairyWings/Engine/Core/Math.swift
-// PROVISIONAL: the shared-contract subset (docs/ENGINE-API.md Part 1) so the engine packages can
-// be built in parallel. The engine-logic package replaces this file with the full port.
+// `Span`, `Spring`, `Damped` and `Rng` (with `spawnCount`) are their own modules beside this one.
 
 /** A 2D vector, world units. Stored state only: frame-path maths is written out in scalars. */
 export type Vec2 = { x: number; y: number }
@@ -23,15 +22,14 @@ export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t
 }
 
-/** t²(3 − 2t) for t in 0…1. */
+/** t²(3 − 2t) for t in 0…1 (t is not clamped). */
 export function smooth(t: number): number {
-  const x = sat(t)
-  return x * x * (3 - 2 * x)
+  return t * t * (3 - 2 * t)
 }
 
 /** Hermite step from a to b. */
 export function smoothstep(a: number, b: number, x: number): number {
-  return smooth((x - a) / (b - a))
+  return smooth(sat((x - a) / (b - a)))
 }
 
 /** Moves v toward target by at most maxDelta. */
