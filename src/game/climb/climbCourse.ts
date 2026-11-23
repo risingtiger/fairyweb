@@ -12,7 +12,6 @@ import type { CameraView } from '../../engine/render/camera'
 import type * as Quads from '../../engine/render/quads'
 import type * as Terrain from '../../engine/physics/terrain'
 import type * as Player from '../actors/player'
-import type * as Picture from '../pool/picture'
 import type * as SkySightArt from '../pool/skySightArt'
 import type * as ClimbEvents from './climbEvents'
 import type * as ClimbLayout from './climbLayout'
@@ -23,6 +22,7 @@ import type * as PerchLook from './perchLook'
 import type * as PerchPainter from './perchPainter'
 import { Tuning as LayoutTuning } from './climbLayout'
 import { notPorted } from '../notPorted'
+import type * as SkySight from '../pool/skySight'
 
 /** Tunables. */
 export const Tuning = {
@@ -149,7 +149,7 @@ export function bringCandidates(
   _stop: number,
   _looks: readonly PerchLook.PerchLook[],
   _target: number,
-  _pictures: readonly Picture.SkySight[] = [],
+  _pictures: readonly SkySight.SkySight[] = [],
 ): Perch.Perch[] {
   return notPorted('ClimbCourse.bringCandidates')
 }

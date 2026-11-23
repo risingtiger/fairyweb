@@ -22,7 +22,6 @@ import type * as Party from './fx/party'
 import type * as SpectacleProtocols from './fx/spectacleProtocols'
 import type * as GameAudio from './gameAudio'
 import { notPorted } from './notPorted'
-import type * as PhrasePool from './pool/phrasePool'
 import type * as SkySightArt from './pool/skySightArt'
 import type * as FlightAbility from './prizes/flightAbility'
 import type * as WingCharm from './prizes/wingCharm'
@@ -35,6 +34,7 @@ import type * as Level from './world/level'
 import type * as LevelExit from './world/levelExit'
 import type * as ObstacleCourse from './world/obstacleCourse'
 import type * as SideWalls from './world/sideWalls'
+import type * as PhraseChoice from './pool/phraseChoice'
 
 /** Tunables. */
 export const Tuning = {
@@ -162,7 +162,7 @@ export type Game = {
  * quietTime 0.
  */
 export function create(
-  level: Level.Level, assets: Assets.Assets, hud: HudModel.HudModel | null, phrase: PhrasePool.PhraseChoice | null = null,
+  level: Level.Level, assets: Assets.Assets, hud: HudModel.HudModel | null, phrase: PhraseChoice.PhraseChoice | null = null,
   sound: SpectacleProtocols.SoundPlayer | null = null, voice: VoiceCues.VoicePlayer | null = null,
   makeStory: ((setup: Story.StorySetup) => Story.Story) | null = null,
 ): Game {

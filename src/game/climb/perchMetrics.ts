@@ -32,8 +32,21 @@ export function bodyBelow(_m: PerchMetrics): number {
 
 /**
  * A kind's metrics at a scale (1 normal, 1.3 big, 1.6 the exit leaf). Sizes scale; drift doesn't.
- * A new record: load and event time.
+ * A new record: load and event time. (Ported: a table the level data reads at load.)
  */
-export function of(_kind: PerchKind.PerchKind, _scale = 1): PerchMetrics {
-  return notPorted('PerchMetrics.of')
+export function of(kind: PerchKind.PerchKind, s = 1): PerchMetrics {
+  switch (kind) {
+    case 'leaf':
+      return { walkWidth: 340 * s, bodyWidth: 480 * s, bodyHeight: 220 * s, bodyAbove: 44 * s, stem: 0,
+        sway: 40, swayPeriod: 7, bob: 16, bobPeriod: 4.2, tilt: 3 * Math.PI / 180 }
+    case 'puff':
+      return { walkWidth: 260 * s, bodyWidth: 340 * s, bodyHeight: 340 * s, bodyAbove: 60 * s, stem: 320 * s,
+        sway: 60, swayPeriod: 9, bob: 22, bobPeriod: 5, tilt: 0 }
+    case 'flower':
+      return { walkWidth: 280 * s, bodyWidth: 360 * s, bodyHeight: 200 * s, bodyAbove: 40 * s, stem: 380 * s,
+        sway: 30, swayPeriod: 6, bob: 14, bobPeriod: 3.6, tilt: 0 }
+    case 'branch':
+      return { walkWidth: 0, bodyWidth: 0, bodyHeight: 110 * s, bodyAbove: 20 * s, stem: 0,
+        sway: 0, swayPeriod: 1, bob: 0, bobPeriod: 1, tilt: 0 }
+  }
 }

@@ -28,7 +28,6 @@ import type * as Effects from '../fx/effects'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
 import type * as StarOrbs from '../fx/starOrbs'
 import type * as Game from '../game'
-import type * as Picture from '../pool/picture'
 import type * as ReadingTurn from '../reading/readingTurn'
 import type * as LevelExit from '../world/levelExit'
 import type * as Level from '../world/level'
@@ -36,6 +35,7 @@ import * as Tree from '../world/tree'
 import type * as Story from './story'
 import type * as VoiceCues from './voiceCues'
 import { notPorted } from '../notPorted'
+import type * as SkySight from '../pool/skySight'
 
 /**
  * Where the story is (for the stats, the logs and the autopilot).
@@ -223,7 +223,7 @@ export type ClimbStory = {
  * Builds the tree from `layout` with the level's art (the atlas painter and the stacked backdrop;
  * throws if the tree's art is missing: it is required on the web). Load time.
  */
-export function create(_setup: Story.StorySetup, _layout: ClimbLayout.ClimbLayout = Tree.climbLayout): ClimbStory {
+export function create(_setup: Story.StorySetup, _layout: ClimbLayout.ClimbLayout = Tree.climbLayoutTree()): ClimbStory {
   return notPorted('ClimbStory.create')
 }
 
@@ -370,7 +370,7 @@ export function bringCandidates(
   _stop: number,
   _looks: readonly PerchLook.PerchLook[],
   _target: number,
-  _pictures: readonly Picture.SkySight[],
+  _pictures: readonly SkySight.SkySight[],
 ): ClueProtocols.ClueCandidate[] {
   return notPorted('ClimbStory.bringCandidates')
 }

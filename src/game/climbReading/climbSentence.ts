@@ -3,9 +3,9 @@
 import type * as PerchColor from '../climb/perchColor'
 import type * as PerchLook from '../climb/perchLook'
 import type * as PhraseChoice from '../pool/phraseChoice'
-import type * as Picture from '../pool/picture'
 import type * as MarkedSentence from '../reading/markedSentence'
 import { notPorted } from '../notPorted'
+import type * as SkySight from '../pool/skySight'
 
 /**
  * One sentence read at a reading stop on the climb, and the perches it sends her to (DESIGN §6.1):
@@ -27,7 +27,7 @@ export type ClimbSentence = {
   /** The fork's perches in slot order (left to right); empty for the final stop. */
   readonly looks: readonly PerchLook.PerchLook[]
   /** The picture standing on each perch, slot order. */
-  readonly pictures: readonly Picture.SkySight[]
+  readonly pictures: readonly SkySight.SkySight[]
   /** The slot of the right one (null for the final stop). */
   readonly target: number | null
   /** The colour the phrase names, if a perch could take it (the color orb takes its hue). */
@@ -61,6 +61,6 @@ export function targetLook(_sentence: ClimbSentence): PerchLook.PerchLook | null
 }
 
 /** The picture on the right perch (null for the final stop). */
-export function targetPicture(_sentence: ClimbSentence): Picture.SkySight | null {
+export function targetPicture(_sentence: ClimbSentence): SkySight.SkySight | null {
   return notPorted('ClimbSentence.targetPicture')
 }

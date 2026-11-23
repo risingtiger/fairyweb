@@ -1,6 +1,6 @@
 // Port of FairyWings/Game/World/Clouds.swift
 // (Level data, ported in full. `makeStory` is Swift's StoryFactory cases "clouds" and "castle".)
-import { closed } from '../../engine/core/closedRange'
+import * as ClosedRange from '../../engine/core/closedRange'
 import * as Color from '../../engine/render/color'
 import * as TreeArt from '../climb/treeArt'
 import * as CastleArt from '../clouds/castleArt'
@@ -29,56 +29,73 @@ export const flightAbilityClouds: FlightAbility.FlightAbility = FlightAbility.cr
  * fades out to white. The story is `CloudsStory`.
  *
  * Every row of clouds has its own units (`SkyDepth`); her start is where she flies in from,
- * close to the camera, before landing on the first cloud.
+ * close to the camera, before landing on the first cloud. Built on first use (Swift's lazy
+ * `static let`; every level is).
  */
-export const clouds: Level.Level = Level.create({
-  id: 'clouds',
-  world: 'clouds',
-  skyColor: Color.rgb(206, 214, 248),
-  restY: SkyDepth.Tuning.eyeY,
-  layers: [],
-  playerStart: CloudsStory.Tuning.arriveFrom,
-  playerFacing: 1,
-  elfStart: CloudsStory.Tuning.pipArriveFrom,
-  elfFacing: 1,
-  story: 'clouds',
-  makeStory: (setup) => CloudsStory.story(CloudsStory.create(setup)),
-  // There's no door: the story fades out to white at the end.
-  exit: Level.createExitDef({ swing: 0, period: 1 }),
-  startWings: [WingStyle.purple.id],
-  flight: flightAbilityClouds,
-  worldCeiling: flightAbilityClouds.ceiling,
-  playfield: closed(-CloudsStory.Tuning.playfield, CloudsStory.Tuning.playfield),
-  hasElf: false,
-  textures: [
-    ...[CloudsArt.sky, CloudsArt.castles, ...CloudsArt.seas].map((name: string) => AssetRef.create(name, CloudsArt.sceneFolder)),
-    ...CastleArt.textures,
-  ],
-  sheets: [
-    AssetRef.create(CloudsArt.crystalBack, CloudsArt.folder(CloudsArt.crystalBack)),
-    AssetRef.create(CloudsArt.pipBack, CloudsArt.folder(CloudsArt.pipBack)),
-    AssetRef.create(CloudsArt.emerald, CloudsArt.folder(CloudsArt.emerald)),
-    AssetRef.create(TreeArt.pipWings, TreeArt.pipWingsFolder),
-    ...CastleArt.sheets,
-  ],
-  atlases: [
-    ...[CloudsArt.perches, CloudsArt.things, CloudsArt.wingsOpen].map((name: string) => AssetRef.create(name, CloudsArt.folder(name))),
-    ...SkySightArt.pictureAtlases,
-  ],
-  dataFiles: [AssetRef.create(CloudsArt.manifest, CloudsArt.sceneFolder), ...CastleArt.dataFiles],
-})
+export function clouds(): Level.Level {
+  if (cloudsMade === null) cloudsMade = makeClouds()
+  return cloudsMade
+}
+
+let cloudsMade: Level.Level | null = null
+
+function makeClouds(): Level.Level {
+  return Level.create({
+    id: 'clouds',
+    world: 'clouds',
+    skyColor: Color.rgb(206, 214, 248),
+    restY: SkyDepth.Tuning.eyeY,
+    layers: [],
+    playerStart: CloudsStory.Tuning.arriveFrom,
+    playerFacing: 1,
+    elfStart: CloudsStory.Tuning.pipArriveFrom,
+    elfFacing: 1,
+    story: 'clouds',
+    makeStory: (setup) => CloudsStory.story(CloudsStory.create(setup)),
+    // There's no door: the story fades out to white at the end.
+    exit: Level.createExitDef({ swing: 0, period: 1 }),
+    startWings: [WingStyle.purple.id],
+    flight: flightAbilityClouds,
+    worldCeiling: flightAbilityClouds.ceiling,
+    playfield: ClosedRange.closed(-CloudsStory.Tuning.playfield, CloudsStory.Tuning.playfield),
+    hasElf: false,
+    textures: [
+      ...[CloudsArt.sky, CloudsArt.castles, ...CloudsArt.seas].map((name: string) => AssetRef.create(name, CloudsArt.sceneFolder)),
+      ...CastleArt.textures(),
+    ],
+    sheets: [
+      AssetRef.create(CloudsArt.crystalBack, CloudsArt.folder(CloudsArt.crystalBack)),
+      AssetRef.create(CloudsArt.pipBack, CloudsArt.folder(CloudsArt.pipBack)),
+      AssetRef.create(CloudsArt.emerald, CloudsArt.folder(CloudsArt.emerald)),
+      AssetRef.create(TreeArt.pipWings, TreeArt.pipWingsFolder),
+      ...CastleArt.sheets(),
+    ],
+    atlases: [
+      ...[CloudsArt.perches, CloudsArt.things, CloudsArt.wingsOpen].map((name: string) => AssetRef.create(name, CloudsArt.folder(name))),
+      ...SkySightArt.pictureAtlases,
+    ],
+    dataFiles: [AssetRef.create(CloudsArt.manifest, CloudsArt.sceneFolder), ...CastleArt.dataFiles()],
+  })
+}
 
 /**
  * Twinkle's castle, level four: it opens from white at her tower's balcony, where Crystal and
  * Pip, wearing their new wings, meet Twinkle for the first time; they land on the balcony
  * with her, the dragon flies in, and the three of them fly off at it as it all fades out to
  * white. The clouds' story runs it from its castle scene (`CloudsStory.create(setup, true)`,
- * `CastleVisit`), with the clouds' files.
+ * `CastleVisit`), with the clouds' files. Built on first use.
  */
-export const castle: Level.Level = {
-  ...clouds,
-  id: 'castle',
-  story: 'castle',
-  makeStory: (setup) => CloudsStory.story(CloudsStory.create(setup, true)),
-  startWings: [WingStyle.purple.id, WingStyle.rainbow.id],
+export function castle(): Level.Level {
+  if (castleMade === null) {
+    castleMade = {
+      ...clouds(),
+      id: 'castle',
+      story: 'castle',
+      makeStory: (setup) => CloudsStory.story(CloudsStory.create(setup, true)),
+      startWings: [WingStyle.purple.id, WingStyle.rainbow.id],
+    }
+  }
+  return castleMade
 }
+
+let castleMade: Level.Level | null = null

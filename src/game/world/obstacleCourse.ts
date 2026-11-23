@@ -7,11 +7,11 @@ import * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import type * as Texture from '../../engine/render/texture'
 import type * as Player from '../actors/player'
-import type * as CloudsArt from '../clouds/cloudsArt'
 import { notPorted } from '../notPorted'
 import type * as MeadowArt from '../reading/meadowArt'
 import type * as CourseDef from './courseDef'
 import type * as FloatingIsland from './floatingIsland'
+import type * as SkyFrame from '../clouds/skyFrame'
 
 // The islands (Swift `FloatingIsland`, declared in this file) are their own module: world/floatingIsland.ts.
 
@@ -72,7 +72,7 @@ export type Puff = {
 /** Painted puffy clouds: a texture and its `cloud-puffy-` frames (Swift's `(texture:frames:)` tuple). */
 export type CloudArt = {
   texture: Texture.Texture
-  frames: readonly CloudsArt.SkyFrame[]
+  frames: readonly SkyFrame.SkyFrame[]
 }
 
 /**

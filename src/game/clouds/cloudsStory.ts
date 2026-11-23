@@ -17,7 +17,6 @@ import type * as StarOrbs from '../fx/starOrbs'
 import type * as Game from '../game'
 import { notPorted } from '../notPorted'
 import type * as PhraseChoice from '../pool/phraseChoice'
-import type * as Picture from '../pool/picture'
 import type * as Wings from '../prizes/wings'
 import type * as Story from '../quest/story'
 import type * as VoiceCues from '../quest/voiceCues'
@@ -33,6 +32,7 @@ import type * as SkyCritters from './skyCritters'
 import type * as SkyScenery from './skyScenery'
 import type * as SteppingCloud from './steppingCloud'
 import * as WingTrophy from './wingTrophy'
+import type * as SkySight from '../pool/skySight'
 
 // Level 3's story: across the clouds (docs/level3/DESIGN.md).
 //
@@ -269,7 +269,7 @@ export type Rescue = 'none' | 'tumbling' | 'carried' | 'floatingOff'
  */
 export type Candidate = {
   readonly cloud: SteppingCloud.SteppingCloud
-  readonly sight: Picture.SkySight
+  readonly sight: SkySight.SkySight
   readonly right: boolean
   /** It starts dropping this long after the others began, seconds. */
   readonly delay: number

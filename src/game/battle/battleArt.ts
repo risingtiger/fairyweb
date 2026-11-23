@@ -4,7 +4,7 @@ import type * as Texture from '../../engine/render/texture'
 import * as Npc from '../actors/npc'
 import type * as SkyAtlas from '../clouds/skyAtlas'
 import type * as SkyFrame from '../clouds/skyFrame'
-import type * as AssetRef from '../world/assetRef'
+import * as AssetRef from '../world/assetRef'
 import { notPorted } from '../notPorted'
 
 // The dragon fights' art (Level 4 after the castle; the brief is docs/level4/prompt.md): where
@@ -63,25 +63,28 @@ export const bossThings = 'boss-things'
  *  `kick-burst`, `rainbow-beam`. */
 export const finaleThings = 'finale-things'
 
+// `folder`, `textures`, `sheets` and `atlases` are ported: the level data calls them.
+
 /** `sprites/<name>`. */
-export function folder(_name: string): string {
-  return notPorted('BattleArt.folder')
+export function folder(name: string): string {
+  return `sprites/${name}`
 }
 
 /** The backdrop layers, every one optional (Swift static computed `textures`). Load time. */
 export function textures(): AssetRef.AssetRef[] {
-  return notPorted('BattleArt.textures')
+  return layers.map((name) => AssetRef.optional(name, sceneFolder))
 }
 
 /** dragon-fight, fire, magic, magic-star, twinkle-fight, pip-fight, crystal-fight, boss-dragon,
  *  rhonoa, each optional in its own folder (Swift static computed `sheets`). Load time. */
 export function sheets(): AssetRef.AssetRef[] {
-  return notPorted('BattleArt.sheets')
+  return [dragonFight, fire, magic, magicStar, twinkleFight, pipFight, crystalFight, bossDragon, rhonoa]
+    .map((name) => AssetRef.optional(name, folder(name)))
 }
 
 /** battle-things, boss-things, finale-things, each optional (Swift static computed `atlases`). Load time. */
 export function atlases(): AssetRef.AssetRef[] {
-  return notPorted('BattleArt.atlases')
+  return [things, bossThings, finaleThings].map((name) => AssetRef.optional(name, folder(name)))
 }
 
 // MARK: BossThings

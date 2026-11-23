@@ -16,7 +16,6 @@ import type * as StarOrbs from '../fx/starOrbs'
 import type * as WandStream from '../fx/wandStream'
 import type * as Game from '../game'
 import { notPorted } from '../notPorted'
-import type * as PhrasePool from '../pool/phrasePool'
 import type * as SkySightArt from '../pool/skySightArt'
 import type * as WingCharm from '../prizes/wingCharm'
 import type * as ClueField from '../reading/clueField'
@@ -29,6 +28,7 @@ import type * as LevelExit from '../world/levelExit'
 import type * as ObstacleCourse from '../world/obstacleCourse'
 import type * as Story from './story'
 import type * as VoiceCues from './voiceCues'
+import type * as PhraseChoice from '../pool/phraseChoice'
 
 /**
  * The people and things the meadow's story directs. The game makes them; the quest only
@@ -239,7 +239,7 @@ export type ReadingQuest = {
   /** Seconds since the story started. */
   clock: number
   /** The phrase being read (from the reading pool, `PhrasePool`, unless it was given). */
-  phrase: PhrasePool.PhraseChoice
+  phrase: PhraseChoice.PhraseChoice
   /** The sentence is up: it can't change any more. */
   sentenceLocked: boolean
   /** The wings have flown off to hide. */
@@ -275,7 +275,7 @@ export type ReadingQuest = {
  * usesDoor `Tuning.usesDoor`; events null.
  */
 export function create(
-  cast: QuestCast, phrase: PhrasePool.PhraseChoice | null = null, art: MeadowArt.MeadowArt | null = null,
+  cast: QuestCast, phrase: PhraseChoice.PhraseChoice | null = null, art: MeadowArt.MeadowArt | null = null,
   sightArt: SkySightArt.SkySightArt | null = null,
 ): ReadingQuest {
   void [cast, phrase, art, sightArt]

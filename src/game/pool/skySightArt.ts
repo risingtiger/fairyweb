@@ -3,19 +3,22 @@
 
 import type * as Texture from '../../engine/render/texture'
 import type * as Assets from '../assets'
+import * as CloudsArt from '../clouds/cloudsArt'
 import type * as SkyFrame from '../clouds/skyFrame'
 import { notPorted } from '../notPorted'
-import type * as MeadowArt from '../reading/meadowArt'
-import type * as AssetRef from '../world/assetRef'
+import * as MeadowArt from '../reading/meadowArt'
+import * as AssetRef from '../world/assetRef'
 import type { Critter, Seat, SkySight } from './skySight'
 
 /** The atlas (`sprites/sky-sights/sky-sights.json` + its texture). */
 export const atlas = 'sky-sights'
 
 /** What a level loads to draw any of the reading pool's pictures: this atlas and Level 1's toys
- *  (both optional: shapes stand in). Swift
- *  `[AssetRef.optional(atlas, in: CloudsArt.folder(atlas)), AssetRef.optional(MeadowArt.atlas, in: MeadowArt.folder)]`. */
-export const pictureAtlases: readonly AssetRef.AssetRef[] = [] // SKELETON: built from AssetRef.optional, not ported
+ *  (both optional: shapes stand in). (Ported: level data.) */
+export const pictureAtlases: readonly AssetRef.AssetRef[] = [
+  AssetRef.optional(atlas, CloudsArt.folder(atlas)),
+  AssetRef.optional(MeadowArt.atlas, MeadowArt.folder),
+]
 
 /** The newer frames the pool's pictures use, painted or not. */
 export const moreFrames: readonly string[] = [

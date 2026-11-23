@@ -5,8 +5,8 @@
 // (`Perch.clue`, made by `PerchClue.clueCandidate`), and the story tells the challenge when she
 // lands and when a candidate breaks. `ReadingCast` has methods, so it is its own module beside this
 // one (`readingCast.ts`).
-import type * as Picture from '../pool/picture'
 import type * as PerchLook from '../climb/perchLook'
+import type * as SkySight from '../pool/skySight'
 
 /**
  * A perch a clue can point at. A record of functions bound to one perch, made once per perch
@@ -37,7 +37,7 @@ export type ClueStage = {
     stop: number,
     looks: readonly PerchLook.PerchLook[],
     target: number,
-    pictures: readonly Picture.SkySight[],
+    pictures: readonly SkySight.SkySight[],
   ) => ClueCandidate[]
   /** The right one was landed on: the others go away harmlessly. */
   dismissDecoys: (stop: number) => void

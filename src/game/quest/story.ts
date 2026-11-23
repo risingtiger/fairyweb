@@ -15,7 +15,6 @@ import type * as Party from '../fx/party'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
 import type * as StarOrbs from '../fx/starOrbs'
 import type * as Game from '../game'
-import type * as PhrasePool from '../pool/phrasePool'
 import type * as WingCharm from '../prizes/wingCharm'
 import type * as Wings from '../prizes/wings'
 import type * as ReadingTurn from '../reading/readingTurn'
@@ -25,6 +24,7 @@ import type * as LevelExit from '../world/levelExit'
 import type * as ObstacleCourse from '../world/obstacleCourse'
 import { notPorted } from '../notPorted'
 import type * as VoiceCues from './voiceCues'
+import type * as PhraseChoice from '../pool/phraseChoice'
 
 /**
  * How a level ended, for the app to move on (ARCHITECTURE "Levels and the story"): once she has
@@ -329,7 +329,7 @@ export type StorySetup = {
   readonly sound: SpectacleProtocols.SoundPlayer | null
   readonly voice: VoiceCues.VoicePlayer | null
   /** The meadow's phrase when it's given (tests, `?sentence=`); null: the reading pool picks. */
-  readonly phrase: PhrasePool.PhraseChoice | null
+  readonly phrase: PhraseChoice.PhraseChoice | null
 }
 
 // NOTE: Swift's `StoryFactory.make(setup)` (a switch on `Level.story`) is not a module here: each

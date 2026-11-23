@@ -9,7 +9,7 @@
 
 import { closed, type ClosedRange } from '../../engine/core/closedRange'
 import type { ReadingMode } from '../config/phonicsSettings'
-import type { SentenceOption } from '../../hud/hudModel'
+import type * as SentenceOption from '../../hud/sentenceOption'
 import { notPorted } from '../notPorted'
 import type { Phrase } from './phrase'
 import type { PhraseChoice } from './phraseChoice'
@@ -83,7 +83,7 @@ export function choiceForId(_id: string, _settings: PhraseSettings, _gaps: Close
 
 /** Every sentence any level can read, for the grown-ups panel's "reading now": each word order of
  *  each phrase (with what to look for), and the tree's last lines. */
-export function sentenceOptions(): SentenceOption[] {
+export function sentenceOptions(): SentenceOption.SentenceOption[] {
   return notPorted('PhrasePool.sentenceOptions')
 }
 

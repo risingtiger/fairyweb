@@ -31,9 +31,9 @@ export const crystalBack = 'crystal-back'
 export const pipBack = 'pip-back'
 export const emerald = 'pip-wings-emerald'
 
-/** `sprites/<name>`. */
-export function folder(_name: string): string {
-  return notPorted('CloudsArt.folder')
+/** `sprites/<name>`. (Ported: the level data calls it at load.) */
+export function folder(name: string): string {
+  return `sprites/${name}`
 }
 
 /**

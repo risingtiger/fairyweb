@@ -6,11 +6,11 @@
 import type { ClosedRange } from '../../engine/core/closedRange'
 import { closed } from '../../engine/core/closedRange'
 import type { AABB } from '../../engine/physics/aabb'
-import type * as Picture from '../pool/picture'
 import type * as ClueProtocols from '../climbReading/clueProtocols'
 import type * as PerchLook from './perchLook'
 import type * as PerchMetrics from './perchMetrics'
 import { notPorted } from '../notPorted'
+import type * as SkySight from '../pool/skySight'
 
 /**
  * How sturdy a perch is (DESIGN §4.3). `stable`: never breaks. `crumbly`: a wrong candidate: shakes
@@ -141,7 +141,7 @@ export type Perch = {
    * sentence describes on the right one, a near miss on the others), null otherwise; it shows as
    * much as `pictureShown` (0…1), fading once the fork is decided (`retirePicture`).
    */
-  picture: Picture.SkySight | null
+  picture: SkySight.SkySight | null
   pictureShown: number
 
   /** The middle of the walking surface now and a step ago, world units. */

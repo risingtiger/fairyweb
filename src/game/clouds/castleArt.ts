@@ -2,7 +2,7 @@
 // SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
 import { notPorted } from '../notPorted'
-import type * as AssetRef from '../world/assetRef'
+import * as AssetRef from '../world/assetRef'
 
 // The castle scene's art (docs/level3/DESIGN.md §10; the brief is docs/level3/prompt-castle.md):
 // where each file lives and the names the story looks them up by. All of it is optional (the
@@ -29,24 +29,26 @@ export const twinkleWings = 'twinkle-wings'
 export const dragon = 'dragon'
 export const pipHover = 'pip-hover'
 
+// `folder`, `textures`, `sheets` and `dataFiles` are ported: the level data calls them.
+
 /** `sprites/<name>`. */
-export function folder(_name: string): string {
-  return notPorted('CastleArt.folder')
+export function folder(name: string): string {
+  return `sprites/${name}`
 }
 
 /** Every layer texture, as the level loads them (all optional). Load time. */
 export function textures(): AssetRef.AssetRef[] {
-  return notPorted('CastleArt.textures')
+  return layers.map((name) => AssetRef.optional(name, sceneFolder))
 }
 
 /** Every sheet (Twinkle, her wings, the dragon, Pip's hover), all optional. Load time. */
 export function sheets(): AssetRef.AssetRef[] {
-  return notPorted('CastleArt.sheets')
+  return [twinkle, twinkleWings, dragon, pipHover].map((name) => AssetRef.optional(name, folder(name)))
 }
 
 /** The manifest, optional. Load time. */
 export function dataFiles(): AssetRef.AssetRef[] {
-  return notPorted('CastleArt.dataFiles')
+  return [AssetRef.optional(manifest, sceneFolder)]
 }
 
 /** A layer's cut (Swift's `CastleManifest.Cut`): its canvas (pixels) and the trimmed picture's rectangle in it (pixels). */
