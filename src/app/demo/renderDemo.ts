@@ -124,7 +124,11 @@ let demo: Demo | null = null
 
 export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, params: URLSearchParams): Promise<void> {
   hud.textContent = 'Loading the render demo…'
-  const renderer = await MetalContext.createRenderer(canvas, params.has('webgl'))
+  const context = await MetalContext.create(canvas, params.has('webgl'))
+  context.onDeviceLost = (reason) => {
+    hud.textContent = `The GPU was lost (${reason}). Reload the page.`
+  }
+  const renderer = context.renderer
   const r = Quads.create(renderer)
   r.glowLayersEnabled = !params.has('noGlowLayer')
   r.clearColor = SKY
@@ -152,7 +156,7 @@ export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, para
     camera: Camera.create(0), view: { x: 0, y: 0, width: 1440, height: 1080 },
     target: { x: 0, y: 0, vx: 0, facing: 1, frozen: false, flying: false, ceremonyY: null },
     holes: makeHoles(), scale: RenderScale.create(pinned === null ? null : Number(pinned)),
-    backend: MetalContext.backendName(renderer), time: 0, frames: 0, keyLeft: false, keyRight: false,
+    backend: context.backend, time: 0, frames: 0, keyLeft: false, keyRight: false,
     stress: Number(params.get('quads') ?? 0), batches: Math.min(Number(params.get('batches') ?? 0), 250),
     test: params.get('test'), overlay: makeOverlay(hud), labelsWidth: 0, lastFrame: performance.now(), fps: 60,
     cpuAverage: 0, timing: { frames: 0, cpuMs: 0, submitMs: 0 }, running: !params.has('paused'),

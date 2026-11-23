@@ -159,7 +159,7 @@ export type Quads = {
 }
 
 /** Made once. With no renderer it is headless: quads are built, batched and counted but nothing is
- *  drawn. The renderer must come from `MetalContext.createRenderer` (initialised, set up for
+ *  drawn. The renderer must come from `MetalContext.create` (initialised, set up for
  *  gamma-space premultiplied drawing). */
 export function create(renderer: WebGPURenderer | null = null): Quads {
   const data = new Float32Array((QUADS_BASE + MAX_QUADS * QUAD_VEC4S) * 4)
