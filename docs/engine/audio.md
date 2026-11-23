@@ -12,22 +12,35 @@ import * as VoiceQueue from '../../engine/audio/voiceQueue'
 ```
 
 Everything is fire-and-forget and silent when audio is unavailable or not yet unlocked: no
-function throws, no promise rejects.
+promise rejects, and nothing called after boot throws (`start`, `play`, `say`, `skip`, the
+switches, every `update`). Three load-time calls can throw, each a programming or platform error
+rather than a missing asset:
+
+- `AudioMixer.create` when `Prefs` can't read localStorage (storage blocked);
+- `AudioMixer.routeElement` on an element already routed (an element can be routed only once);
+- `MusicPlayer.create` without a DOM and without an `element` factory (the default makes
+  `document.createElement('audio')`).
+
+Music needs **same-origin** assets: no `crossOrigin` is set on the `<audio>` elements, and a
+cross-origin element routed through Web Audio plays silence. GitHub Pages serves the site and its
+assets from one origin.
 
 ## Boot, the unlock rule, and the frame
 
 Browsers start audio only inside a user gesture, and **iPadOS lets an `<audio>` element play
 without a gesture only if that same element was played once inside one**. So:
 
-1. At load (before any tap): `Bundle.init()`, then
+1. At load (before any tap): `Bundle.init()`, then, once for the whole session:
    ```ts
    const mixer = AudioMixer.create()                       // the context starts suspended
    const music = MusicPlayer.create(mixer)                 // routes its two <audio> elements now
    const voice = VoiceQueue.create(mixer, music)
    const bank = SoundBank.create(mixer, specs)             // specs: Map<SoundName, SoundSpec>
-   await Promise.all([SoundBank.load(bank), MusicPlayer.load(music), VoiceQueue.preload(voice, lines)])
+   await Promise.all([SoundBank.load(bank), MusicPlayer.load(music), VoiceQueue.preload(voice, allLines)])
    ```
-   Decoding works on a suspended context, so all of this can run before the tap.
+   Decoding works on a suspended context, so all of this can run before the tap. Load the sound
+   bank once (a second `load` downloads everything again; harmless, just wasted). Preload every
+   voice line here, as iOS's `GameAudio.loadVoice` does at launch (see `voiceQueue.ts`).
 2. **Inside the first tap's handler, synchronously** (no `await` before these):
    ```ts
    AudioMixer.start(mixer)   // resumes the context, blesses both music elements
@@ -43,37 +56,38 @@ without a gesture only if that same element was played once inside one**. So:
    ```
    None of these allocate.
 
-After the first tap the mixer looks after itself: it listens for `visibilitychange` and for taps
-(`pointerup`, `touchend`, `click`, `keydown`) on its own.
+After the first tap the mixer looks after itself: it listens on the page (`document`, or the
+`page` given to `create`) for `visibilitychange` and for taps (`pointerup`, `touchend`, `click`,
+`keydown`).
 
 ## `audioMixer.ts` — `AudioMixer`
 
 | Export | What it does |
 |---|---|
-| `create(context = makeContext())` | Makes the sfx (1), music (0.35) and voice (1) buses into the destination, reads the two remembered switches, starts listening to the page. `null` context: silent. |
+| `create(context = makeContext(), page = document)` | Makes the sfx (1), music (0.35) and voice (1) buses into the destination, reads the two remembered switches, listens to `page` for visibility and taps. `null` context: silent; `null` page: no listening (tests pass a fake). |
 | `makeContext()` | The browser's `AudioContext` (`latencyHint: 'interactive'`), or null without Web Audio. |
 | `start(mixer)` | Call inside a gesture. Asks for the `ambient` audio session, blesses every idle routed element with a silent clip, replays wanted elements, resumes the context. Safe to repeat. |
 | `pause(mixer)` | Pauses the routed elements where they are and suspends the context (the page hid). |
-| `setHidden(mixer, hidden)` | What the `visibilitychange` listener calls: hiding pauses if audio was on; showing resumes. |
-| `gesture(mixer)` | What the tap listeners call: if audio is wanted, `start` again (recovers a refused or suspended context, retries refused elements). |
 | `setMuted(mixer, on)` | "Sound off": sfx bus to 0 (music fades itself, voice never muted). Remembered as `fairywings.muted`. |
 | `setMusicOff(mixer, on)` | "Music off". Remembered as `fairywings.musicOff`. |
 | `musicAudible(mixer)` | `!isMuted && !isMusicOff`. |
 | `routeElement(mixer, element, destination)` | Routes an `<audio>` element through a `MediaElementAudioSourceNode` into a gain node; the mixer then owns its play policy. |
 | `playElement(mixer, element)` | Plays a routed element; a refused `play()` is retried on the next tap or resume, never thrown. |
 | `pauseElement(mixer, element)` | Pauses a routed element and stops wanting it played. |
-| `isBlessing(element)` | True while an element holds the silent blessing clip (its events mean nothing). |
-| `rampTo(mixer, param, value)` | Sets a per-frame level, smoothed with `setTargetAtTime(value, now, Tuning.smoothing)`. |
-| `jumpTo(mixer, param, value)` | Sets a level at once, cancelling smoothing (a deck about to start). |
+| `smoothed(param, value)` | A per-frame level (`Smoothed`: the param and the value last asked for), set to `value`. |
+| `rampTo(mixer, level, value)` | Moves a per-frame level, smoothed with `setTargetAtTime(value, now, Tuning.smoothing)`; schedules nothing when `value` is unchanged, so steady frames add no automation events. |
+| `jumpTo(mixer, level, value)` | Sets a level at once, cancelling smoothing (a deck about to start). |
 | `decode(mixer, url)` | Downloads and decodes a whole file to an `AudioBuffer`; null on any failure. |
 | `Tuning` | `sfxLevel 1`, `musicLevel 0.35`, `voiceLevel 1`, the two Prefs keys, `smoothing 0.01` s. |
-| Fields | `context`, `sfx`, `music`, `voice`, `isMuted`, `isMusicOff`, `isRunning`, `onStart`. |
-| Types | `Context`, `Gain`, `Param`, `Node`, `Buffer`, `BufferSource`, `MediaElement`: the slice of Web Audio and `HTMLMediaElement` used (the browser's objects satisfy them; tests pass fakes). |
+| Fields | `context`, `sfx`, `music`, `voice`, `isMuted`, `isMusicOff` (all readonly), `isRunning`, `onStart`. |
+| Types | `Context`, `Gain`, `Param`, `Node`, `Buffer`, `BufferSource`, `MediaElement`, `Page`: the slice of Web Audio, `HTMLMediaElement` and `Document` used (the browser's objects satisfy them; tests pass fakes). |
 
-`isRunning` follows the context's state; `onStart` runs on every transition into `running` (first
-tap, after a suspension or an interruption).
+`isRunning` follows the context's state once `start` has been called (a context the browser
+starts by itself, or a `resume` that lands after the page hid, is left alone); `onStart` runs on
+every transition into `running` (first tap, after a suspension or an interruption).
 
-Recovery: hidden → paused; shown → resumed. Safari's `interrupted` state (a call, Siri) makes
+Recovery: hidden → paused; shown → resumed. A tap while audio is wanted calls `start` again
+(recovers a refused or suspended context, blesses, retries refused elements). Safari's `interrupted` state (a call, Siri) makes
 `isRunning` false; when the context comes back `suspended` the mixer resumes it, and failing
 that the next tap does. On every return to `running` it replays the music elements it wants
 playing (iPadOS pauses media in an interruption and doesn't always resume it).
@@ -87,9 +101,9 @@ Sound names are **strings, the manifest keys** (the Swift `SoundName` raw values
 |---|---|
 | `soundSpec(takes, volume = 1, pitchJitter = 0, volumeJitter = 0, maxVoices = 2)` | One spec 12.2 row (`takes` are file names, `'land-1.wav'`). |
 | `create(mixer, sounds: Map<Name, SoundSpec>, subdirectory = 'sounds', seed = 99)` | The bank; silent until loaded. |
-| `load(bank)` | Downloads and decodes every take once, in parallel; missing takes skipped with a log line. |
+| `load(bank)` | Downloads and decodes every take, in parallel; missing takes skipped with a log line. Call once; a second call replaces the takes. |
 | `manifest(file = 'sounds', subdirectory = 'sounds')` | Reads `sounds/sounds.json` → `Map<name, takes>`; empty when missing. |
-| `play(bank, name, volume = 1, rate = 1)` | Random take, never the same twice running; gain = base × volume × (1 − U × volumeJitter); rate = max(0.25, rate × (1 + U(±1) × pitchJitter)); dropped when `maxVoices` of it play or audio isn't running. A one-shot `AudioBufferSourceNode` → gain → sfx bus. |
+| `play(bank, name, volume = 1, rate = 1)` | Random take, never the same twice running; gain = base × volume × (1 − U × volumeJitter); rate = max(0.25, rate × (1 + U(±1) × pitchJitter)); dropped when `maxVoices` of it play or audio isn't running. A one-shot `AudioBufferSourceNode` → gain → sfx bus, both disconnected when it ends. |
 | `Tuning` | `voices 16` (sounds at once; a 17th takes the oldest one's place), `minRate 0.25`. |
 
 The RNG calls are in the Swift's order, so a seed picks the same takes and jitter as on iOS.
@@ -100,7 +114,7 @@ The RNG calls are in the Swift's order, so a seed picks the same takes and jitte
 |---|---|
 | `create(mixer, manifest = 'tracks', subdirectory = 'music', seed = 0x5eed, element = makeElement)` | Two decks, each an `<audio>` element → its own gain → music bus. Make it before the first tap. |
 | `makeElement()` | The browser's `<audio>` element with `preload = 'auto'`. |
-| `load(player)` | Reads `music/tracks.json` (`{ tracks: [{ file, title, author, seconds, set? }] }`). |
+| `load(player)` | Reads `music/tracks.json` (`{ tracks: [{ file, title, author, seconds, set? }] }`); an absent `set` is stored as null. |
 | `start(player)` | Starts the music if it's on. Call in the first tap. Safe to repeat. |
 | `play(player, set)` | Plays `set`'s tracks from now on (null: the everyday playlist), crossfading at once when it changes; a set with no playable tracks plays the everyday ones. Call every frame. |
 | `setDucked(player, on)` | Duck to 40 % (0.3 s down, 0.8 s up). `VoiceQueue` does it. |
@@ -114,10 +128,20 @@ The RNG calls are in the Swift's order, so a seed picks the same takes and jitte
 Streaming: a track is never decoded whole (minutes of 32-bit stereo would cost tens of MB). The
 two elements are made once and reused for every track by changing `src`; levels go through gain
 nodes only (`HTMLMediaElement.volume` is read-only on iOS). A deck's length is the manifest's
-`seconds` until the element reports its `duration`; `ended` ends a deck; `error` drops the track
-from the bag for good; a track not in the asset index is dropped when drawn. Sound off / music
-off fades over 0.25 s, then pauses the element; turning it back on resumes the same element where
-it was (or starts the new set's track if the set changed meanwhile).
+`seconds` until the element reports a finite `duration`; `ended` ends a deck. A load `error` on
+the playing deck ends it; the track is dropped from the bag for good only for a decode error or
+an unsupported source (`MediaError` 3 or 4, the Swift's "couldn't open the file"); a network
+error (2) keeps it for a later draw; errors on an idle deck are ignored. A track not in the asset
+index is dropped when drawn.
+
+Nothing fades while the current track hasn't started playing (on the iPad every track starts
+downloading at `play()`): the first track's mute fade-in and a crossfade both wait for the
+incoming element's `playing`; meanwhile the outgoing track holds its level and keeps counting to
+its end. The mute fade-out runs at any time.
+
+Sound off / music off fades over 0.25 s, then pauses the element; turning it back on resumes the
+same element where it was (or starts the new set's track if the set changed meanwhile), and the
+fade-in starts once it plays again.
 
 ## `voiceQueue.ts` — `VoiceQueue`
 
@@ -125,16 +149,17 @@ it was (or starts the new set's track if the set changed meanwhile).
 |---|---|
 | `create(mixer, music = null, subdirectory = 'voice')` | The queue; ducks `music` while talking. |
 | `preload(voice, names)` | Downloads and decodes lines (file names without extension), in parallel, once each. |
-| `release(voice, names)` | Forgets decoded lines (call when a level ends; a line playing finishes). |
 | `say(voice, name, now)` | Queues a line after those waiting; dropped if it waits > 30 s or the queue holds 16. A line not preloaded starts loading and plays once decoded. |
 | `skip(voice)` | Fades the current line over 0.06 s and drops the queue. |
 | `update(voice, dt, now)` | Every frame: starts, ends and fades lines. |
 | `Tuning` | `staleAfter 30`, `cutFade 0.06`, `queueCapacity 16`, `stopDelay` (5 × smoothing). |
 | Fields | `isTalking`, `currentLine`, `music`. |
 
-**Preload per level.** iOS decodes every line at launch; a decoded line is the whole clip as
-32-bit samples at the context rate (≈ 0.2 MB a second mono at 48 kHz; the game's ~45 lines are
-≈ 35 MB). Preload a level's lines with the level and `release` them after.
+**Preload every line at boot**, as iOS's `GameAudio.loadVoice` does: a decoded line is the whole
+clip as 32-bit samples at the context rate (≈ 0.2 MB a second mono at 48 kHz; the game's ~45
+lines are ≈ 35 MB, fine in the iPad's 4 GB), and a line that has to download when it is said
+starts late against the cue timings in `VoiceCues`. A finished line's source and gain are
+disconnected and let go, so only the decoded lines stay in memory.
 
 ## Formats
 
@@ -160,10 +185,14 @@ decoded clip.
   check: `decodeAudioData` resamples every take to the context's rate.
 - **The sound bank's clock is `context.currentTime`**, not wall time: it stands still while the
   context is suspended, as the sounds do (on iOS a sound paused by backgrounding counts as ended).
-- **Music time counts only while the element plays.** The Swift adds `dt` from the moment a track
+- **Music waits for its track.** The Swift adds `dt` and moves its fades from the moment a track
   is scheduled; a streamed element can wait on the network (start-up, buffering, a refused
-  `play()`), which a file read from the iPad's disk never does. Counting through a stall would
-  start the crossfade early and cut the track's end off.
+  `play()`), which a file read from the iPad's disk never does. Here a deck's time counts only
+  while its element plays, and the crossfade and the mute fade-in move only while the current
+  track plays; otherwise a track would enter part-way through (or after) its fade-in and the
+  crossfade would end early.
+- **Only permanent load errors drop a track.** The Swift's `trackFailed` means the file can't be
+  opened, which on disk is permanent; on the web a network error is not, so it only ends the deck.
 - **`ended` ends a deck** (the Swift relies on its count alone); it is the same path as the
   Swift's `trackFailed`.
 - **Smoothed levels.** The per-frame fades (deck levels, the voice cut-off) keep the Swift's
@@ -181,4 +210,4 @@ decoded clip.
   (iPadOS 17+): the Swift's `.ambient` category (mixes with other apps' audio, obeys the silent
   switch).
 - **Voice lines not preloaded** load on `say` and the queue waits for them (the Swift decodes
-  synchronously inside `say`). `release` is new (per-level memory).
+  synchronously inside `say`); it is a fallback, not a plan: preload every line at boot.
