@@ -132,18 +132,13 @@ function noFrameBegan(_loop: GameLoop.GameLoop, _frameDt: number): void {}
 
 function noFrameEnded(): void {}
 
-/** The real browser: `performance.now`, `requestAnimationFrame`, `document`. Safe to call without them. */
+/** The real browser: `performance.now`, `requestAnimationFrame`, `document`. Tests pass their own `Host`. */
 export function browserHost(): Host {
   return {
     now: () => performance.now() / 1000,
-    requestFrame: (callback) => {
-      if (typeof requestAnimationFrame !== 'function') throw new Error('requestAnimationFrame is unavailable: give the frame driver a Host')
-      return requestAnimationFrame(callback)
-    },
-    cancelFrame: (handle) => {
-      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(handle)
-    },
-    visibility: typeof document === 'undefined' ? null : document,
+    requestFrame: (callback) => requestAnimationFrame(callback),
+    cancelFrame: (handle) => cancelAnimationFrame(handle),
+    visibility: document,
   }
 }
 
@@ -175,7 +170,7 @@ export function start(d: FrameDriver): void {
   d.handle = d.host.requestFrame(d.tick)
 }
 
-/** Stops the frames and the visibility listener. */
+/** Stops the frames and the visibility listener. Safe from inside a frame (it cancels the next one). */
 export function stop(d: FrameDriver): void {
   if (!d.running) return
   d.running = false
@@ -183,10 +178,15 @@ export function stop(d: FrameDriver): void {
   d.host.visibility?.removeEventListener('visibilitychange', d.onVisibility)
 }
 
+/**
+ * The next frame is requested before this one runs, so `d.handle` is always the one pending
+ * request: a scene calling `stop` (and `start`) mid-frame cancels (and replaces) exactly that, and
+ * a frame that throws does not end the loop.
+ */
 function tick(d: FrameDriver): void {
   if (!d.running) return
+  d.handle = d.host.requestFrame(d.tick)
   frame(d, d.host.now())
-  if (d.running) d.handle = d.host.requestFrame(d.tick)
 }
 
 /**

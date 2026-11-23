@@ -206,13 +206,70 @@ describe('start, stop and the hidden tab', () => {
   })
 
   test('a scene that stops the driver mid-frame is not scheduled again', () => {
+    for (const hook of ['step', 'render', 'frameEnded'] as const) {
+      const host = fakeHost()
+      const d = FrameDriver.create(Quads.create(), host)
+      d.scene = FrameDriver.withDefaults({ step: () => {}, render: () => {}, [hook]: () => FrameDriver.stop(d) })
+      FrameDriver.start(d)
+      host.clock = 1
+      host.runPending()
+      expect([hook, host.pending.size, host.listeners.length, d.running]).toEqual([hook, 0, 0, false])
+    }
+  })
+
+  test('stop then start mid-frame (in step or in render) leaves exactly one frame chain', () => {
+    for (const hook of ['step', 'render'] as const) {
+      const host = fakeHost()
+      const d = FrameDriver.create(Quads.create(), host)
+      let frames = 0
+      let restarted = false
+      const restart = (): void => {
+        if (restarted) return
+        restarted = true
+        FrameDriver.stop(d)
+        FrameDriver.start(d)
+      }
+      d.scene = FrameDriver.withDefaults({
+        step: hook === 'step' ? restart : () => {},
+        render: () => {
+          frames++
+          if (hook === 'render') restart()
+        },
+      })
+      FrameDriver.start(d)
+      for (let vsync = 1; vsync <= 5; vsync++) {
+        host.clock = vsync / 60
+        host.runPending()
+        expect([hook, vsync, host.pending.size]).toEqual([hook, vsync, 1])
+      }
+      expect([hook, frames, host.listeners.length]).toEqual([hook, 5, 1])
+    }
+  })
+
+  test('a frame that throws does not end the loop', () => {
     const host = fakeHost()
     const d = FrameDriver.create(Quads.create(), host)
-    d.scene = FrameDriver.withDefaults({ step: () => {}, render: () => {}, frameEnded: () => FrameDriver.stop(d) })
+    let thrown = false
+    const steps: number[] = []
+    d.scene = FrameDriver.withDefaults({
+      step: (_dt, now) => {
+        if (!thrown) {
+          thrown = true
+          throw new Error('boom')
+        }
+        steps.push(now)
+      },
+      render: () => {},
+    })
     FrameDriver.start(d)
     host.clock = 1
+    expect(() => host.runPending()).toThrow('boom')
+    expect(d.running).toBe(true)
+    expect(host.pending.size).toBe(1)
+    host.clock = 1 + 1 / 60
     host.runPending()
-    expect(host.pending.size).toBe(0)
+    expect(steps.length).toBeGreaterThan(0)
+    expect(host.pending.size).toBe(1)
   })
 
   test('hidden: the next frame starts over with one step instead of catching up', () => {
@@ -236,12 +293,6 @@ describe('start, stop and the hidden tab', () => {
     expect(log[1]).toBe(`step ${GameLoop.dt} ${80 - GameLoop.dt}`)
   })
 
-  test('browserHost is safe to make without a browser', () => {
-    const host = FrameDriver.browserHost()
-    expect(typeof host.now()).toBe('number')
-    if (typeof document === 'undefined') expect(host.visibility).toBeNull()
-    if (typeof requestAnimationFrame !== 'function') expect(() => host.requestFrame(() => {})).toThrow(/requestAnimationFrame/)
-  })
 })
 
 describe('PresentClock', () => {
