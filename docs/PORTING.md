@@ -1,0 +1,128 @@
+# Porting rules: Swift → TypeScript
+
+Every module in `src/` is a translation of a Swift file in `~/Code/fairywings/FairyWings/`. These
+rules make independent ports fit together without negotiation: two people applying them to the
+same Swift file must arrive at the same file name, the same exported names and the same argument
+order. Follow them exactly; when a rule cannot work, say so in your report instead of improvising.
+
+## 1. Fidelity
+
+- The Swift source is the specification. Port **behaviour, numbers, order of operations, draw
+  order and comments' meaning**. Do not "improve" gameplay, tune constants, reorder draws or merge
+  phases. If the Swift looks wrong, port it as written and note it in your report.
+- Keep every tunable with its name, value and unit comment.
+- Carry the doc comments over (trimmed): they say what a thing is *for*.
+- Port the Swift tests that cover what you port (`FairyWingsTests/FooTests.swift` →
+  `tests/<area>/foo.test.ts`, `bun test`). Float comparisons use a tolerance; Swift `Float` is 32-bit,
+  ours are doubles.
+
+## 2. Files and names
+
+- `FairyWings/<Path>/FooBar.swift` → `src/<path lower-cased>/fooBar.ts`. First line:
+  `// Port of FairyWings/<Path>/FooBar.swift`.
+- One Swift type per module where the Swift has one per file. A Swift extension file
+  (`Foo+Bar.swift`) becomes `fooBar.ts`.
+- **Modules are namespaces.** Import with `import * as Npc from '../actors/npc'` and call
+  `Npc.walkTo(elf, x)`. A module exports:
+  - its main record type under the module's name: `export type Npc = { … }` (used as `Npc.Npc`);
+  - `create(...)`: the Swift `init`, returning the record;
+  - one exported function per Swift method, **same name as the Swift method**, taking the record
+    as its first parameter: `elf.walkTo(x)` → `Npc.walkTo(elf, x)`;
+  - computed properties as functions of the same name: `story.talking` → `Story.talking(story)`;
+    stored properties are plain fields, read directly;
+  - `export const Tuning = { … } as const` for the Swift `enum Tuning`;
+  - static members as module-level exports.
+- **Arguments are positional, in the Swift declaration order**, labels dropped, defaults kept:
+  `func hop(to x: Float, height: Float = 120)` → `hop(npc: Npc, x: number, height = 120)`.
+- Overloads that differ by label get the label appended: `setView(_ view:)` → `setViewCamera`.
+- Nested types are exported from the same module under their own name (`Player.State`).
+
+## 3. Functional style
+
+- **No classes, no `this`, no inheritance, no decorators.** State is a plain record; behaviour is
+  module-level functions that take it. (three.js objects are the only class instances around.)
+- **Flat functions with guard clauses.** Return early; no `else` after a `return`; no nesting past
+  two levels — pull the inner block into a named function. One function does one thing and its
+  name says what (`stepFlight`, `drawShadow`, `pickNextTake`), not how.
+- **Narrow modules.** A module owns one concept. If a Swift file holds several, keep them together
+  only when they are private to each other.
+- Protocols become structural types: a record of data fields (`Platform`, `Reachable`) or a record
+  of functions (`Story`, `LevelCamera`). Enums with payloads become discriminated unions; plain
+  enums become string-literal unions, or numeric `as const` objects when they are stored per quad
+  or compared in hot loops.
+- Optionals are `T | null`, never `undefined`.
+- No defensive code and no speculative generality. Do not handle edge cases the Swift does not
+  handle; where you knowingly leave one, write a one-line `// NOTE:` comment saying what is not
+  handled. A missing asset or impossible state throws an `Error` with a clear message.
+- Minimum viable: no abstraction layers, registries, event buses or config systems beyond what the
+  Swift has.
+
+## 4. Nothing allocates on the frame path
+
+The Swift code allocates nothing per frame; the port must not either (garbage collection pauses
+are the stutter you see on an old iPad). In anything reached from `step` or `render`:
+
+- No object or array literals, no `new`, no spread, no closures, no `map`/`filter`/`forEach`/
+  `for…of` over non-arrays, no string building, no `Array.prototype.sort`, no destructuring that
+  makes objects.
+- **Swift value types are the trap.** `Vec2`, `Color`, `Span`, `CameraView` and friends are copied
+  freely in Swift; in JavaScript every one is a heap object and **assignment aliases instead of
+  copying**. So:
+  - Per-frame vector maths is written out in scalars (`const dx = bx - ax`).
+  - A function that returned a struct takes an `out` record as its **last** parameter and returns
+    it (`frame(camera, alpha, aspect, out)`); an optional struct result returns `boolean` and
+    fills `out`.
+  - Records that persist (`prev = current`) are copied field by field or with the module's
+    `copy(from, into)`. Never store a reference where Swift stored a copy.
+  - Scratch records are module-level `const`s made once.
+- **Colours** are immutable module-level constants (`const SHADOW = Color.rgba(40, 20, 60, 0.28)`).
+  Every draw call takes `color, alpha` where `alpha` multiplies the colour's own: Swift
+  `c.faded(k)` → pass `c, k`. For colours computed per frame use the `into` forms with a
+  module-level scratch (`Color.lerpInto(scratch, a, b, t)`).
+- Load-time and event-time code (level load, a button tap, a sound trigger, a phase change) may
+  allocate freely; options objects are welcome there.
+
+## 5. Numbers
+
+- `Float`/`Double`/`Int` → `number`. Integer division truncates: use `Math.trunc(a / b)`.
+- `UInt32` arithmetic (the RNG, hashes): `Math.imul`, `>>> 0`.
+- `rounded()` is round-half-away-from-zero in Swift; `Math.round` rounds half up. Match Swift
+  where a value can be negative.
+- `truncatingRemainder` → `%`; Swift `fmod` semantics match JavaScript's `%`.
+
+## 6. Platform translations
+
+| iOS | Web |
+|---|---|
+| `QuadRenderer` methods | `Quads.*` functions (`docs/ENGINE-API.md`) |
+| `CACurrentMediaTime()` | `performance.now() / 1000` |
+| `UserDefaults` | `app/prefs.ts` only |
+| `Bundle` resources | `game/assets.ts` (by the same names) |
+| SwiftUI views | DOM builders in `src/hud/` |
+| `print` | `console.log` with the same `[tag]` prefix |
+| launch arguments | `app/launchOptions.ts` (URL query) |
+| `@MainActor`, `Sendable`, `nonisolated` | drop |
+| `DispatchQueue` / audio worker | not needed; Web Audio calls do not block |
+
+## 7. TypeScript
+
+- `strict` is on. No `any`, no non-null `!` except right after a load-time lookup that must exist.
+- `type` aliases, not `interface`. Named exports only; no default exports.
+- Relative imports without extensions. Nothing outside `src/engine/` may import `three`.
+
+## 8. Working in the repository
+
+- Work only in your own git worktree and branch (your brief names them). Never edit the main
+  checkout, another worktree, or files outside the folders your brief gives you. If you need a
+  change in someone else's folder, describe it in your report.
+- Commit early and often on your branch: small commits, imperative subject, a line of why.
+- Large binaries (`*.png`, `*.ktx2`, audio) are tracked by Git LFS through `.gitattributes`; never
+  commit one outside LFS.
+- When your code needs a module that is not there yet, import it by the path and names these rules
+  give it, and list every such assumption in your report.
+- **Done means:** `bun run typecheck` clean, `bun test` green, no `TODO` left without a `// NOTE:`
+  explaining it, and you have compared your port against the Swift file once more from top to
+  bottom, constant by constant.
+- **Report:** what you ported (Swift file → TS file), what you deliberately left out and why, every
+  assumption about modules you do not own, anything in the Swift you think is a bug, and how you
+  verified the work. State plainly what you did not verify.
