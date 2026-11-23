@@ -163,3 +163,43 @@ Signatures are decided here, with the frame path in mind (§4): a function that 
 on iOS takes its `out` record now. Whoever later fills a skeleton in adds private state and
 helpers freely, but changes an exported signature only by also fixing every caller, and says so in
 the report. A filled-in module drops the `// SKELETON` line; when none is left the port is whole.
+
+Rules the skeleton settled (checked by `bun scripts/gameConventions.ts`; the full list with examples
+is under "Reconciliation decisions" in `docs/GAME-MODULES.md`):
+
+- A Swift `static let` that runs game code (a level, the registry, a generated layout) is a
+  function of the same name that computes once: `Meadow.meadow()`, `LevelRegistry.all()`. Modules
+  never read one another at load time; `tests/game/imports.test.ts` proves it.
+- An extension declared in another file lives in that file's module under its Swift name, prefixed
+  with the extended type only on a clash (`climbLayoutTree`).
+- Conformances are named after the protocol: `story(quest)`, `levelCamera(cam)`,
+  `levelAutopilot(pilot)`; every story module also has `fromStory(story): X | null`.
+- Filling a kept record from an initialiser is `set<What>(out, …)` with the record first (like
+  `Color.set`); computed results keep `out` last. Swift defaults that sit before a trailing `out`
+  are kept, and callers pass them.
+- A stored optional value record is a kept record plus a `has…` flag; `T | null` is for references
+  and immutable data. An optional `Vec2` parameter is `Readonly<Vec2> | null`, read at once.
+- Overloads: append the label, or the parameter's name when there is no label (`preparePhrase`); a
+  static that clashes with an instance member takes `From`.
+- Named imports are for engine free functions, `Shape`/`Blend` and `notPorted` only; everything
+  else is a namespace import.
+
+## 10. Filling a skeleton in
+
+- You own the modules your brief lists and nothing else. Port each body from its Swift, top to
+  bottom: same numbers, same order of operations, same draw order. Add private state and private
+  helpers freely.
+- **Exported signatures are frozen.** If one cannot be implemented faithfully (it must allocate on
+  the frame path, it contradicts the Swift, a member is missing), fix it in your module, keep going,
+  and list it under "CONTRACT CHANGES" in your report with the exact before and after: other people
+  are coding against it right now.
+- Code against other packages' modules as their skeletons declare them. Their bodies may still be
+  `notPorted`, so a test that needs one is written anyway and marked `test.todo('… needs <module>')`.
+- Port the Swift tests that cover your files into `tests/game/<package>/`. Where a pure function or
+  state machine can be checked cheaply against the real Swift (the engine's golden harness in
+  `tests/engine/core/swift-golden/` shows how), do it.
+- Per-frame functions allocate nothing: measure it the way
+  `tests/engine/render/allocation.test.ts` does, for each `update`/`step`/`draw` you port.
+- When a module is whole, remove its `// SKELETON` line. Before you finish: `bun run typecheck`,
+  `bun test`, `bun scripts/gameConventions.ts`, and `bun scripts/gameModules.ts` (commit the
+  regenerated page; the coordinator regenerates it again when branches merge).
