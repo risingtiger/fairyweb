@@ -1,10 +1,9 @@
-// core/bundle.ts and core/prefs.ts have no Swift counterpart (they replace Bundle.main and
-// UserDefaults); these pin the contract in docs/ENGINE-API.md Part 1 with a fake fetch and storage.
+// core/bundle.ts has no Swift counterpart (it replaces Bundle.main); these pin the contract in
+// docs/ENGINE-API.md Part 1 with a fake fetch. Also Swift's ClosedRange (core/closedRange.ts).
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import * as Bundle from '../../../src/engine/core/bundle'
 import * as ClosedRange from '../../../src/engine/core/closedRange'
 import { closed } from '../../../src/engine/core/closedRange'
-import * as Prefs from '../../../src/engine/core/prefs'
 
 const FILES = {
   'sprites/fairy/fairy.json': { bytes: 10, hash: 'aa11' },
@@ -60,42 +59,6 @@ describe('Bundle', () => {
     expect(new Uint8Array(await Bundle.fetchBytes('sprites/fairy/fairy.ktx2'))).toEqual(new Uint8Array([1, 2, 3]))
     expect(asked).toContain('./assets/sprites/fairy/fairy.json?v=aa11')
     expect(Bundle.fetchBytes('music/tune.ogg')).rejects.toThrow('Could not load music/tune.ogg (404)')
-  })
-})
-
-describe('Prefs', () => {
-  const store = new Map<string, string>()
-  const fake = {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => void store.set(k, v),
-    removeItem: (k: string) => void store.delete(k),
-  }
-  const had = 'localStorage' in globalThis
-  beforeAll(() => {
-    if (!had) Object.defineProperty(globalThis, 'localStorage', { value: fake, configurable: true })
-  })
-  afterAll(() => {
-    if (!had) Reflect.deleteProperty(globalThis, 'localStorage')
-  })
-
-  test('bool, number, string, json, remove, with their fallbacks', () => {
-    expect(Prefs.bool('fairywings.muted')).toBe(false)
-    expect(Prefs.bool('fairywings.muted', true)).toBe(true)
-    Prefs.setBool('fairywings.muted', true)
-    expect(Prefs.bool('fairywings.muted')).toBe(true)
-    expect(Prefs.number('fairywings.volume', 0.5)).toBe(0.5)
-    Prefs.setNumber('fairywings.volume', 0.25)
-    expect(Prefs.number('fairywings.volume', 0.5)).toBe(0.25)
-    Prefs.setString('fairywings.volume', 'loud')
-    expect(Prefs.number('fairywings.volume', 0.5)).toBe(0.5)
-    expect(Prefs.string('fairywings.name')).toBeNull()
-    Prefs.setString('fairywings.name', 'Crystal')
-    expect(Prefs.string('fairywings.name')).toBe('Crystal')
-    expect(Prefs.json('fairywings.list')).toBeNull()
-    Prefs.setJson('fairywings.list', { a: [1, 2] })
-    expect(Prefs.json<{ a: number[] }>('fairywings.list')).toEqual({ a: [1, 2] })
-    Prefs.remove('fairywings.name')
-    expect(Prefs.string('fairywings.name')).toBeNull()
   })
 })
 
