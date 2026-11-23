@@ -15,10 +15,15 @@ function island(left: number, right: number, y: number): { left: number; right: 
   return { left, right, y, moved: 0, movedY: 0 }
 }
 
+/** One golden case: the value, labelled so a failure says which. */
+function same(what: string, actual: unknown, expected: unknown): void {
+  expect({ what, actual }).toEqual({ what, actual: expected })
+}
+
 /** The golden inputs are Swift `Float`s written with 9 digits: round them back to the same floats. */
 const f = Math.fround
 
-function support(found: boolean, s: Terrain.Support): [number, number] | null {
+function support(found: boolean, s: Terrain.Support): number[] | null {
   return found ? [s.y, s.platform ?? -1] : null
 }
 
@@ -117,8 +122,8 @@ describe('Terrain, Reach and AABB against the Swift engine', () => {
     const s = Terrain.makeSupport()
     for (const [x, py, ny, withPlatforms, groundOnly] of golden.terrain.landings as [number, number, number, number[] | null, number[] | null][]) {
       const what = `landing(${x}, ${py}, ${ny})`
-      expect([what, support(Terrain.landing(t, f(x), f(py), f(ny), true, s), s)]).toEqual([what, withPlatforms])
-      expect([what, support(Terrain.landing(t, f(x), f(py), f(ny), false, s), s)]).toEqual([what, groundOnly])
+      same(what, support(Terrain.landing(t, f(x), f(py), f(ny), true, s), s), withPlatforms)
+      same(what, support(Terrain.landing(t, f(x), f(py), f(ny), false, s), s), groundOnly)
     }
   })
 
@@ -127,17 +132,17 @@ describe('Terrain, Reach and AABB against the Swift engine', () => {
     const s = Terrain.makeSupport()
     for (const [x, y, vy, withPlatforms, groundOnly] of golden.terrain.supports as [number, number, number, number[] | null, number[] | null][]) {
       const what = `supportAt(${x}, ${y}, ${vy})`
-      expect([what, support(Terrain.supportAt(t, f(x), f(y), f(vy), true, s), s)]).toEqual([what, withPlatforms])
-      expect([what, support(Terrain.supportAt(t, f(x), f(y), f(vy), false, s), s)]).toEqual([what, groundOnly])
+      same(what, support(Terrain.supportAt(t, f(x), f(y), f(vy), true, s), s), withPlatforms)
+      same(what, support(Terrain.supportAt(t, f(x), f(y), f(vy), false, s), s), groundOnly)
     }
     const out: Vec2 = { x: 0, y: 0 }
     for (const [x, y, ride, rideGround, carry] of golden.terrain.rides as [number, number, number[], number[], number][]) {
       const what = `ride(${x}, ${y})`
       Terrain.ride(t, f(x), f(y), true, out)
-      expect([what, out.x, out.y]).toEqual([what, ride[0], ride[1]])
+      same(what, [out.x, out.y], ride)
       Terrain.ride(t, f(x), f(y), false, out)
-      expect([what, out.x, out.y]).toEqual([what, rideGround[0], rideGround[1]])
-      expect([what, Terrain.carry(t, f(x), f(y))]).toEqual([what, carry])
+      same(what, [out.x, out.y], rideGround)
+      same(what, Terrain.carry(t, f(x), f(y)), carry)
     }
     for (const [x, y, floor] of golden.terrain.shadows as [number, number, number | null][]) {
       expect([x, y, Terrain.shadowFloor(t, f(x), f(y))]).toEqual([x, y, floor])
@@ -151,7 +156,7 @@ describe('Terrain, Reach and AABB against the Swift engine', () => {
     const { t, b, c } = goldenTerrain()
     const s = Terrain.makeSupport()
     expect([Terrain.remove(t, b), Terrain.remove(t, b), Terrain.contains(t, b), Terrain.contains(t, c)]).toEqual(golden.terrain.removed)
-    expect(support(Terrain.landing(t, 450, -400, 0, true, s), s)).toEqual(golden.terrain.afterRemove)
+    expect(support(Terrain.landing(t, 450, -400, 0, true, s), s)).toEqual(golden.terrain.afterRemove as number[])
     expect(Terrain.contains(t, { ...c })).toBe(false) // an equal record is not the same platform
   })
 
@@ -161,8 +166,8 @@ describe('Terrain, Reach and AABB against the Swift engine', () => {
       target(-200, 30, 60, true), target(150, 0, 40, true), target(260, 230, 80, true)]
     for (const [x, y, facing, byDefault, custom] of golden.terrain.reach as [number, number, number, number | null, number | null][]) {
       const what = `(${x}, ${y}) facing ${facing}`
-      expect([what, Reach.nearestInFront(targets, x, y, facing)]).toEqual([what, byDefault])
-      expect([what, Reach.nearestInFront(targets, x, y, facing, 100, 10, 120, 0.4)]).toEqual([what, custom])
+      same(what, Reach.nearestInFront(targets, x, y, facing), byDefault)
+      same(what, Reach.nearestInFront(targets, x, y, facing, 100, 10, 120, 0.4), custom)
     }
     expect(Reach.Tuning).toEqual({ reach: 220, behind: 50, height: 200, heightPerWidth: 0 })
   })

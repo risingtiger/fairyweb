@@ -137,7 +137,7 @@ describe('StrokeFont against the Swift engine', () => {
     for (const l of golden.strokeFont.layouts) {
       near(StrokeFont.width(font, l.word), l.width, 1e-6, `width of "${l.word}"`)
       const placed = StrokeFont.layout(font, l.word)
-      expect(placed.map((p) => p.glyph.character)).toEqual(l.placed.map((p) => p[0]))
+      expect(placed.map((p) => p.glyph.character)).toEqual(l.placed.map((p) => String(p[0])))
       placed.forEach((p, i) => {
         near(p.x, Number(l.placed[i][1]), 1e-6, `"${l.word}" x ${i}`)
         near(p.width, Number(l.placed[i][2]), 1e-6, `"${l.word}" width ${i}`)
