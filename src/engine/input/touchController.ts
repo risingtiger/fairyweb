@@ -146,10 +146,16 @@ export type TouchController = {
   /** The controller's own copy of the layout (the Swift struct is copied in; `setButtonVisible` edits it). */
   layout: TouchLayout
   readonly input: InputState.InputState
-  /** Set by the host from the gamepad (through `setGamepadConnected`): hides the pad and releases it. */
-  gamepadConnected: boolean
-  /** The game can fade the pad out (and release everything) through `setEnabled`, e.g. while she is frozen reading. */
-  isEnabled: boolean
+  /**
+   * Set by the host from the gamepad: hides the pad and releases it. Read-only: the Swift `didSet`
+   * lives in `setGamepadConnected`, the only way to change it.
+   */
+  readonly gamepadConnected: boolean
+  /**
+   * The game can fade the pad out (and release everything), e.g. while she is frozen reading.
+   * Read-only: the Swift `didSet` lives in `setEnabled`, the only way to change it.
+   */
+  readonly isEnabled: boolean
   /**
    * Hide while a gamepad is connected (default). The demo turns this off so the pad stays
    * visible on a computer with a controller attached.
@@ -183,6 +189,9 @@ export type TouchController = {
   lastTime: number
   time: number
 }
+
+/** This module's own writable view of the record: the `readonly` observed fields are written only here. */
+type Mutable = { -readonly [K in keyof TouchController]: TouchController[K] }
 
 /** Scratch for geometry on the frame path. */
 const centreScratch: Vec2 = { x: 0, y: 0 }
@@ -270,14 +279,16 @@ export function isActive(tc: TouchController): boolean {
 /** The Swift `gamepadConnected` setter and its `didSet`: connecting hides the pad and releases it. */
 export function setGamepadConnected(tc: TouchController, connected: boolean): void {
   const oldValue = tc.gamepadConnected
-  tc.gamepadConnected = connected
+  const writable: Mutable = tc
+  writable.gamepadConnected = connected
   if (connected && !oldValue && tc.hidesWhenGamepadConnected) releaseAll(tc, tc.lastTime)
 }
 
 /** The Swift `isEnabled` setter and its `didSet`: disabling fades the pad out and releases everything. */
 export function setEnabled(tc: TouchController, enabled: boolean): void {
   const oldValue = tc.isEnabled
-  tc.isEnabled = enabled
+  const writable: Mutable = tc
+  writable.isEnabled = enabled
   if (!enabled && oldValue) releaseAll(tc, tc.lastTime)
 }
 
