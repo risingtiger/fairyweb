@@ -4,7 +4,8 @@ Everything under `src/engine/` is game-agnostic. This is the contract game code 
 against: the web edition of the iOS `docs/ENGINE-API.md`, whose conventions (units, angles, frame
 flow, draw-order contract, gotchas) all still hold. Each engine package completes its own section
 below when it lands; **Part 1 is fixed** — it was agreed before any engine code was written so the
-packages could be built in parallel, and nobody changes it without the architect.
+packages could be built in parallel, and nobody changes it without the architect. (It was amended
+once, when the real asset files and the renderer landed: the `Texture` section and `MetalContext`.)
 
 Modules are namespaces (`docs/PORTING.md` §2): `import * as Quads from '../../engine/render/quads'`.
 
@@ -86,11 +87,18 @@ export type Blend = (typeof Blend)[keyof typeof Blend]
 ### `render/texture.ts` — `Texture`
 
 ```ts
-export type Texture = { readonly name: string; readonly width: number; readonly height: number; /* + the GPU texture */ }
-export type Loader                                    // made once from the renderer
-createLoader(r: Quads.Quads): Loader
+// Every field is readonly.
+export type Texture = { name: string; width: number; height: number;    // the image's original size, pixels
+  uMax: number; vMax: number;                                           // original ÷ file size (1 unless padded)
+  repeatU: boolean; disposed: boolean; /* + the GPU texture */ }
+export type Loader                                    // a KTX2 loader with two transcoder workers
+createLoader(r: Quads.Quads): Loader                  // one per level load
+disposeLoader(loader)                                 // ends the workers once the level's textures are in; then make a new one
 load(loader, stem: string): Promise<Texture>          // 'scenes/meadow/sky' → loads scenes/meadow/sky.ktx2 through Bundle
+loadRepeatingU(loader, stem): Promise<Texture>        // the same, repeating in U: every texture drawn with wrapU (parallax layers)
 dispose(texture)                                      // frees the GPU texture (a level's textures, when the next takes over)
+fromBytes(loader, name, w, h, bytes, repeatU = false): Texture   // premultiplied RGBA bytes, top row first
+create(gpu, name, w, h, repeatU = false, uMax = 1, vMax = 1): Texture   // wraps a GPU texture, or none (tests)
 ```
 
 Compare textures with `===`. Files are KTX2 (Basis UASTC, zstd), already premultiplied, flagged
@@ -100,14 +108,26 @@ linear (never sRGB-decoded), top-left origin, with their mip chain inside the fi
   a file to the next multiple by repeating its last column and row and records the image's real
   size in the KTX2 key `fairyweb.size` (`"1536x507"`, on every file). `Texture.width`/`height` are
   that original size, and UVs stay 0…1 of the original image: `Quads` scales them by
-  original ÷ file size as it writes a quad. A `wrapU` texture is never padded in width (the
-  pipeline refuses to build one).
+  `uMax`/`vMax` as it writes a quad.
+- **wrapU belongs to the texture.** A quad drawn with `wrapU = true` needs a texture loaded with
+  `loadRepeatingU` (it throws otherwise, and `ParallaxLayer.create` throws for a texture without
+  `repeatU`). Such a texture is never padded in width; the pipeline refuses to build one.
 - **Clamp.** Block compression leaves rgb above alpha on some texels (up to 80/255), which would
   glow as halos under premultiplied blending: the fragment stage takes `rgb = min(rgb, a)` right
   after sampling. This is part of the contract, not an option.
+- **Drawing a disposed texture throws.**
 
 `SpriteSheet.load(loader, stem): Promise<SpriteSheet>` loads `stem.json` and the texture beside it
 named by the JSON's `image` (its extension swapped for `.ktx2`).
+
+### `render/metalContext.ts` — `MetalContext`
+
+```ts
+create(canvas, forceWebGL = false): Promise<MetalContext>   // { renderer, backend, onDeviceLost }
+```
+
+Pass `context.renderer` to `Quads.create`. Set `context.onDeviceLost` to be told once when the GPU
+is lost (Safari can drop a backgrounded tab's GPU process): the boot code shows a "tap to reload" card.
 
 ### `anim/spriteSheet.ts` — `SpriteSheet`
 
@@ -175,8 +195,9 @@ create(renderer: WebGPURenderer | null = null): Quads
 
 // Frame (the frame driver calls these).
 beginFrame(r)   endFrame(r)   screenWidth(r)
-// Fields: clearColor (assign a constant Color), viewWidth, viewHeight, glowLayersEnabled, and the stats
-// quadCount, drawCount, glowDrawCount, glowLayerCount, glowCompositeArea, droppedQuads, viewCount.
+// Writable fields: clearColor (assign a constant Color), glowLayersEnabled, renderScale (the frame driver).
+// Read-only: viewWidth, viewHeight, drawableWidth, drawableHeight, and the stats quadCount, drawCount,
+// glowDrawCount, glowLayerCount, glowCompositeArea, droppedQuads, lostQuads, viewCount, cpuMilliseconds.
 ```
 
 ---
