@@ -73,6 +73,9 @@ export function attach(canvas: HTMLCanvasElement, system: InputSystem.InputSyste
   window.addEventListener('gamepadconnected', onGamepad)
   window.addEventListener('gamepaddisconnected', onGamepad)
   resizeObserver.observe(canvas)
+  // The probe's padding is the insets, so its border box changes when they do, even at the same
+  // size (the Swift `safeAreaInsetsDidChange`).
+  resizeObserver.observe(probe, { box: 'border-box' })
   layout(b)
   GamepadInput.refresh(system.gamepad)
 
@@ -125,7 +128,7 @@ function pointerDown(b: Binding, e: PointerEvent): void {
   // Cancelling pointerdown also keeps focus where it was: give up a HUD text field the way a tap
   // elsewhere does on any page, so the keys come back to the game.
   const focused = document.activeElement
-  if (isEditable(focused)) (focused as HTMLElement).blur()
+  if (isEditable(focused)) focused.blur()
   if (b.fingers.has(e.pointerId)) return
   b.fingers.add(e.pointerId)
   try {
@@ -154,26 +157,27 @@ function touch(b: Binding, phase: TouchPhase, e: PointerEvent): void {
 // MARK: Hardware keyboard
 
 function key(b: Binding, e: KeyboardEvent, down: boolean): void {
-  // A text field (the HUD's) takes the keys while it's being typed in.
-  if (isEditable(e.target) || isEditable(document.activeElement)) return
+  // A text field (the HUD's) takes the keys while it's being typed in (key events target the
+  // focused element, so the focus is the one thing to check).
+  if (isEditable(document.activeElement)) return
   if (e.code === '') return
+  // Let system shortcuts (Command / Control combinations) through; keep the browser's own use of
+  // a game key (Space scrolls, '/' and F3 search, F1 help) away from it.
+  if (!e.metaKey && !e.ctrlKey && KeyboardInput.isBound(b.system.keyboard, e.code)) e.preventDefault()
+  // NOTE: auto-repeat key-downs are dropped, always: after the Command-up release below, a key still held stays up until pressed again.
+  if (down && e.repeat) return
   const modifiers = (e.shiftKey ? KeyboardInput.Modifier.shift : 0) | (e.ctrlKey ? KeyboardInput.Modifier.control : 0) |
     (e.altKey ? KeyboardInput.Modifier.alternate : 0) | (e.metaKey ? KeyboardInput.Modifier.command : 0)
   InputSystem.surfaceKey(b.system, e.code, down, modifiers, e.timeStamp / 1000)
-  // macOS sends no key-up for keys let go while Command is held: when Command lifts, let go of
-  // every key (one still held comes back with its next auto-repeat key-down).
+  // macOS sends no key-up for keys let go while Command is held: when Command lifts, let go of every key.
   if (!down && (e.code === 'MetaLeft' || e.code === 'MetaRight')) KeyboardInput.releaseAll(b.system.keyboard, e.timeStamp / 1000)
-  // Let system shortcuts (Command / Control combinations) through; keep the browser's own use of
-  // a game key (Space scrolls, '/' and F3 search, F1 help) away from it.
-  if (e.metaKey || e.ctrlKey) return
-  if (KeyboardInput.isBound(b.system.keyboard, e.code)) e.preventDefault()
 }
 
 /** `<input>` types that take no typing: a focused checkbox or button leaves the keys to the game. */
 const NOT_TEXT = new Set(['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'])
 
 /** A text field (the iOS `UITextField`): a typing `<input>`, a `<textarea>` or contenteditable. */
-function isEditable(target: EventTarget | null): boolean {
+function isEditable(target: EventTarget | null): target is HTMLElement {
   if (target instanceof HTMLInputElement) return !NOT_TEXT.has(target.type)
   if (target instanceof HTMLTextAreaElement) return true
   return target instanceof HTMLElement && target.isContentEditable
