@@ -11,7 +11,7 @@ import { near, nearAll } from '../core/near'
 import golden from './golden.json'
 
 const fairyJson = (await Bun.file(new URL('./fairy.json', import.meta.url)).json()) as SpriteSheet.SheetFile
-const texture: Texture.Texture = { name: 'fairy', width: 1408, height: 1540 }
+const texture: Texture.Texture = Texture.create(null, 'fairy', 1408, 1540)
 
 function fairySheet(): SpriteSheet.SpriteSheet {
   return SpriteSheet.decode(fairyJson, texture)
@@ -106,7 +106,7 @@ describe('SpriteSheet against the Swift engine', () => {
         },
         animations: { go: { frames: ['a', 'zzz', 'c'] }, spin: { frames: ['b'], fps: 6, loop: true } },
       },
-      { name: 'x', width: 20, height: 40 },
+      Texture.create(null, 'x', 20, 40),
     )
     expect(sheet.frames.map((f) => f.name)).toEqual(['a', 'b', 'c'])
     expect([sheet.frames[1].headX, sheet.frames[1].headY]).toEqual([0, 0])
@@ -141,10 +141,10 @@ describe('SpriteSheet.load', () => {
     }) as typeof fetch
     // Texture.load belongs to the renderer package; stand in for it with the contract's signature.
     mock.module(texturePath, () => ({
-      createLoader: (r: Quads.Quads): Texture.Loader => ({ quads: r }),
+      createLoader: (_r: Quads.Quads): Texture.Loader => ({ renderer: null, ktx2: null, disposed: false }),
       load: async (_loader: Texture.Loader, stem: string): Promise<Texture.Texture> => {
         loaded.push(stem)
-        return { name: stem, width: 1408, height: 1540 }
+        return realTexture.create(null, stem, 1408, 1540)
       },
     }))
   })

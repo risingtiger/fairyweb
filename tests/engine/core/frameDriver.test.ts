@@ -8,6 +8,7 @@ import * as PresentClock from '../../../src/engine/core/presentClock'
 import * as Color from '../../../src/engine/render/color'
 import * as Quads from '../../../src/engine/render/quads'
 import { Shape } from '../../../src/engine/render/shape'
+import * as Texture from '../../../src/engine/render/texture'
 
 type FakeHost = FrameDriver.Host & {
   clock: number
@@ -126,20 +127,27 @@ describe('FrameDriver.frame', () => {
 
 describe('FrameStats', () => {
   test('sim and cpu time, last frame and averaged over half a second', () => {
+    const log = spyOn(console, 'log').mockImplementation(() => {})
     const host = fakeHost()
     const r = Quads.create()
     const d = FrameDriver.create(r, host)
+    // Real quads, so `Quads.endFrame` counts them: one glow layer (one glow draw, its composite one
+    // main draw) and two pictures with textures of their own (two main draws) make four draws.
+    const a = Texture.create(null, 'a', 4, 4)
+    const b = Texture.create(null, 'b', 4, 4)
     d.scene = FrameDriver.withDefaults({
       step: () => {
         host.clock += 0.002
       },
       render: () => {
         host.clock += 0.003
-        r.drawCount = 4
-        r.glowDrawCount = 1
-        r.glowLayerCount = 1
-        r.glowCompositeArea = 0.25
-        r.droppedQuads = 2
+        Quads.beginGlowLayer(r)
+        Quads.shape(r, Shape.glow, 0, 0, 400, 300, Color.WHITE)
+        Quads.endGlowLayer(r)
+        Quads.image(r, a, 0, 0, 100, 100)
+        // Two more pictures than the renderer takes in a frame: it drops (and counts) the last two.
+        const fill = Quads.Tuning.maxQuads - r.quadCount
+        for (let k = 0; k < fill + 2; k++) Quads.image(r, b, 0, 0, 100, 100)
       },
     })
     d.stats.drawableWidth = 2048
@@ -160,13 +168,15 @@ describe('FrameStats', () => {
     expect(d.stats.draws).toBe(4)
     expect(d.stats.glowDraws).toBe(1)
     expect(d.stats.glowLayers).toBe(1)
-    expect(d.stats.glowArea).toBe(0.25)
+    expect(r.glowCompositeArea).toBeGreaterThan(0)
+    expect(d.stats.glowArea).toBe(r.glowCompositeArea)
     expect(d.stats.droppedQuads).toBe(2)
     expect(d.accFrames).toBe(0)
     // The renderer's fields are never touched by the driver.
     expect(d.stats.drawableWidth).toBe(2048)
     expect(d.stats.drawableHeight).toBe(1536)
     expect(d.stats.renderScale).toBe(0.85)
+    log.mockRestore()
   })
 
   test('logsDisplayRate prints one [fps] line a second', () => {
