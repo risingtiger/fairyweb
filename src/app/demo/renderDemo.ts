@@ -14,7 +14,7 @@
 // For automated checks (background tabs throttle requestAnimationFrame) it exposes
 // `window.__step(n)` (run n frames by hand) and `window.__demo` (test scenes, pixel readback).
 // Allowed to allocate in its overlay (four times a second); its frame path does not.
-import type * as SpriteSheet from '../../engine/anim/spriteSheet'
+import * as SpriteSheet from '../../engine/anim/spriteSheet'
 import * as Bundle from '../../engine/core/bundle'
 import * as RenderScale from '../../engine/core/renderScale'
 import type { Span } from '../../engine/core/span'
@@ -135,7 +135,7 @@ export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, para
     Texture.loadRepeatingU(loader, 'scenes/meadow/hills'),
     Texture.loadRepeatingU(loader, 'scenes/meadow/forest'),
     Texture.loadRepeatingU(loader, 'scenes/meadow/ground'),
-    loadSheet(loader, 'sprites/fairy/fairy'),
+    SpriteSheet.load(loader, 'sprites/fairy/fairy'),
     Texture.load(loader, 'sprites/sky-sights/sky-sights'),
     Texture.load(loader, 'sprites/pip-wings/pip-wings'),
   ])
@@ -162,38 +162,7 @@ export async function start(canvas: HTMLCanvasElement, hud: HTMLDivElement, para
   requestAnimationFrame(tick)
 }
 
-// MARK: - Loading (demo stand-ins)
-
-/** A minimal `SpriteSheet.load` (that loader belongs to the engine-logic package): frames in reading
- *  order, uv rectangles, clips by frame name, pivot fraction. Enough to draw and animate. */
-async function loadSheet(loader: Texture.Loader, stem: string): Promise<SpriteSheet.SpriteSheet> {
-  type FileFrame = { x: number; y: number; w: number; h: number }
-  type File = {
-    image: string; cell: { w: number; h: number }; pivot: { x: number; y: number }
-    frames: Record<string, FileFrame>; animations?: Record<string, { frames: string[]; fps?: number; loop?: boolean }>
-  }
-  const file = await Bundle.fetchJson<File>(`${stem}.json`)
-  const folder = stem.slice(0, stem.lastIndexOf('/') + 1)
-  const texture = await Texture.load(loader, folder + file.image.replace(/\.png$/, ''))
-  const ordered = Object.entries(file.frames).sort(([, a], [, b]) => (a.y !== b.y ? a.y - b.y : a.x - b.x))
-  const frameIndex = new Map<string, number>()
-  const frames = ordered.map(([name, f], i) => {
-    frameIndex.set(name, i)
-    return {
-      name, x: f.x, y: f.y, w: f.w, h: f.h, u0: f.x / texture.width, v0: f.y / texture.height,
-      u1: (f.x + f.w) / texture.width, v1: (f.y + f.h) / texture.height, headX: 0, headY: 0, sockets: [],
-    }
-  })
-  const clips = new Map<string, SpriteSheet.Clip>()
-  for (const [name, a] of Object.entries(file.animations ?? {})) {
-    clips.set(name, { name, frames: a.frames.map((n) => frameIndex.get(n) ?? 0), fps: a.fps ?? 1, loop: a.loop ?? false })
-  }
-  return {
-    texture, cellW: file.cell.w, cellH: file.cell.h, pivotX: file.pivot.x, pivotY: file.pivot.y,
-    pivotFractionX: file.pivot.x / file.cell.w, pivotFractionY: file.pivot.y / file.cell.h, frames, clips, frameIndex,
-    socketNames: new Map(),
-  }
-}
+// MARK: - Loading
 
 /** 16 × 16 premultiplied bytes for the byte-exact readback: every value appears somewhere. */
 function makeByteTexture(loader: Texture.Loader): Texture.Texture {
