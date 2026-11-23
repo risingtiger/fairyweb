@@ -1,7 +1,8 @@
-// The audio engine's test bench (`?demo=audio`): every sound effect, the music with its sets,
+// The audio engine's test bench: every sound effect, the music with its sets,
 // ducking and hush, the two switches, the voice queue, and a live readout of what each bus is
 // doing. No Swift counterpart. A plain DOM page; it also exposes its objects as
-// `window.audioDemo` so the levels can be read from the console.
+// `window.audioDemo` so the levels can be read from the console. Nothing routes to it yet: the
+// coordinator wires it to `?demo=audio` after the merge (it exports `run(root)`).
 
 import * as AudioMixer from '../../engine/audio/audioMixer'
 import * as MusicPlayer from '../../engine/audio/musicPlayer'
@@ -235,7 +236,7 @@ function describe(
     lines.push(
       `  deck ${i}${i === music.current ? '*' : ' '} ${d.active ? 'active' : 'idle  '} ${title.padEnd(22)} ` +
         `elapsed ${d.elapsed.toFixed(1)}/${d.duration.toFixed(1)}  element ${d.element.currentTime.toFixed(1)}  ` +
-        `gain ${d.gain.toFixed(2)}  level ${d.applied.toFixed(3)}  ${d.element.paused ? 'paused' : 'playing'}`,
+        `gain ${d.gain.toFixed(2)}  level ${(d.level?.last ?? 0).toFixed(3)}  ${d.element.paused ? 'paused' : 'playing'}`,
     )
   })
   const queued: string[] = []
