@@ -23,8 +23,8 @@ import type * as StoryAutopilot from './storyAutopilot'
  * count repeats until a grown-up helps (port as written; see the skeleton report).
  */
 export type DragonsAutopilot = {
-  readonly beatPause: boolean
-  // + private state (pauseLeft, beats, wrongTried, zapClock, dodgeTo, letterClock, said)
+  // + private state (beatPause, pauseLeft, beats, wrongTried, zapClock, dodgeTo, letterClock, said):
+  //   nothing here is read from outside
 }
 
 /** Tunables. */
