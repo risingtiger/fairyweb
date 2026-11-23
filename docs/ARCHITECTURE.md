@@ -27,7 +27,7 @@ the rule book for translating Swift into this code base.
 ## Repository layout
 
 ```
-package.json  tsconfig.json  bunfig.toml  .gitattributes  .gitignore  README.md  CLAUDE.md
+package.json  tsconfig.json  .gitattributes  .gitignore  README.md  CLAUDE.md
 index.html                 the page: one <canvas>, the HUD root, links src/app/main.ts + the HUD css
 server.ts                  Bun.serve: builds on change, serves dist/ (dev and local preview only)
 scripts/

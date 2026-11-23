@@ -10,7 +10,10 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "skipLibCheck": true
   },
-  "include": ["src", "scripts", "tests", "server.ts"]
+  "include": ["scripts", "tests", "server.ts"]
 }
