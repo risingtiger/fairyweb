@@ -79,6 +79,6 @@ export function drive(
 }
 
 /** The autopilot as the app's `LevelAutopilot` record. Load time. */
-export function autopilot(_ap: CloudsAutopilot): StoryAutopilot.LevelAutopilot {
-  return notPorted('CloudsAutopilot.autopilot')
+export function levelAutopilot(_ap: CloudsAutopilot): StoryAutopilot.LevelAutopilot {
+  return notPorted('CloudsAutopilot.levelAutopilot')
 }

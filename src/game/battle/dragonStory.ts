@@ -300,6 +300,12 @@ export function story(_d: DragonStory): Story.Story {
   return notPorted('DragonStory.story')
 }
 
+/** The fights behind a `Story` made by `story`, or null (Swift `story as? DragonStory`; the autopilot
+ *  and the grown-ups' skip use it). */
+export function fromStory(_story: Story.Story): DragonStory | null {
+  return notPorted('DragonStory.fromStory')
+}
+
 /** The final dragon's scene (made when it's first asked for: Swift `lazy var boss`). */
 export function boss(_d: DragonStory): BossScene.BossScene {
   return notPorted('DragonStory.boss')
@@ -317,10 +323,11 @@ export function starSwirl(_d: DragonStory): StarOrbs.StarOrbs | null {
   return notPorted('DragonStory.starSwirl')
 }
 
-/** `allPhases`. */
-export function phaseNames(_d: DragonStory): readonly string[] {
-  return notPorted('DragonStory.phaseNames')
-}
+/**
+ * Every phase's name, in order (made once): Swift's static `phaseNames`. The instance `phaseNames`
+ * returns it, so the module has one export for both; the `Story` record's `phaseNames()` returns it.
+ */
+export const phaseNames: readonly string[] = allPhases
 
 /** The phase's index in `phaseNames`. */
 export function phaseIndex(_d: DragonStory): number {

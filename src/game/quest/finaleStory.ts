@@ -95,7 +95,10 @@ export const Tuning = {
   wingsFlying: 1,
 } as const
 
-/** Every phase's name, in order (made once). */
+/**
+ * Every phase's name, in order (made once): Swift's static `phaseNames`. The instance `phaseNames`
+ * returns it, so the module has one export for both; the `Story` record's `phaseNames()` returns it.
+ */
 export const phaseNames: readonly string[] = allPhases
 
 /**

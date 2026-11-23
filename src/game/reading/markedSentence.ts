@@ -17,7 +17,7 @@ export type GapPiece = {
  *  filling in between brackets: "A B[i]g Pink [B]all" is "A Big Pink Ball" missing the i of Big and
  *  the B of Ball. A piece is one sound: one letter, or letters that make one sound together
  *  (`PhonicsSettings.soundGroups`, such as "sh" or "oo"), which the grown-up's "Every letter" splits
- *  into its letters (`pieces(m, false)`). Two pieces side by side ("T[oo][th]") stay two. */
+ *  into its letters (`piecesGrouped(m, false)`). Two pieces side by side ("T[oo][th]") stay two. */
 export type MarkedSentence = {
   /** The words, brackets gone. */
   readonly words: readonly string[]
@@ -38,13 +38,14 @@ export function text(_m: MarkedSentence): string {
   return notPorted('MarkedSentence.text')
 }
 
-/** The pieces to collect and fill in: as written (`grouped`), or one for every letter. */
-export function pieces(_m: MarkedSentence, _grouped: boolean): GapPiece[] {
+/** The pieces to collect and fill in: as written (`grouped`), or one for every letter (Swift
+ *  `pieces(grouped:)`, its label appended beside the `pieces` field). */
+export function piecesGrouped(_m: MarkedSentence, _grouped: boolean): GapPiece[] {
   return notPorted('MarkedSentence.pieces(grouped:)')
 }
 
 /** `pieces` as written (`grouped`), or split into one for every letter. The Swift static
- *  `MarkedSentence.pieces(_:grouped:)`, renamed beside the instance method above. */
+ *  `MarkedSentence.pieces(_:grouped:)`, renamed beside the field and the instance method above. */
 export function piecesFrom(_pieces: readonly GapPiece[], _grouped: boolean): GapPiece[] {
   return notPorted('MarkedSentence.pieces(_:grouped:)')
 }

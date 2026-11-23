@@ -203,7 +203,10 @@ export const beforeReadPhases: ReadonlySet<Phase> = new Set<Phase>(['greet', 'he
 /** The phases where her wand bops and her catches reach the clue things. */
 export const catchPhases: ReadonlySet<Phase> = new Set<Phase>(['lead', 'seek'])
 
-/** Every phase's name, in order (Swift `ReadingQuest.phaseNames`). */
+/**
+ * Every phase's name, in order (made once): Swift's static `phaseNames`. The instance `phaseNames`
+ * returns it, so the module has one export for both; the `Story` record's `phaseNames()` returns it.
+ */
 export const phaseNames: readonly string[] = allPhases
 
 /**

@@ -134,8 +134,8 @@ export const Tuning = {
 } as const
 
 /**
- * Every phase's name, in order (made once). Swift has this static and an instance `phaseNames` that
- * returns it; the `Story` wrapper's `phaseNames()` returns this array.
+ * Every phase's name, in order (made once): Swift's static `phaseNames`. The instance `phaseNames`
+ * returns it, so the module has one export for both; the `Story` record's `phaseNames()` returns it.
  */
 export const phaseNames: readonly string[] = allPhases
 
@@ -232,6 +232,11 @@ export function create(_setup: Story.StorySetup, _layout: ClimbLayout.ClimbLayou
 /** This story as the game's `Story`: every hook it implements, the `Story.withDefaults` rest. */
 export function story(_climb: ClimbStory): Story.Story {
   return notPorted('ClimbStory.story')
+}
+
+/** The climb behind a `Story` made by `story`, or null (Swift `story as? ClimbStory`; the autopilot uses it). */
+export function fromStory(_story: Story.Story): ClimbStory | null {
+  return notPorted('ClimbStory.fromStory')
 }
 
 /** This story as the reading's `ClueStage`. */

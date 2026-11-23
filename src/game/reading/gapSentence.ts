@@ -185,7 +185,7 @@ export function wanted(_g: GapSentence): string | null {
 
 // MARK: Driving
 
-/** A new challenge for the sentence `words`: its `pieces` (as `MarkedSentence.pieces(m, grouped)`
+/** A new challenge for the sentence `words`: its `pieces` (as `MarkedSentence.piecesGrouped(m, grouped)`
  *  gave them) will be the gaps, faintly outlined when `outline` is true. The sentence waits hidden
  *  until `showSentence`. Event time. */
 export function start(

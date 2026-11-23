@@ -469,9 +469,9 @@ export function updatePose(player: Player, alpha: number, bodyLift: number): voi
 /**
  * World position of a sheet point (sx, sy) (a socket, relative to the pivot, sheet pixels)
  * nudged by (dx, dy) sheet pixels, on this frame's pose (spec 3.2), into `out`. Swift's defaults
- * dx = dy = 0 sit before `out`, so pass them. Frame path.
+ * dx = dy = 0 are kept but sit before `out`, so callers pass them. Frame path.
  */
-export function socketPoint(player: Player, sx: number, sy: number, dx: number, dy: number, out: Vec2): Vec2 {
+export function socketPoint(player: Player, sx: number, sy: number, dx = 0, dy = 0, out: Vec2): Vec2 {
   void [player, sx, sy, dx, dy, out]
   return notPorted('Player.socketPoint')
 }

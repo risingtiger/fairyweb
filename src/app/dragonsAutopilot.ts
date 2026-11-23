@@ -76,6 +76,6 @@ export function drive(
 }
 
 /** This autopilot as a `LevelAutopilot` (Swift's protocol conformance). Load time: it makes closures. */
-export function autopilot(_p: DragonsAutopilot): StoryAutopilot.LevelAutopilot {
-  return notPorted('DragonsAutopilot.autopilot')
+export function levelAutopilot(_p: DragonsAutopilot): StoryAutopilot.LevelAutopilot {
+  return notPorted('DragonsAutopilot.levelAutopilot')
 }

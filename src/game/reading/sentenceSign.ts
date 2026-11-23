@@ -264,8 +264,8 @@ export function firstLetter(_sign: SentenceSign, _w: number): number {
 }
 
 /** How many letters word `w` has to read: punctuation after it is drawn but not counted (Swift
- *  `letterCount(ofWord:)`; not the `letterCount` field, the whole sentence's). */
-export function letterCount(_sign: SentenceSign, _w: number): number {
+ *  `letterCount(ofWord:)`, its label appended beside the `letterCount` field, the whole sentence's). */
+export function letterCountOfWord(_sign: SentenceSign, _w: number): number {
   return notPorted('SentenceSign.letterCount(ofWord:)')
 }
 

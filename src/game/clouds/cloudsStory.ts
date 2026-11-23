@@ -387,10 +387,11 @@ export function starSwirl(_s: CloudsStory): StarOrbs.StarOrbs | null {
   return notPorted('CloudsStory.starSwirl')
 }
 
-/** `allPhases` (the same array every time). */
-export function phaseNames(_s: CloudsStory): readonly string[] {
-  return notPorted('CloudsStory.phaseNames')
-}
+/**
+ * Every phase's name, in order (made once): Swift's static `phaseNames`. The instance `phaseNames`
+ * returns it, so the module has one export for both; the `Story` record's `phaseNames()` returns it.
+ */
+export const phaseNames: readonly string[] = allPhases
 
 /** The phase's index in `allPhases`. */
 export function phaseIndex(_s: CloudsStory): number {
@@ -533,4 +534,12 @@ export function drawScreen(_s: CloudsStory, _r: Quads.Quads, _alpha: number): vo
 /** The story as the game's `Story` record (`Story.withDefaults` over the functions above). Load time. */
 export function story(_s: CloudsStory): Story.Story {
   return notPorted('CloudsStory.story')
+}
+
+/**
+ * The clouds' story behind a `Story` made by `story`, or null (Swift `story as? CloudsStory` and
+ * `story is CloudsStory`; the autopilot, the grown-ups' skip and the play scene use it).
+ */
+export function fromStory(_story: Story.Story): CloudsStory | null {
+  return notPorted('CloudsStory.fromStory')
 }

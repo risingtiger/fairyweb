@@ -25,7 +25,7 @@ import { notPorted } from '../notPorted'
 import type { SentenceSign } from './sentenceSign'
 
 /** Where the reading finger is this step, in screen space (spec 6.4). Keep one and refill it each
- *  step (`aimFrom`). */
+ *  step (`setAim`). */
 export type Aim = {
   x: number
   y: number
@@ -44,9 +44,9 @@ export function createAim(
   return notPorted('ReadAlong.Aim.init')
 }
 
-/** From the engine's pointer (`Pointer.takeAim`), into `out` (Swift `Aim.init(_ p: PointerAim)`).
- *  Frame path. */
-export function aimFrom(_p: Pointer.PointerAim, _out: Aim): Aim {
+/** `out = Aim(p)`: from the engine's pointer (`Pointer.takeAim`), into a kept record (Swift
+ *  `Aim.init(_ p: PointerAim)`). Frame path. */
+export function setAim(_out: Aim, _p: Pointer.PointerAim): Aim {
   return notPorted('ReadAlong.Aim.init(_:)')
 }
 

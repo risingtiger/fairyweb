@@ -59,6 +59,15 @@ export function createQuestViewCamera(view: Camera.CameraView): QuestView {
 }
 
 /**
+ * Swift `QuestView(x:y:width:height:)` on the frame path: writes into `out` (a record the caller
+ * keeps) and returns it. The clouds' and the fights' `update` make one every step.
+ */
+export function setQuestView(out: QuestView, x: number, y: number, width: number, height = 1080): QuestView {
+  void [out, x, y, width, height]
+  return notPorted('QuestView.set')
+}
+
+/**
  * Swift `QuestView(_ view: CameraView)` on the frame path: copies `view` into `out` (a record the
  * caller keeps) and returns it. `Game.step` makes one of these every step.
  */
