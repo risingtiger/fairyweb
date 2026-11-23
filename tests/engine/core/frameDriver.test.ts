@@ -8,6 +8,7 @@ import * as PresentClock from '../../../src/engine/core/presentClock'
 import * as Color from '../../../src/engine/render/color'
 import * as Quads from '../../../src/engine/render/quads'
 import { Shape } from '../../../src/engine/render/shape'
+import * as Texture from '../../../src/engine/render/texture'
 
 type FakeHost = FrameDriver.Host & {
   clock: number
@@ -129,16 +130,23 @@ describe('FrameStats', () => {
     const host = fakeHost()
     const r = Quads.create()
     const d = FrameDriver.create(r, host)
+    // Real quads, so `Quads.endFrame` counts them: one glow layer (one glow draw, its composite one
+    // main draw) and two pictures with textures of their own (two main draws) make four draws.
+    const a = Texture.create(null, 'a', 4, 4)
+    const b = Texture.create(null, 'b', 4, 4)
     d.scene = FrameDriver.withDefaults({
       step: () => {
         host.clock += 0.002
       },
       render: () => {
         host.clock += 0.003
-        r.drawCount = 4
-        r.glowDrawCount = 1
-        r.glowLayerCount = 1
-        r.glowCompositeArea = 0.25
+        Quads.beginGlowLayer(r)
+        Quads.shape(r, Shape.glow, 0, 0, 400, 300, Color.WHITE)
+        Quads.endGlowLayer(r)
+        Quads.image(r, a, 0, 0, 100, 100)
+        Quads.image(r, b, 0, 0, 100, 100)
+        // Dropping quads for real takes `Quads.Tuning.maxQuads` of them; the count is the renderer's
+        // field, reset by `beginFrame` and left alone by `endFrame`, so it is set here.
         r.droppedQuads = 2
       },
     })
@@ -160,7 +168,8 @@ describe('FrameStats', () => {
     expect(d.stats.draws).toBe(4)
     expect(d.stats.glowDraws).toBe(1)
     expect(d.stats.glowLayers).toBe(1)
-    expect(d.stats.glowArea).toBe(0.25)
+    expect(r.glowCompositeArea).toBeGreaterThan(0)
+    expect(d.stats.glowArea).toBe(r.glowCompositeArea)
     expect(d.stats.droppedQuads).toBe(2)
     expect(d.accFrames).toBe(0)
     // The renderer's fields are never touched by the driver.
