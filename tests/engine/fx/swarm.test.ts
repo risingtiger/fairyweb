@@ -111,7 +111,7 @@ describe('Swarm against the Swift engine', () => {
 
 describe('AllocationTests (what can be checked here)', () => {
   // Swift counts heap blocks; here the storage must keep its identity and size across updates
-  // (tests/engine/bench.ts measures the heap).
+  // (tests/engine/core/bench.ts measures the heap).
   test('update and position keep every record and array', () => {
     const swarm = Swarm.create(64)
     Swarm.setFormation(swarm, StrokeFont.points(StrokeFont.shared, 'B', 0.07).map((p) => p.position))

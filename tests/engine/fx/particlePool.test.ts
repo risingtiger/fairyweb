@@ -258,7 +258,7 @@ describe('recipes and particles', () => {
 
 describe('AllocationTests (what can be checked here)', () => {
   // Swift counts heap blocks around a frame. JavaScript cannot see allocations from inside a test,
-  // so this checks the storage is never replaced or grown; tests/engine/bench.ts measures the heap.
+  // so this checks the storage is never replaced or grown; tests/engine/core/bench.ts measures the heap.
   test('spray, update and draw keep the pool arrays and stay within capacity', () => {
     const pool = ParticlePool.create(2000)
     const s = ParticlePool.makeSpray({ count: 40, colors: [Color.WHITE, Color.rgb(255, 0, 0)], shine: [Color.WHITE], shineChance: 0.3 })
