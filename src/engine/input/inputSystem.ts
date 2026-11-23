@@ -3,10 +3,8 @@ import * as GamepadInput from './gamepadInput'
 import * as InputState from './inputState'
 import * as KeyboardInput from './keyboardInput'
 import * as Pointer from './pointer'
+import type { TouchPhase } from './surface'
 import * as TouchController from './touchController'
-
-/** The phase of one touch, as the surface reports it (the Swift `TouchPhase`, from `GameSurfaceView.swift`). */
-export type TouchPhase = 'began' | 'moved' | 'ended' | 'cancelled'
 
 /**
  * All of the game's input in one place: the action state plus the touch pad, the reading
