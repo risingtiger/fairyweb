@@ -1,6 +1,6 @@
 // Port of FairyWings/Game/World/Clouds.swift
 // (Level data, ported in full. `makeStory` is Swift's StoryFactory cases "clouds" and "castle".)
-import * as ClosedRange from '../../engine/core/closedRange'
+import { closed } from '../../engine/core/closedRange'
 import * as Color from '../../engine/render/color'
 import * as TreeArt from '../climb/treeArt'
 import * as CastleArt from '../clouds/castleArt'
@@ -57,7 +57,7 @@ function makeClouds(): Level.Level {
     startWings: [WingStyle.purple.id],
     flight: flightAbilityClouds,
     worldCeiling: flightAbilityClouds.ceiling,
-    playfield: ClosedRange.closed(-CloudsStory.Tuning.playfield, CloudsStory.Tuning.playfield),
+    playfield: closed(-CloudsStory.Tuning.playfield, CloudsStory.Tuning.playfield),
     hasElf: false,
     textures: [
       ...[CloudsArt.sky, CloudsArt.castles, ...CloudsArt.seas].map((name: string) => AssetRef.create(name, CloudsArt.sceneFolder)),

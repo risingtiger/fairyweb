@@ -1,6 +1,6 @@
 // Port of FairyWings/Game/World/Tree.swift
 // (Level data, ported in full. `makeStory` is Swift's StoryFactory case "climb".)
-import * as ClosedRange from '../../engine/core/closedRange'
+import { closed } from '../../engine/core/closedRange'
 import * as Color from '../../engine/render/color'
 import * as ClimbLayout from '../climb/climbLayout'
 import * as ClimbPlayfield from '../climb/climbPlayfield'
@@ -106,7 +106,7 @@ function makeTree(): Level.Level {
     flight: FlightAbility.tallTree,
     worldCeiling: FlightAbility.tallTree.ceiling,
     cameraTopLimit: ClimbLayout.cameraTopLimit(climbLayoutTree()),
-    playfield: ClosedRange.closed(ClimbPlayfield.left, ClimbPlayfield.right),
+    playfield: closed(ClimbPlayfield.left, ClimbPlayfield.right),
     hasElf: true,
     textures: TreeArt.segments.map((name: string) => AssetRef.optional(name, TreeArt.sceneFolder)),
     sheets: [AssetRef.optional(TreeArt.pipWings, TreeArt.pipWingsFolder)],

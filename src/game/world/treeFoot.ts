@@ -1,6 +1,6 @@
 // Port of FairyWings/Game/World/TreeFoot.swift
 // (Level data, ported in full. `makeStory` is Swift's StoryFactory case "finale".)
-import * as ClosedRange from '../../engine/core/closedRange'
+import { closed } from '../../engine/core/closedRange'
 import * as ClimbPlayfield from '../climb/climbPlayfield'
 import * as CloudsArt from '../clouds/cloudsArt'
 import * as WingStyle from '../prizes/wingStyle'
@@ -43,7 +43,7 @@ function makeTreeFoot(): Level.Level {
     // There's no way out (yet): the story never shows it.
     exit: Level.createExitDef({ swing: 0, period: 1 }),
     startWings: [WingStyle.purple.id],
-    playfield: ClosedRange.closed(ClimbPlayfield.left, ClimbPlayfield.right),
+    playfield: closed(ClimbPlayfield.left, ClimbPlayfield.right),
     hasElf: true,
     textures: tree.textures,
     sheets: tree.sheets,
