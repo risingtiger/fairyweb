@@ -127,6 +127,7 @@ describe('FrameDriver.frame', () => {
 
 describe('FrameStats', () => {
   test('sim and cpu time, last frame and averaged over half a second', () => {
+    const log = spyOn(console, 'log').mockImplementation(() => {})
     const host = fakeHost()
     const r = Quads.create()
     const d = FrameDriver.create(r, host)
@@ -144,10 +145,9 @@ describe('FrameStats', () => {
         Quads.shape(r, Shape.glow, 0, 0, 400, 300, Color.WHITE)
         Quads.endGlowLayer(r)
         Quads.image(r, a, 0, 0, 100, 100)
-        Quads.image(r, b, 0, 0, 100, 100)
-        // Dropping quads for real takes `Quads.Tuning.maxQuads` of them; the count is the renderer's
-        // field, reset by `beginFrame` and left alone by `endFrame`, so it is set here.
-        r.droppedQuads = 2
+        // Two more pictures than the renderer takes in a frame: it drops (and counts) the last two.
+        const fill = Quads.Tuning.maxQuads - r.quadCount
+        for (let k = 0; k < fill + 2; k++) Quads.image(r, b, 0, 0, 100, 100)
       },
     })
     d.stats.drawableWidth = 2048
@@ -176,6 +176,7 @@ describe('FrameStats', () => {
     expect(d.stats.drawableWidth).toBe(2048)
     expect(d.stats.drawableHeight).toBe(1536)
     expect(d.stats.renderScale).toBe(0.85)
+    log.mockRestore()
   })
 
   test('logsDisplayRate prints one [fps] line a second', () => {

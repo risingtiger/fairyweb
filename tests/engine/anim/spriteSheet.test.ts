@@ -141,7 +141,7 @@ describe('SpriteSheet.load', () => {
     }) as typeof fetch
     // Texture.load belongs to the renderer package; stand in for it with the contract's signature.
     mock.module(texturePath, () => ({
-      createLoader: (_r: Quads.Quads): Texture.Loader => ({ renderer: null, ktx2: null }),
+      createLoader: (_r: Quads.Quads): Texture.Loader => ({ renderer: null, ktx2: null, disposed: false }),
       load: async (_loader: Texture.Loader, stem: string): Promise<Texture.Texture> => {
         loaded.push(stem)
         return realTexture.create(null, stem, 1408, 1540)
