@@ -9,8 +9,8 @@ import type * as Spring from '../../engine/core/spring'
 import type * as Terrain from '../../engine/physics/terrain'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
-import type { ElfMove } from './elfMove'
-import { ElfPose } from './elfPose'
+import type * as ElfMove from './elfMove'
+import * as ElfPose from './elfPose'
 import * as ElfRig from './elfRig'
 import type * as Player from './player'
 
@@ -19,7 +19,7 @@ export const Tuning = {
   /** World units per sheet pixel (both sheets). */
   scale: 0.5,
   /** The usual idle poses he cycles through while she's busy. */
-  usualPoses: [ElfPose.ponder, ElfPose.smile] as readonly ElfPose[],
+  usualPoses: [ElfPose.ElfPose.ponder, ElfPose.ElfPose.smile] as readonly ElfPose.ElfPose[],
   /**
    * Once she has done nothing for this long he's waiting on her: his book comes out, and he
    * takes turns reading it and his usual poses until she does something, seconds.
@@ -113,7 +113,7 @@ export const Tuning = {
 } as const
 
 /** What he shows: a held idle pose or a moves clip. */
-export type Showing = { kind: 'pose'; pose: ElfPose } | { kind: 'move'; move: ElfMove }
+export type Showing = { kind: 'pose'; pose: ElfPose.ElfPose } | { kind: 'move'; move: ElfMove.ElfMove }
 
 /** Where he is in leading her (spec 8.4). */
 export type LeadState = 'run' | 'wait' | 'fetch' | 'beckon'
@@ -222,7 +222,7 @@ export function reset(npc: Npc, x: number, facing: number): void {
  * Plays a moves-sheet clip (cross-fading from idling, or a hard cut from another move).
  * One-shot clips return him to idling when they finish; looping ones run until `stand`.
  */
-export function play(npc: Npc, move: ElfMove, rate = 1, restart = false): void {
+export function play(npc: Npc, move: ElfMove.ElfMove, rate = 1, restart = false): void {
   void [npc, move, rate, restart]
   return notPorted('Npc.play')
 }

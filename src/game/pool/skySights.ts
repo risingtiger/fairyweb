@@ -18,9 +18,9 @@ import type * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import type * as SkyFrame from '../clouds/skyFrame'
 import { notPorted } from '../notPorted'
-import type { Critter, Seat, SkySight } from './skySight'
-import type { SkySightArt } from './skySightArt'
-import type { Pose } from './skySightsFigures'
+import type * as SkySight from './skySight'
+import type * as SkySightArt from './skySightArt'
+import type * as SkySightsFigures from './skySightsFigures'
 
 /** How wide one is in its row's own units (the clouds walk about 420–480 across). */
 export const width = 340
@@ -33,8 +33,8 @@ export const stackGap = 55
  *  hangs them from a dandypuff; `hang` says where). With `art` null (headless) nothing is drawn: the
  *  Swift's shape cartoons are not ported. Frame path. */
 export function draw(
-  _r: Quads.Quads, _sight: SkySight, _x: number, _y: number, _s: number, _alpha: number, _t: number,
-  _art: SkySightArt | null = null, _stacked = false,
+  _r: Quads.Quads, _sight: SkySight.SkySight, _x: number, _y: number, _s: number, _alpha: number, _t: number,
+  _art: SkySightArt.SkySightArt | null = null, _stacked = false,
 ): void {
   return notPorted('SkySights.draw')
 }
@@ -45,17 +45,17 @@ export function draw(
  *  screen, moved, turned and squashed as `pose` says. A Swift value type, like `Pen`. */
 export type Brush = {
   r: Quads.Quads
-  art: SkySightArt
+  art: SkySightArt.SkySightArt
   x: number
   y: number
   s: number
   a: number
-  pose: Pose
+  pose: SkySightsFigures.Pose
 }
 
 /** Swift's `Brush(r:art:x:y:s:a:pose:)` (`pose` copied; null: the still pose). Load time. */
 export function createBrush(
-  _r: Quads.Quads, _art: SkySightArt, _x: number, _y: number, _s: number, _a: number, _pose: Pose | null = null,
+  _r: Quads.Quads, _art: SkySightArt.SkySightArt, _x: number, _y: number, _s: number, _a: number, _pose: SkySightsFigures.Pose | null = null,
 ): Brush {
   return notPorted('SkySights.Brush.init')
 }
@@ -85,7 +85,7 @@ export function brushHat(_b: Brush, _u: number, _v: number, _width: number, _tip
 
 /** The same brush for a thing standing at (u, v) of this one, `k` times its size, in `pose` (null:
  *  the still pose), into `out`. Frame path. */
-export function brushAt(_b: Brush, _u: number, _v: number, _k: number, _pose: Pose | null, _out: Brush): Brush {
+export function brushAt(_b: Brush, _u: number, _v: number, _k: number, _pose: SkySightsFigures.Pose | null, _out: Brush): Brush {
   return notPorted('SkySights.Brush.at')
 }
 
@@ -105,7 +105,7 @@ export const Painted = {
   hatSink: 22,
   pigHeight: 240,
   /** The animals' heights, on a log or in a tub or a box: frog 150, duck 175, fox 215. */
-  critterHeight(c: Critter): number {
+  critterHeight(c: SkySight.Critter): number {
     return c === 'frog' ? 150 : c === 'duck' ? 175 : 215
   },
   logWidth: 340,
@@ -135,12 +135,12 @@ export function makeHang(): Hang {
 /** Where a dandypuff holds `sight` (Level 4), row units up from its feet, into `out`. Stacked as
  *  `draw(…, stacked)` stacks it; from the painted sizes. (Swift's `stacked: Bool = true` sits before
  *  `out`, so it is spelt out.) Frame path. */
-export function hang(_sight: SkySight, _stacked: boolean, _out: Hang): Hang {
+export function hang(_sight: SkySight.SkySight, _stacked: boolean, _out: Hang): Hang {
   return notPorted('SkySights.hang')
 }
 
 /** The seat, and the animal on it (in a tub or a box: behind its front, feet hidden). */
-export function paintSeated(_b: Brush, _t: number, _critter: Critter | null, _seat: Seat): void {
+export function paintSeated(_b: Brush, _t: number, _critter: SkySight.Critter | null, _seat: SkySight.Seat): void {
   return notPorted('SkySights.paintSeated')
 }
 

@@ -11,8 +11,8 @@ import type * as Texture from '../../engine/render/texture'
 import type * as Assets from '../assets'
 import type * as SkyFrame from '../clouds/skyFrame'
 import { notPorted } from '../notPorted'
-import type { ThingColor } from './thingColor'
-import type { ThingShape } from './thingShape'
+import type * as ThingColor from './thingColor'
+import type * as ThingShape from './thingShape'
 
 /** The atlas (`sprites/meadow-things/meadow-things.json` + its texture). */
 export const atlas = 'meadow-things'
@@ -50,7 +50,7 @@ export function create(_atlas: Assets.Atlas | null): MeadowArt | null {
 }
 
 /** The toy body of one shape and colour. */
-export function body(_art: MeadowArt, _shape: ThingShape, _color: ThingColor): SkyFrame.SkyFrame {
+export function body(_art: MeadowArt, _shape: ThingShape.ThingShape, _color: ThingColor.ThingColor): SkyFrame.SkyFrame {
   return notPorted('MeadowArt.body')
 }
 

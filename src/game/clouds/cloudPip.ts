@@ -5,7 +5,7 @@ import type * as SpriteSheet from '../../engine/anim/spriteSheet'
 import { closed } from '../../engine/core/closedRange'
 import type { Vec2 } from '../../engine/core/math'
 import type * as Quads from '../../engine/render/quads'
-import type { Texture } from '../../engine/render/texture'
+import type * as Texture from '../../engine/render/texture'
 import type * as Npc from '../actors/npc'
 import * as PipWings from '../climb/pipWings'
 import { notPorted } from '../notPorted'
@@ -176,7 +176,7 @@ export function flutter(_p: CloudPip, _dt: number, _flying: boolean): void {
  * root. Frame path.
  */
 export function drawOpenWings(
-  _r: Quads.Quads, _texture: Texture, _f: SkyFrame.SkyFrame, _x: number, _y: number, _scale: number, _fold: number,
+  _r: Quads.Quads, _texture: Texture.Texture, _f: SkyFrame.SkyFrame, _x: number, _y: number, _scale: number, _fold: number,
   _alpha: number, _flash = 0, _rotation = 0,
 ): void {
   return notPorted('CloudPip.drawOpenWings')

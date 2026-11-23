@@ -3,7 +3,7 @@
 import type { Vec2 } from '../../engine/core/math'
 import type * as ParticlePool from '../../engine/fx/particlePool'
 import type * as Quads from '../../engine/render/quads'
-import type { Texture } from '../../engine/render/texture'
+import type * as Texture from '../../engine/render/texture'
 import { notPorted } from '../notPorted'
 import type * as SkyAtlas from './skyAtlas'
 import type * as SkyFrame from './skyFrame'
@@ -46,7 +46,7 @@ export type State = 'waiting' | 'glowing' | 'drifting' | 'given'
  * them. Screen space: `send` launches an orb; `update`; `draw` in the screen view.
  */
 export type WingTrophy = {
-  readonly texture: Texture | null
+  readonly texture: Texture.Texture | null
   readonly rainbow: SkyFrame.SkyFrame | null
   readonly emerald: SkyFrame.SkyFrame | null
   /** Read only. Start 'waiting', 0. */

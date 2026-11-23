@@ -1,6 +1,6 @@
 // Port of FairyWings/Game/Climb/ClimbCamera.swift
 // SKELETON: signatures only
-import type { ClosedRange } from '../../engine/core/closedRange'
+import type * as ClosedRange from '../../engine/core/closedRange'
 import type * as Damped from '../../engine/core/damped'
 import type { Vec2 } from '../../engine/core/math'
 import type * as Camera from '../../engine/render/camera'
@@ -91,7 +91,7 @@ export type ClimbCamera = {
    * record is the camera's own (never replace it); fill it with `ClosedRange.copy` /
    * `ClimbCourse.candidateSpan` and set `hasShow`.
    */
-  readonly show: ClosedRange
+  readonly show: ClosedRange.ClosedRange
   hasShow: boolean
   /** The eased centre, lead, framing (feet fraction down the view), look-up and zoom (× the normal view). Read only. */
   readonly x: Damped.Damped
@@ -139,7 +139,7 @@ export function viewWidth(_camera: ClimbCamera): number {
  * The zoom that fits `span` (with `Tuning.showMargin` either side) in a view of this aspect: 1 if it
  * already fits, never more than `Tuning.maxZoom`. (Swift's static `zoom(toShow:aspect:)`.)
  */
-export function zoom(_span: ClosedRange, _aspect: number): number {
+export function zoom(_span: ClosedRange.ClosedRange, _aspect: number): number {
   return notPorted('ClimbCamera.zoom')
 }
 

@@ -1,7 +1,7 @@
 // Port of FairyWings/Game/Clouds/SkyDepth.swift (SkyCamera)
 // SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
-import type { CameraTarget, CameraView, LevelCamera } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import { notPorted } from '../notPorted'
 import type * as SkyFrameView from './skyFrameView'
 
@@ -80,7 +80,7 @@ export function centre(_cam: SkyCamera, _out: Vec2): Vec2 {
 }
 
 /** One step of following `target` (`LevelCamera.update`). */
-export function update(_cam: SkyCamera, _dt: number, _target: CameraTarget): void {
+export function update(_cam: SkyCamera, _dt: number, _target: Camera.CameraTarget): void {
   return notPorted('SkyCamera.update')
 }
 
@@ -100,7 +100,7 @@ export function skyNow(_cam: SkyCamera, _aspect: number, _out: SkyFrameView.SkyF
 }
 
 /** The view to draw with (the stage's while it's set, else the sky's at her depth), into `out` (`LevelCamera.frame`). */
-export function frame(_cam: SkyCamera, _alpha: number, _aspect: number, _out: CameraView): CameraView {
+export function frame(_cam: SkyCamera, _alpha: number, _aspect: number, _out: Camera.CameraView): Camera.CameraView {
   return notPorted('SkyCamera.frame')
 }
 
@@ -110,6 +110,6 @@ export function reset(_cam: SkyCamera, _x: number, _y: number): void {
 }
 
 /** The camera as the game's `LevelCamera` record (made once, when the story is asked for its camera). */
-export function levelCamera(_cam: SkyCamera): LevelCamera {
+export function levelCamera(_cam: SkyCamera): Camera.LevelCamera {
   return notPorted('SkyCamera.levelCamera')
 }

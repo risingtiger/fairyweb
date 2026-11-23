@@ -1,7 +1,7 @@
 // Port of FairyWings/Game/Battle/BattleCamera.swift
 // SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
-import type { CameraTarget, CameraView, LevelCamera } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import { notPorted } from '../notPorted'
 
 /**
@@ -27,12 +27,12 @@ export function centre(_cam: BattleCamera, _out: Vec2): Vec2 {
 }
 
 /** One step: it goes straight to `target` (the game's target is ignored). */
-export function update(_cam: BattleCamera, _dt: number, _target: CameraTarget): void {
+export function update(_cam: BattleCamera, _dt: number, _target: Camera.CameraTarget): void {
   return notPorted('BattleCamera.update')
 }
 
 /** The view, interpolated between the last two steps, `height` tall and `height × aspect` wide. Frame path. */
-export function frame(_cam: BattleCamera, _alpha: number, _aspect: number, _out: CameraView): CameraView {
+export function frame(_cam: BattleCamera, _alpha: number, _aspect: number, _out: Camera.CameraView): Camera.CameraView {
   return notPorted('BattleCamera.frame')
 }
 
@@ -42,6 +42,6 @@ export function reset(_cam: BattleCamera, _x: number, _y: number): void {
 }
 
 /** This camera as a `LevelCamera` (Swift's protocol conformance). Load time: it makes closures. */
-export function levelCamera(_cam: BattleCamera): LevelCamera {
+export function levelCamera(_cam: BattleCamera): Camera.LevelCamera {
   return notPorted('BattleCamera.levelCamera')
 }

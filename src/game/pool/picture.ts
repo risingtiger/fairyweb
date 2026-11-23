@@ -7,7 +7,7 @@
 // `ThingLook.differences` extension is in `reading/thingLook.ts`. What is left here is data.
 
 import { notPorted } from '../notPorted'
-import type { ThingMove } from '../reading/sentences'
+import type * as Sentences from '../reading/sentences'
 
 /** The things pictures are made of (`one`, `two`): each painted in the sky-sights atlas when the
  *  art is there (`SkySightArt`), drawn from shapes until then. The Swift raw values are the case
@@ -85,6 +85,6 @@ export const allMotions: readonly Motion[] = [
 ]
 
 /** The toy's move as a picture motion (Swift `Motion.init(_ move: ThingMove)`). */
-export function createMotion(_move: ThingMove): Motion {
+export function createMotion(_move: Sentences.ThingMove): Motion {
   return notPorted('Motion.init')
 }

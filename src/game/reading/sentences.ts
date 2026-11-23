@@ -6,7 +6,7 @@
 // of a phrase wrong.
 
 import { notPorted } from '../notPorted'
-import type { ThingLook } from './thingLook'
+import type * as ThingLook from './thingLook'
 
 /** How a clue thing moves: standing still, hopping, spinning, or zooming to and fro. */
 export type ThingMove = 'still' | 'hop' | 'spin' | 'zoom'
@@ -20,13 +20,13 @@ export const allThingMoves: readonly ThingMove[] = ['still', 'hop', 'spin', 'zoo
  *     target without it.
  *  When no colour is named, decoy i (from 0) is repainted 3 (i + 1) places along from the target's
  *  colour, so the field is colourful but colour is never the clue. Load time. */
-export function nearMisses(_target: ThingLook, _namesColor: boolean): ThingLook[] {
+export function nearMisses(_target: ThingLook.ThingLook, _namesColor: boolean): ThingLook.ThingLook[] {
   return notPorted('Sentences.nearMisses')
 }
 
 /** The grown-up's hint (spec 7.1): "the [big ]<colour> <shape>" then, comma-separated, any of
  *  hopping, spinning, zooming, sparkling, high in the sky, with dots, with a hat, with a grin, with
  *  a tooth, with a chick on top, in a dish, on a bench. E.g. "the big red box, hopping". */
-export function describe(_look: ThingLook): string {
+export function describe(_look: ThingLook.ThingLook): string {
   return notPorted('Sentences.describe')
 }

@@ -3,7 +3,7 @@
 import type { Vec2 } from '../../engine/core/math'
 import type * as InputState from '../../engine/input/inputState'
 import type * as Terrain from '../../engine/physics/terrain'
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import type * as Quads from '../../engine/render/quads'
 import type * as Npc from '../actors/npc'
 import type * as Player from '../actors/player'
@@ -243,16 +243,16 @@ export function skipTalk(_v: CastleVisit): void {
 }
 
 /** The stage behind everyone: sky, land, clouds, the far towers, the dragon, the tower. Frame path. */
-export function drawBackdrop(_v: CastleVisit, _r: Quads.Quads, _view: CameraView, _alpha: number): void {
+export function drawBackdrop(_v: CastleVisit, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): void {
   return notPorted('CastleVisit.drawBackdrop')
 }
 
 /** Twinkle and Pip (behind Crystal). Frame path. */
-export function drawWorld(_v: CastleVisit, _r: Quads.Quads, _view: CameraView, _alpha: number): void {
+export function drawWorld(_v: CastleVisit, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): void {
   return notPorted('CastleVisit.drawWorld')
 }
 
 /** A wisp of cloud low in front. Frame path. */
-export function drawFront(_v: CastleVisit, _r: Quads.Quads, _view: CameraView, _alpha: number): void {
+export function drawFront(_v: CastleVisit, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): void {
   return notPorted('CastleVisit.drawFront')
 }

@@ -1,7 +1,7 @@
 // Port of TwinkleReactor in FairyWings/Game/Adapters/CeremonyAdapters.swift
 // SKELETON: signatures only
 import type * as Sidekick from '../actors/sidekick'
-import type { StarFace } from '../actors/starFace'
+import type * as StarFace from '../actors/starFace'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
 import { notPorted } from '../notPorted'
 
@@ -28,7 +28,7 @@ export function react(
 }
 
 /** The sheet expression for a reaction. */
-export function face(kind: SpectacleProtocols.ReactionKind): StarFace {
+export function face(kind: SpectacleProtocols.ReactionKind): StarFace.StarFace {
   void kind
   return notPorted('TwinkleReactor.face')
 }

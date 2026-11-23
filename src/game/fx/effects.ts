@@ -11,7 +11,7 @@
 
 import { closed } from '../../engine/core/closedRange'
 import * as ParticlePool from '../../engine/fx/particlePool'
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import { Blend, Shape } from '../../engine/render/shape'
@@ -62,7 +62,7 @@ export function update(_fx: Effects, _dt: number): void {
 }
 
 /** One step of the pollen motes (spec 10.4) round the camera view. */
-export function updateMotes(_fx: Effects, _dt: number, _view: CameraView): void {
+export function updateMotes(_fx: Effects, _dt: number, _view: Camera.CameraView): void {
   return notPorted('Effects.updateMotes')
 }
 

@@ -12,7 +12,7 @@ import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
 import type * as FlightAbility from '../prizes/flightAbility'
 import * as FairyRig from './fairyRig'
-import type { PlayerState } from './playerState'
+import type * as PlayerState from './playerState'
 
 /**
  * Things she does that the game turns into effects, sounds and Twinkle reactions (spec 10.3,
@@ -211,7 +211,7 @@ export type Player = {
   flying: boolean
   /** A cutscene (gap rescue, ceremony) is carrying her. */
   levitating: boolean
-  state: PlayerState
+  state: PlayerState.PlayerState
   /** Seconds in the current state. */
   stateTime: number
   /** Seconds without any input (Twinkle falls asleep after 8). */
@@ -368,7 +368,7 @@ export function carry(player: Player, toX: number, y: number, vx = 0, vy = 0): v
  * (the attack fires as usual: `PlayerEvents.playerAttacked`, then the story's `attacked`),
  * 'hurt' knocks her about, flashing, until 'fly' settles her again.
  */
-export function perform(player: Player, state: PlayerState): void {
+export function perform(player: Player, state: PlayerState.PlayerState): void {
   void [player, state]
   return notPorted('Player.perform')
 }

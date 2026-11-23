@@ -12,9 +12,9 @@
 
 import * as Color from '../../engine/render/color'
 import { notPorted } from '../notPorted'
-import type { ThingLook } from '../reading/thingLook'
-import type { Figure } from './figure'
-import type { Motion, Relation } from './picture'
+import type * as ThingLook from '../reading/thingLook'
+import type * as Figure from './figure'
+import type * as Picture from './picture'
 
 /** Who sits on a log or in a tub or a box. */
 export type Critter = 'frog' | 'duck' | 'fox'
@@ -42,9 +42,9 @@ export type Kind =
   | { kind: 'ladybug' }
   | { kind: 'pigInHat' }
   | { kind: 'seated'; critter: Critter; seat: Seat }
-  | { kind: 'toy'; look: ThingLook }
-  | { kind: 'one'; figure: Figure }
-  | { kind: 'two'; first: Figure; relation: Relation; second: Figure }
+  | { kind: 'toy'; look: ThingLook.ThingLook }
+  | { kind: 'one'; figure: Figure.Figure }
+  | { kind: 'two'; first: Figure.Figure; relation: Picture.Relation; second: Figure.Figure }
 
 export type SkySight = {
   kind: Kind
@@ -55,7 +55,7 @@ export type SkySight = {
    *  the seat's animal, a `two`'s second figure. */
   partner: boolean
   /** What it's doing (the first figure of a `two`; a toy moves as its look says). */
-  move: Motion
+  move: Picture.Motion
 }
 
 export const red = Color.rgb(232, 46, 60)
@@ -67,23 +67,23 @@ export const yellow = Color.rgb(255, 214, 60)
 
 /** The memberwise init. Load time. */
 export function create(
-  _kind: Kind, _tint: Color.Color | null = null, _partner = true, _move: Motion = 'still',
+  _kind: Kind, _tint: Color.Color | null = null, _partner = true, _move: Picture.Motion = 'still',
 ): SkySight {
   return notPorted('SkySight.create')
 }
 
 /** A toy (Level 1's). */
-export function toy(_look: ThingLook): SkySight {
+export function toy(_look: ThingLook.ThingLook): SkySight {
   return notPorted('SkySight.toy')
 }
 
 /** One thing, maybe doing something. */
-export function one(_f: Figure, _move: Motion = 'still'): SkySight {
+export function one(_f: Figure.Figure, _move: Picture.Motion = 'still'): SkySight {
   return notPorted('SkySight.one')
 }
 
 /** Two things, the first maybe doing something; `partner` false leaves the second out. */
-export function two(_a: Figure, _r: Relation, _b: Figure, _move: Motion = 'still', _partner = true): SkySight {
+export function two(_a: Figure.Figure, _r: Picture.Relation, _b: Figure.Figure, _move: Picture.Motion = 'still', _partner = true): SkySight {
   return notPorted('SkySight.two')
 }
 

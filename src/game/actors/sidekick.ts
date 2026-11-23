@@ -6,7 +6,7 @@ import { closed } from '../../engine/core/closedRange'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
 import type * as Player from './player'
-import type { StarFace } from './starFace'
+import type * as StarFace from './starFace'
 
 /** Spec 5.2. */
 export const Tuning = {
@@ -85,7 +85,7 @@ export type Sidekick = {
   face: number
   asleep: boolean
   /** What it shows this step. */
-  expression: StarFace
+  expression: StarFace.StarFace
   /** Its interpolated position this frame (after `updatePose`), without bob or shake. */
   px: number
   py: number
@@ -118,7 +118,7 @@ export function reset(star: Sidekick, player: Player.Player): void {
  * Shows a reaction for `seconds` (kicking its squash), optionally followed by another (`next`
  * for `nextSeconds`). `ouch` also shakes it. Reactions beat every other expression.
  */
-export function react(star: Sidekick, kind: StarFace, seconds: number, next: StarFace | null = null, nextSeconds = 0): void {
+export function react(star: Sidekick, kind: StarFace.StarFace, seconds: number, next: StarFace.StarFace | null = null, nextSeconds = 0): void {
   void [star, kind, seconds, next, nextSeconds]
   return notPorted('Sidekick.react')
 }

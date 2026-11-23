@@ -20,7 +20,7 @@
 import { closed } from '../../engine/core/closedRange'
 import { notPorted } from '../notPorted'
 import * as GapSentence from './gapSentence'
-import type { GapPiece, MarkedSentence } from './markedSentence'
+import type * as MarkedSentence from './markedSentence'
 
 /** Words read on sight: no piece is ever taken from one. */
 export const trickyWords: ReadonlySet<string> = new Set([
@@ -38,12 +38,12 @@ export function alwaysOneSound(): string[] {
 }
 
 /** Everything wrong with `m`'s pieces, in words (empty when every rule holds). */
-export function problems(_m: MarkedSentence, _maxLetters: number = GapSentence.Tuning.maxPieces): string[] {
+export function problems(_m: MarkedSentence.MarkedSentence, _maxLetters: number = GapSentence.Tuning.maxPieces): string[] {
   return notPorted('GapRules.problems(with:maxLetters:)')
 }
 
 /** Everything wrong with one piece of `word` (rules 1–5), in words. Swift
  *  `problems(with:in:name:)`, renamed beside the sentence form. */
-export function problemsIn(_p: GapPiece, _word: string, _name: string): string[] {
+export function problemsIn(_p: MarkedSentence.GapPiece, _word: string, _name: string): string[] {
   return notPorted('GapRules.problems(with:in:name:)')
 }

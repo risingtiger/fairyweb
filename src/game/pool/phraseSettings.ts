@@ -14,7 +14,7 @@
 import { closed } from '../../engine/core/closedRange'
 import type * as Rng from '../../engine/core/rng'
 import { notPorted } from '../notPorted'
-import type { Phrase } from './phrase'
+import type * as Phrase from './phrase'
 
 /** One phrase's changes from the pool's own (stored in Prefs as JSON, the Swift `Codable` keys). */
 export type Entry = {
@@ -100,13 +100,13 @@ export function setWeight(_s: PhraseSettings, _w: number, _id: string): void {
 }
 
 /** How hard `phrase` is: the grown-up's rating, else the pool's. */
-export function difficulty(_s: PhraseSettings, _phrase: Phrase): number {
+export function difficulty(_s: PhraseSettings, _phrase: Phrase.Phrase): number {
   return notPorted('PhraseSettings.difficulty')
 }
 
 /** Rates `phrase` (its own rating clears the grown-up's). Swift `setDifficulty(_:for:)`, renamed
  *  beside `setDifficulty(from:to:)`. */
-export function setDifficultyFor(_s: PhraseSettings, _d: number, _phrase: Phrase): void {
+export function setDifficultyFor(_s: PhraseSettings, _d: number, _phrase: Phrase.Phrase): void {
   return notPorted('PhraseSettings.setDifficulty(_:for:)')
 }
 

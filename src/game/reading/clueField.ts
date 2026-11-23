@@ -11,10 +11,10 @@ import * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import type * as Effects from '../fx/effects'
 import { notPorted } from '../notPorted'
-import type { PhraseChoice } from '../pool/phraseChoice'
-import type { SkySightArt } from '../pool/skySightArt'
-import type { ClueThing } from './clueThing'
-import type { MeadowArt } from './meadowArt'
+import type * as PhraseChoice from '../pool/phraseChoice'
+import type * as SkySightArt from '../pool/skySightArt'
+import type * as ClueThing from './clueThing'
+import type * as MeadowArt from './meadowArt'
 
 /** Tunables (spec 9.1). */
 export const Tuning = {
@@ -72,25 +72,25 @@ export const Tuning = {
 
 export type ClueField = {
   /** The things (always `Tuning.count` of them once started). Read only. */
-  readonly things: ClueThing[]
+  readonly things: ClueThing.ClueThing[]
   /** True once `start` has laid the field out. Read only. */
   started: boolean
   /** The phrase the field was laid out for. Read only. */
-  phrase: PhraseChoice | null
+  phrase: PhraseChoice.PhraseChoice | null
   /** The thing the wings hide in. Read only. */
-  target: ClueThing | null
+  target: ClueThing.ClueThing | null
   /** Index of the target in the layout order (3...5). Read only. */
   targetIndex: number
   /** Effects for poofs, stomps, zaps and bursts (optional, so tests can run without). */
   readonly effects: Effects.Effects | null
   /** The painted toys and the reading pool's other pictures (null: drawn from shader shapes). */
-  readonly art: MeadowArt | null
-  readonly sightArt: SkySightArt | null
+  readonly art: MeadowArt.MeadowArt | null
+  readonly sightArt: SkySightArt.SkySightArt | null
   // + private state (rng, the shuffled decoys, nextDecoy, lastDt)
 }
 
 export function create(
-  _effects: Effects.Effects | null = null, _art: MeadowArt | null = null, _sightArt: SkySightArt | null = null,
+  _effects: Effects.Effects | null = null, _art: MeadowArt.MeadowArt | null = null, _sightArt: SkySightArt.SkySightArt | null = null,
 ): ClueField {
   return notPorted('ClueField.create')
 }
@@ -98,7 +98,7 @@ export function create(
 /** Lays the field out from `fromX` for `phrase` (spec 9.1): decoy looks (all its near misses)
  *  shuffled; things at x, x + gap, …; the target at index 3 to 5; every other thing the next decoy,
  *  cycling. Event time. */
-export function start(_field: ClueField, _phrase: PhraseChoice, _fromX: number): void {
+export function start(_field: ClueField, _phrase: PhraseChoice.PhraseChoice, _fromX: number): void {
   return notPorted('ClueField.start')
 }
 
@@ -110,32 +110,32 @@ export function update(_field: ClueField, _dt: number, _wallX: number): void {
 
 /** The nearest active thing in front of her (spec 9.3): from her chest (x, feetY − 160), facing ±1,
  *  220 ahead, 50 behind, 200 + 0.4 × half width vertically. Pass her feet. */
-export function inFront(_field: ClueField, _x: number, _y: number, _facing: number): ClueThing | null {
+export function inFront(_field: ClueField, _x: number, _y: number, _facing: number): ClueThing.ClueThing | null {
   return notPorted('ClueField.inFront')
 }
 
 // MARK: Interactions (the visual parts; sounds, Twinkle and hurting her are the quest's)
 
 /** The wand bops it: a wobble and a stomp effect at its centre (sound `stomp` 0.6, rate 1.3). */
-export function bop(_field: ClueField, _thing: ClueThing): void {
+export function bop(_field: ClueField, _thing: ClueThing.ClueThing): void {
   return notPorted('ClueField.bop')
 }
 
 /** Caught the wrong one: it shakes "no" and zaps from its near side toward her (feet x). */
-export function catchWrong(_field: ClueField, _thing: ClueThing, _playerX: number): void {
+export function catchWrong(_field: ClueField, _thing: ClueThing.ClueThing, _playerX: number): void {
   return notPorted('ClueField.catchWrong')
 }
 
 /** Caught the right one: it opens, the collect effect plays at it, and every other active thing
  *  vanishes in a poof (sound `collect`). */
-export function catchRight(_field: ClueField, _thing: ClueThing): void {
+export function catchRight(_field: ClueField, _thing: ClueThing.ClueThing): void {
   return notPorted('ClueField.catchRight')
 }
 
 /** The opened thing bursts (spec 8.3): it vanishes with the collect effect and an earn burst in
  *  rgb(196, 120, 255) (sound `star`). Returns where (a new Vec2), for the wings to emerge. Event
  *  time. */
-export function burst(_field: ClueField, _thing: ClueThing): Vec2 {
+export function burst(_field: ClueField, _thing: ClueThing.ClueThing): Vec2 {
   return notPorted('ClueField.burst')
 }
 

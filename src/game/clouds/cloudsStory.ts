@@ -3,7 +3,7 @@
 import type * as Pointer from '../../engine/input/pointer'
 import type * as InputState from '../../engine/input/inputState'
 import type * as Terrain from '../../engine/physics/terrain'
-import type { CameraTarget, CameraView, LevelCamera } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import type * as Quads from '../../engine/render/quads'
 import type * as Npc from '../actors/npc'
 import type * as Player from '../actors/player'
@@ -428,7 +428,7 @@ export function ahead(_s: CloudsStory): number {
 }
 
 /** The sky camera (asked once while the game is made). */
-export function makeCamera(_s: CloudsStory, _level: Level.Level): LevelCamera | null {
+export function makeCamera(_s: CloudsStory, _level: Level.Level): Camera.LevelCamera | null {
   return notPorted('CloudsStory.makeCamera')
 }
 
@@ -473,7 +473,7 @@ export function update(
  * middle, so the three clouds that drop in lie evenly up-left, ahead and up-right. `base` copied
  * into `out` and changed there (`out` may be `base`). Frame path.
  */
-export function cameraTarget(_s: CloudsStory, _base: CameraTarget, _out: CameraTarget): CameraTarget {
+export function cameraTarget(_s: CloudsStory, _base: Camera.CameraTarget, _out: Camera.CameraTarget): Camera.CameraTarget {
   return notPorted('CloudsStory.cameraTarget')
 }
 
@@ -506,12 +506,12 @@ export function confirmReading(_s: CloudsStory, _what: ReadingTurn.ReadingConfir
 }
 
 /** The sky, then everything deeper than her, far to near (or the castle's stage). Always true. Frame path. */
-export function drawBackdrop(_s: CloudsStory, _r: Quads.Quads, _view: CameraView, _alpha: number): boolean {
+export function drawBackdrop(_s: CloudsStory, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): boolean {
   return notPorted('CloudsStory.drawBackdrop')
 }
 
 /** Her row (and whatever's on it), just behind her. Frame path. */
-export function drawWorld(_s: CloudsStory, _r: Quads.Quads, _view: CameraView, _alpha: number): void {
+export function drawWorld(_s: CloudsStory, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): void {
   return notPorted('CloudsStory.drawWorld')
 }
 
@@ -519,7 +519,7 @@ export function drawWorld(_s: CloudsStory, _r: Quads.Quads, _view: CameraView, _
  * Her from behind or hanging (when the game doesn't draw her), the front of her cloud over her
  * feet, then everything nearer than her. Frame path.
  */
-export function drawFront(_s: CloudsStory, _r: Quads.Quads, _view: CameraView, _alpha: number): void {
+export function drawFront(_s: CloudsStory, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): void {
   return notPorted('CloudsStory.drawFront')
 }
 

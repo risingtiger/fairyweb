@@ -11,12 +11,11 @@ import type * as Quads from '../../engine/render/quads'
 import type * as Texture from '../../engine/render/texture'
 import type * as Assets from '../assets'
 import type * as AtlasSprite from './atlasSprite'
-import type * as Perch from './perch'
+import * as Perch from './perch'
 import type * as PerchAtlasFile from './perchAtlasFile'
 import type * as PerchDebris from './perchDebris'
 import type * as PerchLook from './perchLook'
 import type * as PerchPainter from './perchPainter'
-import { Tuning as PerchTuning } from './perch'
 import { notPorted } from '../notPorted'
 
 /** Tunables. */
@@ -43,7 +42,7 @@ export const Tuning = {
    * Branches whose root end would show are stretched out to this far beyond the edge, sampling
    * this many of the art's first pixel columns, world units / pixels.
    */
-  rootBeyond: PerchTuning.branchRootBeyond,
+  rootBeyond: Perch.Tuning.branchRootBeyond,
   rootColumns: 3,
 } as const
 

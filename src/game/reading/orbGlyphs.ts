@@ -5,7 +5,7 @@
 
 import { closed } from '../../engine/core/closedRange'
 import { notPorted } from '../notPorted'
-import type { OrbGlyph } from './orbLetter'
+import type * as OrbLetter from './orbLetter'
 
 /** Layout tunables. */
 export const Tuning = {
@@ -23,6 +23,6 @@ export const Tuning = {
 
 /** The layout for the one-character string `c`, or null for characters the font has no glyph for.
  *  Cached: the same record every time (load time on first use; a lookup after). */
-export function layout(_c: string): OrbGlyph | null {
+export function layout(_c: string): OrbLetter.OrbGlyph | null {
   return notPorted('OrbGlyphs.layout')
 }

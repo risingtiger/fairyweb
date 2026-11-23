@@ -1,7 +1,7 @@
 // Port of FairyWings/Game/Clouds/SkyDepth.swift (SkyFrameView)
 // SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import { notPorted } from '../notPorted'
 
 /**
@@ -63,6 +63,6 @@ export function row(_v: SkyFrameView, _px: number, _py: number, _d: number, _out
 }
 
 /** The world view that draws the row at depth `d` (its own units) in the right place and size, into `out`. Frame path. */
-export function view(_v: SkyFrameView, _d: number, _out: CameraView): CameraView {
+export function view(_v: SkyFrameView, _d: number, _out: Camera.CameraView): Camera.CameraView {
   return notPorted('SkyFrameView.view')
 }

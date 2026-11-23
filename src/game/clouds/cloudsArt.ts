@@ -6,7 +6,7 @@
 import type * as SpriteSheet from '../../engine/anim/spriteSheet'
 import * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
-import type { Texture } from '../../engine/render/texture'
+import type * as Texture from '../../engine/render/texture'
 import { notPorted } from '../notPorted'
 import type * as SkyFrame from './skyFrame'
 
@@ -42,7 +42,7 @@ export function folder(name: string): string {
  * `flash` toward white (far-off haze). Swift's `QuadRenderer.skyFrame`. Frame path.
  */
 export function skyFrame(
-  _r: Quads.Quads, _texture: Texture, _f: SkyFrame.SkyFrame, _x: number, _y: number, _scale: number,
+  _r: Quads.Quads, _texture: Texture.Texture, _f: SkyFrame.SkyFrame, _x: number, _y: number, _scale: number,
   _color: Color.Color = Color.WHITE, _alpha = 1, _fromRow = 0, _rotation = 0, _flash = 0,
 ): void {
   return notPorted('CloudsArt.skyFrame')
@@ -56,7 +56,7 @@ export function skyFrame(
  * (`Quads.imagePaint`). Swift's `QuadRenderer.atlasPart`. Frame path.
  */
 export function atlasPart(
-  _r: Quads.Quads, _texture: Texture, _f: SkyFrame.SkyFrame, _x: number, _y: number, _width: number,
+  _r: Quads.Quads, _texture: Texture.Texture, _f: SkyFrame.SkyFrame, _x: number, _y: number, _width: number,
   _height: number | null = null, _rotation = 0, _color: Color.Color = Color.WHITE, _alpha = 1, _flash = 0,
   _paint: Color.Color | null = null, _paintAlpha = 1, _lightness = 0.8,
 ): void {

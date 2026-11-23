@@ -16,10 +16,10 @@
 // sounds picked (`PhraseSettings.sounds`), every piece that is one of them, as many as the tray
 // holds.
 
-import type { ClosedRange } from '../../engine/core/closedRange'
+import type * as ClosedRange from '../../engine/core/closedRange'
 import type * as Rng from '../../engine/core/rng'
 import { notPorted } from '../notPorted'
-import type { GapPiece } from '../reading/markedSentence'
+import type * as MarkedSentence from '../reading/markedSentence'
 
 /** Word (lower case, no punctuation) → its marked ways (empty for a word read on sight). */
 export const marks: ReadonlyMap<string, readonly string[]> = new Map() // SKELETON: data not ported
@@ -38,7 +38,7 @@ export function sounds(_word: string): readonly Sound[] {
 export const allSounds: readonly string[] = [] // SKELETON: derived from `marks` at load, not ported
 
 /** Every piece `words` could leave out, in reading order (a word's pieces may overlap). */
-export function candidates(_words: readonly string[]): GapPiece[] {
+export function candidates(_words: readonly string[]): MarkedSentence.GapPiece[] {
   return notPorted('PhraseWords.candidates')
 }
 
@@ -48,7 +48,7 @@ export function candidates(_words: readonly string[]): GapPiece[] {
  *  that overlap; never more letters than the tray holds (`GapSentence.Tuning.maxPieces`); in
  *  reading order. `rng` is advanced in place (Swift `inout`). Event time. */
 export function pieces(
-  _words: readonly string[], _count: ClosedRange, _sounds: ReadonlySet<string> | null = null, _rng: Rng.Rng,
-): GapPiece[] {
+  _words: readonly string[], _count: ClosedRange.ClosedRange, _sounds: ReadonlySet<string> | null = null, _rng: Rng.Rng,
+): MarkedSentence.GapPiece[] {
   return notPorted('PhraseWords.pieces')
 }

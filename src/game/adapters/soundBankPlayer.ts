@@ -1,7 +1,7 @@
 // Port of SoundBankPlayer in FairyWings/Game/Adapters/AudioAdapters.swift
 // SKELETON: signatures only
 import type * as SoundBank from '../../engine/audio/soundBank'
-import type { SoundName } from '../config/audioMix'
+import type * as AudioMix from '../config/audioMix'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
 import { notPorted } from '../notPorted'
 
@@ -10,10 +10,10 @@ import { notPorted } from '../notPorted'
  * quest, which uses the same names).
  */
 export type SoundBankPlayer = {
-  readonly bank: SoundBank.SoundBank<SoundName>
+  readonly bank: SoundBank.SoundBank<AudioMix.SoundName>
 }
 
-export function create(bank: SoundBank.SoundBank<SoundName>): SoundBankPlayer {
+export function create(bank: SoundBank.SoundBank<AudioMix.SoundName>): SoundBankPlayer {
   void bank
   return notPorted('SoundBankPlayer.init')
 }

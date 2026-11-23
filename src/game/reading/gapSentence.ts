@@ -29,8 +29,8 @@ import type * as InputState from '../../engine/input/inputState'
 import type * as Pointer from '../../engine/input/pointer'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
-import type { GapPiece } from './markedSentence'
-import type { SentenceSign } from './sentenceSign'
+import type * as MarkedSentence from './markedSentence'
+import type * as SentenceSign from './sentenceSign'
 
 /** Tunables. */
 export const Tuning = {
@@ -105,7 +105,7 @@ export type Phase = 'idle' | 'collecting' | 'rising' | 'filling' | 'reading' | '
 
 export type GapSentence = {
   /** Its sentence (top inset `Tuning.signTop`, letters at most `Tuning.signHeight`, no shade). */
-  readonly sign: SentenceSign
+  readonly sign: SentenceSign.SentenceSign
   /** Read only. */
   phase: Phase
   phaseTime: number
@@ -189,7 +189,7 @@ export function wanted(_g: GapSentence): string | null {
  *  gave them) will be the gaps, faintly outlined when `outline` is true. The sentence waits hidden
  *  until `showSentence`. Event time. */
 export function start(
-  _g: GapSentence, _words: readonly string[], _pieces: readonly GapPiece[], _outline: boolean, _now: number,
+  _g: GapSentence, _words: readonly string[], _pieces: readonly MarkedSentence.GapPiece[], _outline: boolean, _now: number,
 ): void {
   return notPorted('GapSentence.start')
 }

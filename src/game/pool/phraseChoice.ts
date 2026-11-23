@@ -2,23 +2,23 @@
 // SKELETON: signatures only
 
 import { notPorted } from '../notPorted'
-import type { GapPiece } from '../reading/markedSentence'
-import type { Phrase } from './phrase'
-import type { SkySight } from './skySight'
+import type * as MarkedSentence from '../reading/markedSentence'
+import type * as Phrase from './phrase'
+import type * as SkySight from './skySight'
 
 /** A phrase as one challenge reads it: the word order, its words and the pieces missing from them
  *  the fill-the-gaps way. */
 export type PhraseChoice = {
-  readonly phrase: Phrase
+  readonly phrase: Phrase.Phrase
   /** Which word order. */
   readonly variant: number
   readonly words: readonly string[]
-  readonly pieces: readonly GapPiece[]
+  readonly pieces: readonly MarkedSentence.GapPiece[]
 }
 
 /** The memberwise init. */
 export function create(
-  _phrase: Phrase, _variant: number, _words: readonly string[], _pieces: readonly GapPiece[],
+  _phrase: Phrase.Phrase, _variant: number, _words: readonly string[], _pieces: readonly MarkedSentence.GapPiece[],
 ): PhraseChoice {
   return notPorted('PhraseChoice.create')
 }
@@ -33,12 +33,12 @@ export function id(_c: PhraseChoice): string {
   return notPorted('PhraseChoice.id')
 }
 
-export function sight(_c: PhraseChoice): SkySight {
+export function sight(_c: PhraseChoice): SkySight.SkySight {
   return notPorted('PhraseChoice.sight')
 }
 
 /** Near misses: the first `count` of them. */
-export function decoys(_c: PhraseChoice, _count = 2): SkySight[] {
+export function decoys(_c: PhraseChoice, _count = 2): SkySight.SkySight[] {
   return notPorted('PhraseChoice.decoys')
 }
 

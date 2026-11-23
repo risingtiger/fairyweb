@@ -23,12 +23,12 @@ import type * as Spring from '../../engine/core/spring'
 import type * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
-import type { SkySight } from '../pool/skySight'
-import type { SkySightArt } from '../pool/skySightArt'
-import type { MeadowArt } from './meadowArt'
-import type { ThingColor } from './thingColor'
-import type { ThingLook } from './thingLook'
-import type { ThingShape } from './thingShape'
+import type * as SkySight from '../pool/skySight'
+import type * as SkySightArt from '../pool/skySightArt'
+import type * as MeadowArt from './meadowArt'
+import type * as ThingColor from './thingColor'
+import type * as ThingLook from './thingLook'
+import type * as ThingShape from './thingShape'
 
 /** What it's doing. */
 export type State = 'rest' | 'nope' | 'open' | 'gone'
@@ -38,7 +38,7 @@ export type State = 'rest' | 'nope' | 'open' | 'gone'
  *  `update` and by every state change (`nope`, `open`, `vanish`, `reset`). */
 export type ClueThing = {
   /** What it is: one of the meadow's toys, or a picture from the reading pool. Read only. */
-  sight: SkySight
+  sight: SkySight.SkySight
   /** Where it stands, world units (a zooming one zooms either side of it). Read only. */
   homeX: number
   /** Its centre x now, world units (`homeX` + its zoom). Read only. */
@@ -63,14 +63,14 @@ export type ClueThing = {
   readonly squash: Spring.Spring
 }
 
-export function create(_sight: SkySight, _x: number, _phase: number, _isTarget = false): ClueThing {
+export function create(_sight: SkySight.SkySight, _x: number, _phase: number, _isTarget = false): ClueThing {
   return notPorted('ClueThing.create')
 }
 
 // MARK: Size and place
 
 /** Its toy look (null: a picture of something else). */
-export function look(_thing: ClueThing): ThingLook | null {
+export function look(_thing: ClueThing): ThingLook.ThingLook | null {
   return notPorted('ClueThing.look')
 }
 
@@ -153,7 +153,7 @@ export function vanish(_thing: ClueThing): void {
 }
 
 /** Back at rest with a new look and place (recycling, or a fresh start). */
-export function reset(_thing: ClueThing, _sight: SkySight, _x: number, _isTarget: boolean): void {
+export function reset(_thing: ClueThing, _sight: SkySight.SkySight, _x: number, _isTarget: boolean): void {
   return notPorted('ClueThing.reset')
 }
 
@@ -165,7 +165,7 @@ export function update(_thing: ClueThing, _dt: number): void {
 // MARK: Drawing
 
 /** Toy colours (spec 9.2). Returns a shared constant. */
-export function toyColor(_c: ThingColor): Color.Color {
+export function toyColor(_c: ThingColor.ThingColor): Color.Color {
   return notPorted('ClueThing.toyColor')
 }
 
@@ -197,10 +197,10 @@ export type FaceLayout = { du: number; k: number; top: number; bottom: number; h
  *  chick's and the hat's width (the add-ons are measured on the ball: docs/objects/prompt.md,
  *  unit C). */
 export const Painted = {
-  fill(_shape: ThingShape): number {
+  fill(_shape: ThingShape.ThingShape): number {
     return notPorted('ClueThing.Painted.fill')
   },
-  layout(_shape: ThingShape): Readonly<FaceLayout> {
+  layout(_shape: ThingShape.ThingShape): Readonly<FaceLayout> {
     return notPorted('ClueThing.Painted.layout')
   },
   faceWidth: 0.66,
@@ -242,7 +242,7 @@ export function makePose(): Pose {
  *  stand-ins for a null `art` are not ported). `dtBack` = how far behind the latest step to draw (interpolation:
  *  (1 − alpha) × dt). */
 export function draw(
-  _thing: ClueThing, _r: Quads.Quads, _dtBack = 0, _art: MeadowArt | null = null, _sightArt: SkySightArt | null = null,
+  _thing: ClueThing, _r: Quads.Quads, _dtBack = 0, _art: MeadowArt.MeadowArt | null = null, _sightArt: SkySightArt.SkySightArt | null = null,
 ): void {
   return notPorted('ClueThing.draw')
 }
@@ -250,7 +250,7 @@ export function draw(
 /** A toy's own layers 2b–11 at `p` (the speed lines, sparkles, the body and its add-ons, the
  *  opening glow): the meadow's field draws them over its shadow and halo, and every other level
  *  draws pictures of toys with them (`SkySightsFigures.drawToy`). */
-export function drawToy(_r: Quads.Quads, _look: ThingLook, _p: Pose, _art: MeadowArt | null): void {
+export function drawToy(_r: Quads.Quads, _look: ThingLook.ThingLook, _p: Pose, _art: MeadowArt.MeadowArt | null): void {
   return notPorted('ClueThing.drawToy')
 }
 
@@ -258,7 +258,7 @@ export function drawToy(_r: Quads.Quads, _look: ThingLook, _p: Pose, _art: Meado
  *  painted (stretched or squeezed upright to fit); nothing with `art` null (the Swift's wooden seat
  *  on two legs is a stand-in, not ported). */
 export function drawBench(
-  _r: Quads.Quads, _art: MeadowArt | null, _x: number, _groundY: number, _seatTop: number, _width: number, _alpha = 1,
+  _r: Quads.Quads, _art: MeadowArt.MeadowArt | null, _x: number, _groundY: number, _seatTop: number, _width: number, _alpha = 1,
 ): void {
   return notPorted('ClueThing.drawBench')
 }

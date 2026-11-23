@@ -14,7 +14,7 @@
 // Per step: `update(bw, dt)`. Draw `draw` in the world view, then her on top.
 
 import { closed } from '../../engine/core/closedRange'
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
@@ -64,6 +64,6 @@ export function update(_bw: BetweenWorlds, _dt: number): void {
 }
 
 /** The space, filling the view. Draw it after clearing to `Tuning.space`, before her. */
-export function draw(_bw: BetweenWorlds, _r: Quads.Quads, _view: CameraView, _alpha = 1): void {
+export function draw(_bw: BetweenWorlds, _r: Quads.Quads, _view: Camera.CameraView, _alpha = 1): void {
   return notPorted('BetweenWorlds.draw')
 }

@@ -7,20 +7,19 @@
 // flowers red rgb(238, 64, 84), pink rgb(248, 140, 196), yellow rgb(255, 214, 58), blue
 // rgb(86, 148, 248), purple rgb(168, 98, 232) (the default); puff rgb(252, 252, 255); branch and
 // the bark accent rgb(128, 84, 50).
-import type { ClosedRange } from '../../engine/core/closedRange'
-import type { CameraView } from '../../engine/render/camera'
+import type * as ClosedRange from '../../engine/core/closedRange'
+import type * as Camera from '../../engine/render/camera'
 import type * as Quads from '../../engine/render/quads'
 import type * as Terrain from '../../engine/physics/terrain'
 import type * as Player from '../actors/player'
 import type * as SkySightArt from '../pool/skySightArt'
 import type * as ClimbEvents from './climbEvents'
-import type * as ClimbLayout from './climbLayout'
+import * as ClimbLayout from './climbLayout'
 import type * as Fallback from './fallback'
 import type * as Perch from './perch'
 import type * as PerchDebris from './perchDebris'
 import type * as PerchLook from './perchLook'
 import type * as PerchPainter from './perchPainter'
-import { Tuning as LayoutTuning } from './climbLayout'
 import { notPorted } from '../notPorted'
 import type * as SkySight from '../pool/skySight'
 
@@ -99,7 +98,7 @@ export function stopPerch(_course: ClimbCourse, _stop: number): Perch.Perch {
  * 1…4; `Perch.showSpan`), into `out`; false (and `out` untouched) when none is. Frame path: the
  * story calls it every step while she picks and copies it into `ClimbCamera.show`.
  */
-export function candidateSpan(_course: ClimbCourse, _stop: number, _out: ClosedRange): boolean {
+export function candidateSpan(_course: ClimbCourse, _stop: number, _out: ClosedRange.ClosedRange): boolean {
   return notPorted('ClimbCourse.candidateSpan')
 }
 
@@ -160,15 +159,15 @@ export function dismissDecoys(_course: ClimbCourse, _stop: number): void {
 }
 
 /** Brings in the golden flower carrying Pip's wings at the wings slot (it drifts down into place). Event time. */
-export function bringWingsPerch(_course: ClimbCourse, _look: PerchLook.PerchLook = LayoutTuning.wingsLook): Perch.Perch {
+export function bringWingsPerch(_course: ClimbCourse, _look: PerchLook.PerchLook = ClimbLayout.Tuning.wingsLook): Perch.Perch {
   return notPorted('ClimbCourse.bringWingsPerch')
 }
 
 /** Brings in the big leaf carrying the door out at the exit slot (it drifts down into place). Event time. */
 export function bringExitPerch(
   _course: ClimbCourse,
-  _look: PerchLook.PerchLook = LayoutTuning.exitLook,
-  _scale: number = LayoutTuning.exitScale,
+  _look: PerchLook.PerchLook = ClimbLayout.Tuning.exitLook,
+  _scale: number = ClimbLayout.Tuning.exitScale,
 ): Perch.Perch {
   return notPorted('ClimbCourse.bringExitPerch')
 }
@@ -176,6 +175,6 @@ export function bringExitPerch(
 // MARK: Drawing
 
 /** Every perch on screen (highest first), then the loose bits, then the candidates' pictures. Call behind the player. Frame path. */
-export function draw(_course: ClimbCourse, _r: Quads.Quads, _view: CameraView, _alpha: number): void {
+export function draw(_course: ClimbCourse, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): void {
   return notPorted('ClimbCourse.draw')
 }

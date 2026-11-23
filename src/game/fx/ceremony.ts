@@ -19,14 +19,12 @@
 import { closed } from '../../engine/core/closedRange'
 import type { Vec2 } from '../../engine/core/math'
 import type * as ParticlePool from '../../engine/fx/particlePool'
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
 import type * as Effects from './effects'
-import type {
-  CeremonyCharm, CeremonyOrbs, CeremonyPlayer, CeremonyWings, Reactor, SoundPlayer,
-} from './spectacleProtocols'
+import type * as SpectacleProtocols from './spectacleProtocols'
 
 /** Where the ceremony is. */
 export type Phase = 'idle' | 'awaken' | 'descend' | 'lift' | 'settle' | 'landing'
@@ -123,11 +121,11 @@ export type Ceremony = {
 
   // Collaborators.
   readonly effects: Effects.Effects
-  readonly player: CeremonyPlayer
-  readonly wings: CeremonyWings
-  readonly orbs: CeremonyOrbs | null
-  readonly reactor: Reactor | null
-  readonly sound: SoundPlayer | null
+  readonly player: SpectacleProtocols.CeremonyPlayer
+  readonly wings: SpectacleProtocols.CeremonyWings
+  readonly orbs: SpectacleProtocols.CeremonyOrbs | null
+  readonly reactor: SpectacleProtocols.Reactor | null
+  readonly sound: SpectacleProtocols.SoundPlayer | null
 
   /** Where the ceremony is and for how long it's been there. Read only. */
   phase: Phase
@@ -153,8 +151,8 @@ export type Ceremony = {
 }
 
 export function create(
-  _effects: Effects.Effects, _player: CeremonyPlayer, _wings: CeremonyWings, _orbs: CeremonyOrbs | null = null,
-  _reactor: Reactor | null = null, _sound: SoundPlayer | null = null,
+  _effects: Effects.Effects, _player: SpectacleProtocols.CeremonyPlayer, _wings: SpectacleProtocols.CeremonyWings, _orbs: SpectacleProtocols.CeremonyOrbs | null = null,
+  _reactor: SpectacleProtocols.Reactor | null = null, _sound: SpectacleProtocols.SoundPlayer | null = null,
 ): Ceremony {
   return notPorted('Ceremony.create')
 }
@@ -168,7 +166,7 @@ export function busy(_c: Ceremony): boolean {
 
 /** The wing charm being given, while the ceremony runs: draw it after `drawBehind` (above the
  *  violet tint), and every other charm before. */
-export function featured(_c: Ceremony): CeremonyCharm | null {
+export function featured(_c: Ceremony): SpectacleProtocols.CeremonyCharm | null {
   return notPorted('Ceremony.featured')
 }
 
@@ -188,7 +186,7 @@ export function isVisible(_c: Ceremony): boolean {
  *  locked). `collected` runs when the wings touch her (or at 6 s): equip them, update the HUD.
  *  `done` runs when she's back on the grass with her wings on. Event time. */
 export function start(
-  _c: Ceremony, _charm: CeremonyCharm, _collected: (() => void) | null = null, _done: () => void,
+  _c: Ceremony, _charm: SpectacleProtocols.CeremonyCharm, _collected: (() => void) | null = null, _done: () => void,
 ): void {
   return notPorted('Ceremony.start')
 }
@@ -217,12 +215,12 @@ export function burst(_c: Ceremony, _x: number, _y: number, _power: number): voi
 /** The behind layer (world camera view): through the glow layer the violet tint, the aurora, the
  *  great bloom, the heart glow, the god rays, the column of light and the burst rings; then the
  *  far halves of the comets at full resolution. */
-export function drawBehind(_c: Ceremony, _r: Quads.Quads, _view: CameraView, _alpha = 1): void {
+export function drawBehind(_c: Ceremony, _r: Quads.Quads, _view: Camera.CameraView, _alpha = 1): void {
   return notPorted('Ceremony.drawBehind')
 }
 
 /** The front layer (world camera view, after the effects): the near halves of the comets, then
  *  the white flash through the glow layer. */
-export function drawFront(_c: Ceremony, _r: Quads.Quads, _view: CameraView, _alpha = 1): void {
+export function drawFront(_c: Ceremony, _r: Quads.Quads, _view: Camera.CameraView, _alpha = 1): void {
   return notPorted('Ceremony.drawFront')
 }

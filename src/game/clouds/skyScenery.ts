@@ -3,7 +3,7 @@
 import { closed } from '../../engine/core/closedRange'
 import type { Vec2 } from '../../engine/core/math'
 import type * as Quads from '../../engine/render/quads'
-import type { Texture } from '../../engine/render/texture'
+import type * as Texture from '../../engine/render/texture'
 import type * as Assets from '../assets'
 import { notPorted } from '../notPorted'
 import type * as CloudCourse from './cloudCourse'
@@ -82,9 +82,9 @@ export type Seed = {
  * through the sea, whole dandelion clocks — and small dandelion seeds drifting by.
  */
 export type SkyScenery = {
-  readonly sky: Texture | null
-  readonly castles: Texture | null
-  readonly seas: readonly (Texture | null)[]
+  readonly sky: Texture.Texture | null
+  readonly castles: Texture.Texture | null
+  readonly seas: readonly (Texture.Texture | null)[]
   readonly things: SkyAtlas.SkyAtlas | null
   /** The scenery, deepest first. Read only. */
   pieces: Piece[]

@@ -13,7 +13,7 @@
 
 import type * as Rng from '../../engine/core/rng'
 import { notPorted } from '../notPorted'
-import type { GapPiece } from './markedSentence'
+import type * as MarkedSentence from './markedSentence'
 
 /** What she's asked: the missing word's index, and the three words to choose from, shuffled (the
  *  right one, as the sentence writes it without its punctuation, among them). */
@@ -32,13 +32,13 @@ export function answer(_pick: Pick): string {
 export const choiceCount = 3
 
 /** The pick for sentence `id` with `words` and its gap pieces. */
-export function pick(_id: string, _words: readonly string[], _pieces: readonly GapPiece[]): Pick {
+export function pick(_id: string, _words: readonly string[], _pieces: readonly MarkedSentence.GapPiece[]): Pick {
   return notPorted('WordPick.pick')
 }
 
 /** The word that goes missing: one with bracketed pieces, else one not read on sight, else the
  *  longest. `rng` advanced in place. */
-export function missingWord(_words: readonly string[], _pieces: readonly GapPiece[], _rng: Rng.Rng): number {
+export function missingWord(_words: readonly string[], _pieces: readonly MarkedSentence.GapPiece[], _rng: Rng.Rng): number {
   return notPorted('WordPick.missingWord')
 }
 

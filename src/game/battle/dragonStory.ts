@@ -4,7 +4,7 @@ import type { Vec2 } from '../../engine/core/math'
 import type * as InputState from '../../engine/input/inputState'
 import type * as Pointer from '../../engine/input/pointer'
 import type * as Terrain from '../../engine/physics/terrain'
-import type { CameraView, LevelCamera } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import type * as Quads from '../../engine/render/quads'
 import type * as HudModel from '../../hud/hudModel'
 import type * as Npc from '../actors/npc'
@@ -339,7 +339,7 @@ export function canSkipReading(_d: DragonStory): boolean {
 }
 
 /** Its own `BattleCamera` (as a `LevelCamera`). Load time. */
-export function makeCamera(_d: DragonStory, _level: Level.Level): LevelCamera | null {
+export function makeCamera(_d: DragonStory, _level: Level.Level): Camera.LevelCamera | null {
   return notPorted('DragonStory.makeCamera')
 }
 
@@ -588,17 +588,17 @@ export function play(_d: DragonStory, _name: AudioMix.SoundName, _volume = 1, _r
 /** The sky's far layers, the dragon when it's far off, Rhonoa far off, the bank of cloud, the gloom,
  *  the dragon in the middle distance; leaves the world view set. Returns true (it replaces the
  *  parallax layers). Frame path. */
-export function drawBackdrop(_d: DragonStory, _r: Quads.Quads, _view: CameraView, _alpha: number): boolean {
+export function drawBackdrop(_d: DragonStory, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): boolean {
   return notPorted('DragonStory.drawBackdrop')
 }
 
 /** The dragon, the gems, the things to choose from, Twinkle and Pip (behind Crystal). Frame path. */
-export function drawWorld(_d: DragonStory, _r: Quads.Quads, _view: CameraView, _alpha: number): void {
+export function drawWorld(_d: DragonStory, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): void {
   return notPorted('DragonStory.drawWorld')
 }
 
 /** Her wand, the magic, the dragon's daze, the reach ring, the new wand, the near clouds. Frame path. */
-export function drawFront(_d: DragonStory, _r: Quads.Quads, _view: CameraView, _alpha: number): void {
+export function drawFront(_d: DragonStory, _r: Quads.Quads, _view: Camera.CameraView, _alpha: number): void {
   return notPorted('DragonStory.drawFront')
 }
 

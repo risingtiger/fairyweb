@@ -2,7 +2,7 @@
 // SKELETON: signatures only
 
 import { notPorted } from '../notPorted'
-import type { SkySight } from './skySight'
+import type * as SkySight from './skySight'
 
 /** One phrase of the reading pool, shared by every level: its word orders, the picture it describes
  *  (`SkySight`), near misses of that picture (each one part different) and how hard it is to read.
@@ -18,9 +18,9 @@ export type Phrase = {
   /** The word orders, each as read ("A Duck In A Tub"); at least two. */
   readonly variants: readonly string[]
   /** What it describes. */
-  readonly picture: SkySight
+  readonly picture: SkySight.SkySight
   /** Near misses: each differs from `picture` in one part. Levels show two (Level 1 cycles all). */
-  readonly decoys: readonly SkySight[]
+  readonly decoys: readonly SkySight.SkySight[]
   /** How hard it is to read, 1 (a first reader) … 10 (hard): the pool's own rating; the grown-up can
    *  change it (`PhraseSettings`). */
   readonly difficulty: number
@@ -30,7 +30,7 @@ export type Phrase = {
 
 /** `id` is `slug(variants[0])`; `hint` null is `variants[0]` lower-cased. Load time. */
 export function create(
-  _difficulty: number, _picture: SkySight, _decoys: readonly SkySight[], _variants: readonly string[],
+  _difficulty: number, _picture: SkySight.SkySight, _decoys: readonly SkySight.SkySight[], _variants: readonly string[],
   _hint: string | null = null,
 ): Phrase {
   return notPorted('Phrase.create')

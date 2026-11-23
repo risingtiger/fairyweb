@@ -13,7 +13,7 @@
 // clue things) and `drawFront` last in the world view (after the ceremony's front layer).
 
 import { closed } from '../../engine/core/closedRange'
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
 import type * as Effects from './effects'
@@ -69,17 +69,17 @@ export function isVisible(_p: Party): boolean {
 }
 
 /** One step: strength, the firework schedule, confetti and twinkles round the camera view. */
-export function update(_p: Party, _dt: number, _view: CameraView): void {
+export function update(_p: Party, _dt: number, _view: Camera.CameraView): void {
   return notPorted('Party.update')
 }
 
 /** Behind the characters, in the world camera view: the violet dim and the five spotlights,
  *  through a glow layer. */
-export function drawBehind(_p: Party, _r: Quads.Quads, _view: CameraView, _alpha = 1): void {
+export function drawBehind(_p: Party, _r: Quads.Quads, _view: Camera.CameraView, _alpha = 1): void {
   return notPorted('Party.drawBehind')
 }
 
 /** Over everything in the world view: the disco pulse, through a glow layer. */
-export function drawFront(_p: Party, _r: Quads.Quads, _view: CameraView, _alpha = 1): void {
+export function drawFront(_p: Party, _r: Quads.Quads, _view: Camera.CameraView, _alpha = 1): void {
   return notPorted('Party.drawFront')
 }

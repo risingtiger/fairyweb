@@ -1,13 +1,13 @@
 // Port of FairyWings/Game/Clouds/CloudsArt.swift (SkyAtlas)
 // SKELETON: signatures only
-import type { Texture } from '../../engine/render/texture'
+import type * as Texture from '../../engine/render/texture'
 import type * as Assets from '../assets'
 import { notPorted } from '../notPorted'
 import type * as SkyFrame from './skyFrame'
 
 /** An atlas decoded once: its texture and its frames by name (looked up at load time only). */
 export type SkyAtlas = {
-  readonly texture: Texture
+  readonly texture: Texture.Texture
   // + private state (frames: Map<string, SkyFrame>)
 }
 

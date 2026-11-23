@@ -10,7 +10,7 @@
 // `trunkIntoCrown`, `branchEvery`, `branchLength`, `branchThick`, `branchAngle`, `firstBranch`,
 // `trunkClumps`, `crownClumps`, `roots`, `markEvery`, `plateEvery`, `vineChance` and the colours
 // `bark`, `barkDark`, `barkLight`, `moss`, `leafDark`, `leaf`, `leafLight`, `vine`) are left out.
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
 import type * as ParallaxBackground from '../../engine/render/parallaxBackground'
 import type * as Quads from '../../engine/render/quads'
@@ -104,7 +104,7 @@ export function create(
  * layer (the story says no while the wing ceremony needs both of the frame's glow layers). Frame
  * path.
  */
-export function draw(_backdrop: TreeBackdrop, _r: Quads.Quads, _view: CameraView, _glowLayer: boolean): void {
+export function draw(_backdrop: TreeBackdrop, _r: Quads.Quads, _view: Camera.CameraView, _glowLayer: boolean): void {
   return notPorted('TreeBackdrop.draw')
 }
 

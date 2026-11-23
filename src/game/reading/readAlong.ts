@@ -22,7 +22,7 @@ import type { Vec2 } from '../../engine/core/math'
 import type * as Pointer from '../../engine/input/pointer'
 import type * as PhonicsSettings from '../config/phonicsSettings'
 import { notPorted } from '../notPorted'
-import type { SentenceSign } from './sentenceSign'
+import type * as SentenceSign from './sentenceSign'
 
 /** Where the reading finger is this step, in screen space (spec 6.4). Keep one and refill it each
  *  step (`setAim`). */
@@ -61,7 +61,7 @@ export type Confirmation = 'none' | 'sound' | 'word'
 
 export type ReadAlong = {
   /** The sign it reads. */
-  readonly sign: SentenceSign
+  readonly sign: SentenceSign.SentenceSign
   /** The grown-up's choices (whether letters that sound as one are read as one; null: letter by
    *  letter). */
   settings: PhonicsSettings.PhonicsSettings | null
@@ -102,7 +102,7 @@ export type ReadAlong = {
   // + private state (lastPressAt, soundStarts, soundLengths, the kept pointAt record)
 }
 
-export function create(_sign: SentenceSign): ReadAlong {
+export function create(_sign: SentenceSign.SentenceSign): ReadAlong {
   return notPorted('ReadAlong.create')
 }
 

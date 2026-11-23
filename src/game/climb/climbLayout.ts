@@ -3,9 +3,9 @@
 // The nested types (`SectionRule`, `Placement`, `Slot`, `Stop`, `End`) stay in this module; the
 // statics of `End` are prefixed `end…` to tell them from the layout's own. The private `Generator`
 // and `Tally` are the body's business.
-import type { ClosedRange } from '../../engine/core/closedRange'
+import type * as ClosedRange from '../../engine/core/closedRange'
 import { closed } from '../../engine/core/closedRange'
-import type { AABB } from '../../engine/physics/aabb'
+import type * as AABB from '../../engine/physics/aabb'
 import * as SideWalls from '../world/sideWalls'
 import * as ClimbPlayfield from './climbPlayfield'
 import type * as Perch from './perch'
@@ -97,7 +97,7 @@ export type SectionRule = {
   /** Single-path perches before the reading stop. */
   count: number
   /** Rise between perches, world units. */
-  rise: ClosedRange
+  rise: ClosedRange.ClosedRange
   /** Largest horizontal hop between perch middles, world units. */
   maxDx: number
   /** One trap somewhere on the path (only when `Tuning.pathTraps` is on). */
@@ -325,7 +325,7 @@ export function hops(_layout: ClimbLayout): Hop[] {
 // MARK: Boxes
 
 /** A placement's drawn body with all its drift. (Swift `box(_ p: Placement, margin:)`.) */
-export function box(_placement: Placement, _margin = 0): AABB {
+export function box(_placement: Placement, _margin = 0): AABB.AABB {
   return notPorted('ClimbLayout.box')
 }
 
@@ -334,12 +334,12 @@ export function box(_placement: Placement, _margin = 0): AABB {
  * a big puff hangs lowest, a big flower in between). A fork's middle slot sits right above the
  * stop, so it takes no puff (its ball would hang down to her head): `puff` false.
  */
-export function boxes(_slot: Slot, _puff = true, _margin = 0): AABB[] {
+export function boxes(_slot: Slot, _puff = true, _margin = 0): AABB.AABB[] {
   return notPorted('ClimbLayout.boxes')
 }
 
 /** A slot's box for one look. (Swift `box(_ s: Slot, look:scale:margin:)`.) */
-export function boxLook(_slot: Slot, _look: PerchLook.PerchLook, _scale: number | null = null, _margin = 0): AABB {
+export function boxLook(_slot: Slot, _look: PerchLook.PerchLook, _scale: number | null = null, _margin = 0): AABB.AABB {
   return notPorted('ClimbLayout.boxLook')
 }
 

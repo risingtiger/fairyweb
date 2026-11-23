@@ -2,20 +2,20 @@
 // SKELETON: signatures only
 
 import { notPorted } from '../notPorted'
-import type { ThingColor } from '../reading/thingColor'
-import type { Thing } from './picture'
+import type * as ThingColor from '../reading/thingColor'
+import type * as Picture from './picture'
 
 export type Size = 'small' | 'normal' | 'big'
 
 /** One of the things a picture is made of, in a colour (null: as painted) and a size. A Swift value
  *  type; pictures share figures read only. */
 export type Figure = {
-  thing: Thing
-  tint: ThingColor | null
+  thing: Picture.Thing
+  tint: ThingColor.ThingColor | null
   size: Size
 }
 
-export function create(_thing: Thing, _tint: ThingColor | null = null, _size: Size = 'normal'): Figure {
+export function create(_thing: Picture.Thing, _tint: ThingColor.ThingColor | null = null, _size: Size = 'normal'): Figure {
   return notPorted('Figure.create')
 }
 

@@ -5,7 +5,7 @@ import type * as MusicPlayer from '../engine/audio/musicPlayer'
 import type * as SoundBank from '../engine/audio/soundBank'
 import type * as VoiceQueue from '../engine/audio/voiceQueue'
 import type * as SoundBankPlayer from './adapters/soundBankPlayer'
-import type { SoundName } from './config/audioMix'
+import type * as AudioMix from './config/audioMix'
 import { notPorted } from './notPorted'
 
 /**
@@ -23,7 +23,7 @@ export type GameAudio = {
   readonly music: MusicPlayer.MusicPlayer
   readonly voice: VoiceQueue.VoiceQueue
   /** The sound effects (null until `loadSounds`). */
-  sounds: SoundBank.SoundBank<SoundName> | null
+  sounds: SoundBank.SoundBank<AudioMix.SoundName> | null
   /** The same, played by name for the spectacle and the quest. */
   sfx: SoundBankPlayer.SoundBankPlayer | null
 }

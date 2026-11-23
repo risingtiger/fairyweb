@@ -54,13 +54,13 @@ import type * as PhonicsSettings from '../config/phonicsSettings'
 import type * as StarOrbs from '../fx/starOrbs'
 import type * as WandStream from '../fx/wandStream'
 import { notPorted } from '../notPorted'
-import type { PhraseChoice } from '../pool/phraseChoice'
+import type * as PhraseChoice from '../pool/phraseChoice'
 import type * as Story from '../quest/story'
-import type { GapSentence } from './gapSentence'
-import type { GapPiece } from './markedSentence'
-import type { PhonicsChallenge } from './phonicsChallenge'
-import type { ReadAlong } from './readAlong'
-import type { SentenceSign } from './sentenceSign'
+import type * as GapSentence from './gapSentence'
+import type * as MarkedSentence from './markedSentence'
+import type * as PhonicsChallenge from './phonicsChallenge'
+import type * as ReadAlong from './readAlong'
+import type * as SentenceSign from './sentenceSign'
 
 /** What a grown-up can confirm from afar, in the companion web app (docs/COMPANION.md): the
  *  letter(s) she's on, the word she's on, or the whole sentence. `confirm` says what each means in
@@ -114,16 +114,16 @@ export type ReadingTurn = {
   // MARK: Parts
 
   /** The whole sentence in the sky (screen space). */
-  readonly sign: SentenceSign
+  readonly sign: SentenceSign.SentenceSign
   /** The rules for reading it. */
-  readonly reader: ReadAlong
+  readonly reader: ReadAlong.ReadAlong
   /** The magic from her wand to the lit letter (screen space). */
   readonly stream: WandStream.WandStream
   /** The stars she earns, swirling round Twinkle (world space). */
   readonly starOrbs: StarOrbs.StarOrbs
   /** The gaps way: the missing letters flying at her, then the sentence with gaps (screen space). */
-  readonly flying: PhonicsChallenge
-  readonly gaps: GapSentence
+  readonly flying: PhonicsChallenge.PhonicsChallenge
+  readonly gaps: GapSentence.GapSentence
   /** Who it directs. */
   readonly cast: ReadingCast.ReadingCast
   /** Where it reports the stars and the sentence (the story, then the HUD; the Swift `weak var`). */
@@ -158,7 +158,7 @@ export type ReadingTurn = {
   sentenceId: string
   /** Its words, and the pieces missing from it the gaps way (as written). */
   words: readonly string[]
-  pieces: readonly GapPiece[]
+  pieces: readonly MarkedSentence.GapPiece[]
   /** A sentence is set and hasn't finished yet (it may still be waiting for its toss). */
   prepared: boolean
   /** The sentence is up (tossed): it can't change any more. */
@@ -189,7 +189,7 @@ export function create(_cast: ReadingCast.ReadingCast, _starOrbs: StarOrbs.StarO
  *  designated `init(cast:sign:reader:stream:starOrbs:)`. Wires the read-along's and the gaps'
  *  callbacks (closures made once, here). Load time. */
 export function createWithParts(
-  _cast: ReadingCast.ReadingCast, _sign: SentenceSign, _reader: ReadAlong, _stream: WandStream.WandStream,
+  _cast: ReadingCast.ReadingCast, _sign: SentenceSign.SentenceSign, _reader: ReadAlong.ReadAlong, _stream: WandStream.WandStream,
   _starOrbs: StarOrbs.StarOrbs,
 ): ReadingTurn {
   return notPorted('ReadingTurn.init(cast:sign:reader:stream:starOrbs:)')
@@ -243,7 +243,7 @@ export function gapSentenceUp(_turn: ReadingTurn): boolean {
 }
 
 /** The sentence that shows now (the whole one, or the one with gaps), if either does. */
-export function shownSign(_turn: ReadingTurn): SentenceSign | null {
+export function shownSign(_turn: ReadingTurn): SentenceSign.SentenceSign | null {
   return notPorted('ReadingTurn.shownSign')
 }
 
@@ -263,13 +263,13 @@ export function wantedMode(_turn: ReadingTurn): PhonicsSettings.ReadingMode {
  *  way. Tells the events the sentence (unlocked) and that no stars are earned yet. Stars already
  *  swirling round Twinkle stay. Swift `prepare(id:words:pieces:)`. Event time. */
 export function prepare(
-  _turn: ReadingTurn, _id: string, _words: readonly string[], _pieces: readonly GapPiece[] = [],
+  _turn: ReadingTurn, _id: string, _words: readonly string[], _pieces: readonly MarkedSentence.GapPiece[] = [],
 ): void {
   return notPorted('ReadingTurn.prepare(id:words:pieces:)')
 }
 
 /** Sets a phrase of the reading pool, as its challenge reads it. Swift `prepare(_ phrase:)`. */
-export function preparePhrase(_turn: ReadingTurn, _phrase: PhraseChoice): void {
+export function preparePhrase(_turn: ReadingTurn, _phrase: PhraseChoice.PhraseChoice): void {
   return notPorted('ReadingTurn.prepare(_:)')
 }
 

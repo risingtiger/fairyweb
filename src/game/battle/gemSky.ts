@@ -1,9 +1,10 @@
 // Port of FairyWings/Game/Battle/GemSky.swift
 // SKELETON: signatures only
 // (`Potion`, the second class in GemSky.swift, is battle/potion.ts.)
-import { closed, type ClosedRange } from '../../engine/core/closedRange'
+import { closed } from '../../engine/core/closedRange'
+import type * as ClosedRange from '../../engine/core/closedRange'
 import type { Vec2 } from '../../engine/core/math'
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import type * as Effects from '../fx/effects'
@@ -49,11 +50,11 @@ export const Tuning = {
   /** The shower: this many gems over this long, floating this fast. */
   showerCount: 70,
   showerFor: 4.5,
-  showerSpeed: closed(260, 620) as Readonly<ClosedRange>,
+  showerSpeed: closed(260, 620) as Readonly<ClosedRange.ClosedRange>,
   /** The gems to catch: this far apart along the way (one every so often), anywhere in this
    *  band of the stage's height (fractions from its middle, y down). */
-  spacing: closed(340, 470) as Readonly<ClosedRange>,
-  band: closed(-0.36, 0.34) as Readonly<ClosedRange>,
+  spacing: closed(340, 470) as Readonly<ClosedRange.ClosedRange>,
+  band: closed(-0.36, 0.34) as Readonly<ClosedRange.ClosedRange>,
   /** Each is drawn this wide; it bobs this far at this rate and turns this fast. */
   size: 120,
   bob: 28,
@@ -98,7 +99,7 @@ export function clear(_sky: GemSky): void {
 }
 
 /** One step: the shower, new gems ahead of `view`, drifting, and the gone ones removed. Frame path. */
-export function update(_sky: GemSky, _dt: number, _view: CameraView): void {
+export function update(_sky: GemSky, _dt: number, _view: Camera.CameraView): void {
   return notPorted('GemSky.update')
 }
 

@@ -21,7 +21,7 @@ import * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import { Shape } from '../../engine/render/shape'
 import { notPorted } from '../notPorted'
-import type { OrbLetter } from './orbLetter'
+import type * as OrbLetter from './orbLetter'
 
 const rainbow: Color.Color[] = []
 for (let i = 0; i < 24; i++) rainbow.push(Color.hsl(i / 24, 0.95, 0.62))
@@ -412,6 +412,6 @@ export function drawShade(_r: Quads.Quads, _amount: number, _glowLayer = true): 
 }
 
 /** Letter `n`'s flock (tests, debugging). */
-export function letter(_sign: SentenceSign, _n: number): OrbLetter {
+export function letter(_sign: SentenceSign, _n: number): OrbLetter.OrbLetter {
   return notPorted('SentenceSign.letter')
 }

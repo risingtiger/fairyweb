@@ -1,6 +1,6 @@
 // Port of FairyWings/Game/Battle/FairylandSky.swift
 // SKELETON: signatures only
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import type * as Quads from '../../engine/render/quads'
 import type * as Assets from '../assets'
 import type * as SkyAtlas from '../clouds/skyAtlas'
@@ -62,17 +62,17 @@ export function update(_sky: FairylandSky, _dt: number): void {
 
 /** The sky, the peaks, the hills and the lands (everything far behind the dragon when it
  *  passes in the distance). Sets the view to `view`. Frame path. */
-export function drawFar(_sky: FairylandSky, _r: Quads.Quads, _view: CameraView): void {
+export function drawFar(_sky: FairylandSky, _r: Quads.Quads, _view: Camera.CameraView): void {
   return notPorted('FairylandSky.drawFar')
 }
 
 /** The bank of cloud over the lands, then the sparkles in the sun. Frame path. */
-export function drawBank(_sky: FairylandSky, _r: Quads.Quads, _view: CameraView): void {
+export function drawBank(_sky: FairylandSky, _r: Quads.Quads, _view: Camera.CameraView): void {
   return notPorted('FairylandSky.drawBank')
 }
 
 /** The near clouds drifting past in front of everyone. Frame path. */
-export function drawNear(_sky: FairylandSky, _r: Quads.Quads, _view: CameraView): void {
+export function drawNear(_sky: FairylandSky, _r: Quads.Quads, _view: Camera.CameraView): void {
   return notPorted('FairylandSky.drawNear')
 }
 

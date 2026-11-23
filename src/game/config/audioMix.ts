@@ -1,6 +1,6 @@
 // Port of FairyWings/Game/Config/AudioMix.swift
 // SKELETON: signatures only
-import type { SoundSpec } from '../../engine/audio/soundBank'
+import type * as SoundBank from '../../engine/audio/soundBank'
 import { notPorted } from '../notPorted'
 
 /**
@@ -94,7 +94,7 @@ export const soundsManifest = 'sounds'
  * The `SoundBank` table: each sound's takes from the manifest plus its level. A sound the
  * manifest lacks falls back to "<name>-1.wav". Load time.
  */
-export function soundSpecs(manifest: ReadonlyMap<string, string[]>): Map<SoundName, SoundSpec> {
+export function soundSpecs(manifest: ReadonlyMap<string, string[]>): Map<SoundName, SoundBank.SoundSpec> {
   void manifest
   return notPorted('AudioMix.soundSpecs')
 }

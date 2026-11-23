@@ -8,7 +8,7 @@
 
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
-import type { SkySightArt } from './skySightArt'
+import type * as SkySightArt from './skySightArt'
 
 export const columns = 3
 export const rows = 4
@@ -22,6 +22,6 @@ export function pages(): number {
 }
 
 /** Draws the page (`page` null: turning over every 6 s of `t`) in its own screen view. */
-export function draw(_r: Quads.Quads, _t: number, _page: number | null, _art: SkySightArt | null): void {
+export function draw(_r: Quads.Quads, _t: number, _page: number | null, _art: SkySightArt.SkySightArt | null): void {
   return notPorted('PictureGallery.draw')
 }

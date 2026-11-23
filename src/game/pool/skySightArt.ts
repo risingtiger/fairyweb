@@ -8,7 +8,7 @@ import type * as SkyFrame from '../clouds/skyFrame'
 import { notPorted } from '../notPorted'
 import * as MeadowArt from '../reading/meadowArt'
 import * as AssetRef from '../world/assetRef'
-import type { Critter, Seat, SkySight } from './skySight'
+import type * as SkySight from './skySight'
 
 /** The atlas (`sprites/sky-sights/sky-sights.json` + its texture). */
 export const atlas = 'sky-sights'
@@ -86,16 +86,16 @@ export function frame(_art: SkySightArt, _name: string): SkyFrame.SkyFrame | nul
   return notPorted('SkySightArt.frame')
 }
 
-export function critter(_art: SkySightArt, _c: Critter): SkyFrame.SkyFrame | null {
+export function critter(_art: SkySightArt, _c: SkySight.Critter): SkyFrame.SkyFrame | null {
   return notPorted('SkySightArt.critter')
 }
 
-export function seat(_art: SkySightArt, _s: Seat): SkyFrame.SkyFrame | null {
+export function seat(_art: SkySightArt, _s: SkySight.Seat): SkyFrame.SkyFrame | null {
   return notPorted('SkySightArt.seat')
 }
 
 /** Every frame `sight` needs is painted (Level 3's cartoons; the pool's figures and the toys are
  *  painted thing by thing, so false for them). */
-export function paints(_art: SkySightArt, _sight: SkySight): boolean {
+export function paints(_art: SkySightArt, _sight: SkySight.SkySight): boolean {
   return notPorted('SkySightArt.paints')
 }

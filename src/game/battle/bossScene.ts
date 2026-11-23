@@ -3,7 +3,7 @@
 import type * as SpriteSheet from '../../engine/anim/spriteSheet'
 import type { Vec2 } from '../../engine/core/math'
 import type * as Pointer from '../../engine/input/pointer'
-import type { CameraView } from '../../engine/render/camera'
+import type * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
@@ -244,7 +244,7 @@ export function skipToTheFinale(_s: BossScene): void {
 }
 
 /** The dark coming over the sky (behind the cast), world view. Frame path. */
-export function drawGloom(_s: BossScene, _r: Quads.Quads, _view: CameraView): void {
+export function drawGloom(_s: BossScene, _r: Quads.Quads, _view: Camera.CameraView): void {
   return notPorted('BossScene.drawGloom')
 }
 

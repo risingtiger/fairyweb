@@ -3,18 +3,18 @@
 // SKELETON: signatures only
 
 import { notPorted } from '../notPorted'
-import type { ThingMove } from './sentences'
-import type { ThingColor } from './thingColor'
-import type { ThingShape } from './thingShape'
+import type * as Sentences from './sentences'
+import type * as ThingColor from './thingColor'
+import type * as ThingShape from './thingShape'
 
 /** Everything that makes one clue thing look the way it does (spec 7.1 "A look"). A Swift value
  *  type: never share one record where Swift copied (`withShape` & co. make new ones). */
 export type ThingLook = {
-  shape: ThingShape
-  color: ThingColor
+  shape: ThingShape.ThingShape
+  color: ThingColor.ThingColor
   /** 270 units across instead of 150. */
   big: boolean
-  move: ThingMove
+  move: Sentences.ThingMove
   /** Floating 400 units up: out of reach from the grass, she jumps to catch it. */
   high: boolean
   sparkles: boolean
@@ -35,23 +35,23 @@ export type ThingLook = {
  *  otherwise (`ThingLook(shape: .ball, color: .pink, big: true)` →
  *  `create('ball', 'pink', { big: true })`). Load time. */
 export function create(
-  _shape: ThingShape, _color: ThingColor, _changes: Partial<Omit<ThingLook, 'shape' | 'color'>> = {},
+  _shape: ThingShape.ThingShape, _color: ThingColor.ThingColor, _changes: Partial<Omit<ThingLook, 'shape' | 'color'>> = {},
 ): ThingLook {
   return notPorted('ThingLook.create')
 }
 
 /** The same look with a different shape (a new record). */
-export function withShape(_look: ThingLook, _shape: ThingShape): ThingLook {
+export function withShape(_look: ThingLook, _shape: ThingShape.ThingShape): ThingLook {
   return notPorted('ThingLook.withShape')
 }
 
 /** The same look in a different colour (a new record). */
-export function withColor(_look: ThingLook, _color: ThingColor): ThingLook {
+export function withColor(_look: ThingLook, _color: ThingColor.ThingColor): ThingLook {
   return notPorted('ThingLook.withColor')
 }
 
 /** The same look moving differently (a new record). */
-export function withMove(_look: ThingLook, _move: ThingMove): ThingLook {
+export function withMove(_look: ThingLook, _move: Sentences.ThingMove): ThingLook {
   return notPorted('ThingLook.withMove')
 }
 

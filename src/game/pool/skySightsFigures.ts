@@ -12,12 +12,12 @@ import type * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
 import type * as MeadowArt from '../reading/meadowArt'
-import type { ThingColor } from '../reading/thingColor'
-import type { ThingLook } from '../reading/thingLook'
-import type { Figure } from './figure'
-import type { Motion, Relation, Thing } from './picture'
-import type { SkySight } from './skySight'
-import type { SkySightArt } from './skySightArt'
+import type * as ThingColor from '../reading/thingColor'
+import type * as ThingLook from '../reading/thingLook'
+import type * as Figure from './figure'
+import type * as Picture from './picture'
+import type * as SkySight from './skySight'
+import type * as SkySightArt from './skySightArt'
 
 /** Where a moving thing is now, in its own units: squashed (`kx`, `ky`, about its feet; `flip`
  *  mirrors it), turned `turn` (radians, clockwise) about the point `pivot` up from its feet, then
@@ -51,23 +51,23 @@ export function angle(_pose: Pose, _rot: number): number {
 
 /** How wide and tall each thing is at its normal size (row units, the clouds' walk is ~450):
  *  painted ones as wide as their art at that height. Into `out`. */
-export function size(_thing: Thing, _out: Vec2): Vec2 {
+export function size(_thing: Picture.Thing, _out: Vec2): Vec2 {
   return notPorted('SkySights.size')
 }
 
 /** How far up from its feet something stands on it (row units, normal size). */
-export function top(_thing: Thing): number {
+export function top(_thing: Picture.Thing): number {
   return notPorted('SkySights.top')
 }
 
 /** How far a thing's feet sink into what it stands on (row units, normal size): a nest nestles down
  *  onto its branch. */
-export function sink(_thing: Thing): number {
+export function sink(_thing: Picture.Thing): number {
   return notPorted('SkySights.sink')
 }
 
 /** A second thing that turns round to face the first (they're painted facing right). */
-export function facesPartner(_thing: Thing): boolean {
+export function facesPartner(_thing: Picture.Thing): boolean {
   return notPorted('SkySights.facesPartner')
 }
 
@@ -77,22 +77,22 @@ export const maxWidth = 470
 export const maxStackedWidth = 360
 
 /** A toy's size in a picture, and how high it floats (up in the sky, or sitting on a bench). */
-export function toySize(_look: ThingLook): number {
+export function toySize(_look: ThingLook.ThingLook): number {
   return notPorted('SkySights.toySize')
 }
 
-export function toyLift(_look: ThingLook): number {
+export function toyLift(_look: ThingLook.ThingLook): number {
   return notPorted('SkySights.toyLift')
 }
 
 /** How far a toy's hat or chick stands up above it. */
-export function toyCap(_look: ThingLook): number {
+export function toyCap(_look: ThingLook.ThingLook): number {
   return notPorted('SkySights.toyCap')
 }
 
 /** How wide (x) and tall (y) `sight` stands, row units, into `out` (Level 1's field and Level 2's
  *  perches fit it by this). */
-export function extent(_sight: SkySight, _out: Vec2): Vec2 {
+export function extent(_sight: SkySight.SkySight, _out: Vec2): Vec2 {
   return notPorted('SkySights.extent')
 }
 
@@ -125,7 +125,7 @@ export function makeLayout(): Layout {
 /** The figures of a `one` or `two` (the Swift tuple `(a:, relation:, b:)`): `relation` null for a
  *  `one`, `b` null for a `one` or a `two` without its partner. The figures are the sight's own,
  *  shared read only. */
-export type Figures = { a: Figure; relation: Relation | null; b: Figure | null }
+export type Figures = { a: Figure.Figure; relation: Picture.Relation | null; b: Figure.Figure | null }
 
 /** A `Figures` to fill (load time). */
 export function makeFigures(): Figures {
@@ -133,13 +133,13 @@ export function makeFigures(): Figures {
 }
 
 /** The figures of a `one` or `two` into `out`; false (out untouched) for anything else. */
-export function figures(_sight: SkySight, _out: Figures): boolean {
+export function figures(_sight: SkySight.SkySight, _out: Figures): boolean {
   return notPorted('SkySights.figures')
 }
 
 /** `sight`'s things laid out into `out` (centred, shrunk to `maxWidth`, or `maxStackedWidth` when
  *  stacked); `makeLayout()`'s values for anything but a `one` or `two`. */
-export function layout(_sight: SkySight, _stacked: boolean, _out: Layout): Layout {
+export function layout(_sight: SkySight.SkySight, _stacked: boolean, _out: Layout): Layout {
   return notPorted('SkySights.layout')
 }
 
@@ -148,8 +148,8 @@ export function layout(_sight: SkySight, _stacked: boolean, _out: Layout): Layou
 /** A `one` or a `two`: the second thing still, the first doing its move, and what the move adds
  *  (rings of a howl, notes of a song, dust of a stomp, speed lines). */
 export function drawFigures(
-  _r: Quads.Quads, _sight: SkySight, _x: number, _y: number, _s: number, _alpha: number, _t: number,
-  _art: SkySightArt | null, _stacked: boolean,
+  _r: Quads.Quads, _sight: SkySight.SkySight, _x: number, _y: number, _s: number, _alpha: number, _t: number,
+  _art: SkySightArt.SkySightArt | null, _stacked: boolean,
 ): void {
   return notPorted('SkySights.drawFigures')
 }
@@ -158,21 +158,21 @@ export function drawFigures(
  *  `art` (null, headless: nothing). The Swift's private `shapeThing` fallback and its cartoons are
  *  stand-ins for art that now exists (every frame is painted) and are not ported. */
 export function drawThing(
-  _r: Quads.Quads, _f: Figure, _x: number, _y: number, _s: number, _alpha: number, _t: number, _pose: Pose,
-  _move: Motion, _art: SkySightArt | null,
+  _r: Quads.Quads, _f: Figure.Figure, _x: number, _y: number, _s: number, _alpha: number, _t: number, _pose: Pose,
+  _move: Picture.Motion, _art: SkySightArt.SkySightArt | null,
 ): void {
   return notPorted('SkySights.drawThing')
 }
 
 /** The colour a sentence's colour word paints (`ClueThing.toyColor`; a shared constant). */
-export function paint(_c: ThingColor): Color.Color {
+export function paint(_c: ThingColor.ThingColor): Color.Color {
   return notPorted('SkySights.paint')
 }
 
 /** One of Level 1's toys with its feet at (x, y), moving as its look says (up in the sky, on a
  *  bench), painted when `art` is there. */
 export function drawToy(
-  _r: Quads.Quads, _look: ThingLook, _x: number, _y: number, _s: number, _alpha: number, _t: number,
+  _r: Quads.Quads, _look: ThingLook.ThingLook, _x: number, _y: number, _s: number, _alpha: number, _t: number,
   _art: MeadowArt.MeadowArt | null,
 ): void {
   return notPorted('SkySights.drawToy')
@@ -184,7 +184,7 @@ export function drawToy(
  *  `out`: `travel` is how far it goes forward (`to`: towards its partner; `over`: across), `clear`
  *  how high it leaps over its partner. (Swift's `travel: 0, clear: 0` defaults sit before `out`, so
  *  they are spelt out.) */
-export function pose(_motion: Motion, _t: number, _height: number, _travel: number, _clear: number, _out: Pose): Pose {
+export function pose(_motion: Picture.Motion, _t: number, _height: number, _travel: number, _clear: number, _out: Pose): Pose {
   return notPorted('Motion.pose')
 }
 

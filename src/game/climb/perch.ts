@@ -3,9 +3,9 @@
 // `ClimbPlayfield` and `PerchMetrics` have methods, so they are their own modules beside this one
 // (`climbPlayfield.ts`, `perchMetrics.ts`); the data-only `PerchStability`, `PerchState` and
 // `PerchRole` stay here.
-import type { ClosedRange } from '../../engine/core/closedRange'
+import type * as ClosedRange from '../../engine/core/closedRange'
 import { closed } from '../../engine/core/closedRange'
-import type { AABB } from '../../engine/physics/aabb'
+import type * as AABB from '../../engine/physics/aabb'
 import type * as ClueProtocols from '../climbReading/clueProtocols'
 import type * as PerchLook from './perchLook'
 import type * as PerchMetrics from './perchMetrics'
@@ -353,7 +353,7 @@ export function reachBox(
   _reach: number,
   _scale: number | null = null,
   _margin = 0,
-): AABB {
+): AABB.AABB {
   return notPorted('Perch.reachBox')
 }
 
@@ -371,17 +371,17 @@ export function showSpanLook(
   _side: number,
   _reach: number,
   _scale: number | null,
-  _out: ClosedRange,
-): ClosedRange {
+  _out: ClosedRange.ClosedRange,
+): ClosedRange.ClosedRange {
   return notPorted('Perch.showSpanLook')
 }
 
 /** What has to be in view to see it at home (`showSpanLook`), into `out`. Frame path. */
-export function showSpan(_perch: Perch, _out: ClosedRange): ClosedRange {
+export function showSpan(_perch: Perch, _out: ClosedRange.ClosedRange): ClosedRange.ClosedRange {
   return notPorted('Perch.showSpan')
 }
 
 /** The drawn body's box now (with stem), for culling, into `out`. Frame path. */
-export function drawBox(_perch: Perch, _out: AABB): AABB {
+export function drawBox(_perch: Perch, _out: AABB.AABB): AABB.AABB {
   return notPorted('Perch.drawBox')
 }
