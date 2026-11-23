@@ -117,11 +117,15 @@ describe('ParticlePool against the Swift engine', () => {
     counts.push(pool.count)
     ParticlePool.spray(pool, -30, 40, hearts, 1.2, -1)
     counts.push(pool.count)
-    const five = ParticlePool.makeSpray()
-    five.count = 5
-    ParticlePool.spray(pool, 0, 0, five, 0.3) // 5 × 0.3 is 1.5000001 in Float: two particles, as on iOS
+    // count × scale on a rounding edge, as on iOS: 15 × 2.1 is 31.5 in doubles but 31.499998 in
+    // Float (31 particles); 25 × 0.58 is 14.499999999999998 in doubles but 14.5 in Float (15).
+    const fifteen = ParticlePool.makeSpray({ count: 15 })
+    ParticlePool.spray(pool, 0, 0, fifteen, 2.1)
     counts.push(pool.count)
-    ParticlePool.spray(pool, 0, 0, five, 0)
+    const twentyFive = ParticlePool.makeSpray({ count: 25 })
+    ParticlePool.spray(pool, 0, 0, twentyFive, 0.58)
+    counts.push(pool.count)
+    ParticlePool.spray(pool, 0, 0, fifteen, 0)
     counts.push(pool.count)
     ParticlePool.ring(pool, 1, 2, 10, 80, 0.6, Color.rgb(255, 200, 0), 0.12)
     ParticlePool.glow(pool, 3, 4, 50, 10, 0.3, Color.rgba(255, 255, 255, 0.5))

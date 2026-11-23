@@ -285,8 +285,8 @@ export function spray(
 
 /**
  * round(count × scale), half away from zero (Swift's `rounded()`), with the product rounded to
- * 32 bits as Swift's `Float` does: 5 × 0.3 is 1.5000001 there (2 particles) but 1.4999999 in
- * doubles (1 particle).
+ * 32 bits as Swift's `Float` does: 15 × 2.1 is 31.5 in doubles (32 particles) but 31.499998 in
+ * Float (31), and 25 × 0.58 is 14.499999999999998 in doubles (14) but 14.5 in Float (15).
  */
 function sprayCount(count: number, scale: number): number {
   const product = Math.fround(Math.fround(count) * Math.fround(scale))

@@ -152,6 +152,24 @@ describe('Terrain, Reach and AABB against the Swift engine', () => {
     }
   })
 
+  test('ride at the edges of platforms that moved', () => {
+    const { t } = goldenTerrain()
+    const out: Vec2 = { x: 0, y: 0 }
+    for (const [x, y, ride] of golden.terrain.rideEdges as [number, number, number[]][]) {
+      Terrain.ride(t, f(x), f(y), true, out)
+      same(`ride(${x}, ${y})`, [out.x, out.y], ride)
+    }
+  })
+
+  test('ties: the ground beats a platform at its height, the first of two platforms at one height wins', () => {
+    const ties = Terrain.create(0, [Span.create(250, 260)], [island(0, 200, 0), island(100, 300, -150), island(150, 350, -150)])
+    const s = Terrain.makeSupport()
+    for (const [x, py, ny, landing, standing] of golden.terrain.tieLandings as [number, number, number, number[] | null, number[] | null][]) {
+      same(`landing(${x}, ${py}, ${ny})`, support(Terrain.landing(ties, f(x), f(py), f(ny), true, s), s), landing)
+      same(`supportAt(${x}, ${ny})`, support(Terrain.supportAt(ties, f(x), f(ny), 0, true, s), s), standing)
+    }
+  })
+
   test('remove and contains by identity', () => {
     const { t, b, c } = goldenTerrain()
     const s = Terrain.makeSupport()

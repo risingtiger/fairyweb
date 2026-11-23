@@ -68,7 +68,8 @@ do {
 do {
     let loop = GameLoop()
     let times: [Double] = [100, 100 + 1.0 / 60, 100 + 2.0 / 60, 100 + 2.0 / 60 + 0.004, 100.1, 100.1, 100.09, 101,
-                           101 + 1.0 / 120, 101 + 1.0 / 120 + 1e-12, 101.02, -1, 101.5, 101.5 + 1.0 / 30, 101.6, 102.7]
+                           101 + 1.0 / 120, 101 + 1.0 / 120 + 1e-12, 101.02, -1, 101.5, 101.5 + 1.0 / 30, 101.6, 102.7,
+                           102.755, 102.755 + 0.0542, 102.755 + 0.0542 + 0.05]
     var frames: [[String: Any]] = []
     for t in times {
         if t < 0 { loop.reset(); frames.append(["reset": true]); continue }
@@ -128,9 +129,13 @@ do {
     pool.spray(x: 0, y: 0, puff, scale: 2.5, facing: -1); counts.append(pool.count)
     pool.spray(x: 5, y: 5, swing, scale: 0.5, colors: override); counts.append(pool.count)
     pool.spray(x: -30, y: 40, hearts, scale: 1.2, facing: -1); counts.append(pool.count)
-    var five = Spray(); five.count = 5
-    pool.spray(x: 0, y: 0, five, scale: 0.3); counts.append(pool.count)
-    pool.spray(x: 0, y: 0, five, scale: 0); counts.append(pool.count)
+    // count × scale on a rounding edge: 15 × 2.1 is 31.5 in doubles but 31.499998 in Float (31),
+    // 25 × 0.58 is 14.499999999999998 in doubles but 14.5 in Float (15).
+    var fifteen = Spray(); fifteen.count = 15
+    pool.spray(x: 0, y: 0, fifteen, scale: 2.1); counts.append(pool.count)
+    var twentyFive = Spray(); twentyFive.count = 25
+    pool.spray(x: 0, y: 0, twentyFive, scale: 0.58); counts.append(pool.count)
+    pool.spray(x: 0, y: 0, fifteen, scale: 0); counts.append(pool.count)
     pool.ring(x: 1, y: 2, size0: 10, size1: 80, life: 0.6, color: .rgb(255, 200, 0), thickness: 0.12)
     pool.glow(x: 3, y: 4, size0: 50, size1: 10, life: 0.3, color: .rgba(255, 255, 255, 0.5))
     var p = ParticlePool.Particle(x: 7, y: 8)
@@ -229,6 +234,25 @@ do {
         }
     }
     let gaps = xs.map { [d($0), opt(terrain.gapAt($0).map(Double.init)), terrain.isSolid($0) ? 1.0 : 0.0] as [Any] }
+    // ride at the edges of a platform that moved: x within [left − moved, right − moved].
+    var rideEdges: [[Any]] = []
+    for x: Float in [-5, -4, -3.9, 0, 2, 150, 152, 153, 153.1, 196, 196.1, 197, 199.9, 200, 201, 397, 398, 400, 401, 403, 403.1, 600] {
+        for y: Float in [-294.6, -294.4, -294, -300, -200.4, -200, -302, -298] {
+            rideEdges.append([d(x), d(y), v2(terrain.ride(x: x, y: y))])
+        }
+    }
+    // Ties: the ground and a platform at the same height, two overlapping platforms at the same height.
+    let tieGround = SidePlat(0, 200, 0, 0), tieA = SidePlat(100, 300, -150, 0), tieB = SidePlat(150, 350, -150, 0)
+    let ties = Terrain(gaps: [Span(left: 250, right: 260)], platforms: [tieGround, tieA, tieB])
+    var tieLandings: [[Any]] = []
+    for x: Float in [50, 120, 175, 200, 255, 320] {
+        for py: Float in [-200, -160, -150, -5, 0] {
+            for ny: Float in [-150, -100, 0, 10] {
+                tieLandings.append([d(x), d(py), d(ny), sup(ties.landing(x: x, previousY: py, newY: ny)),
+                                    sup(ties.supportAt(x: x, y: ny, vy: 0))])
+            }
+        }
+    }
     let removed = [terrain.remove(b), terrain.remove(b), terrain.contains(b), terrain.contains(c)]
     let afterRemove = sup(terrain.landing(x: 450, previousY: -400, newY: 0))
     let targets = [Target(x: 300, centreY: 0, halfWidth: 20, isActive: true), Target(x: 150, centreY: -150, halfWidth: 40, isActive: true),
@@ -249,6 +273,7 @@ do {
     let grown = box.expanded(by: 2)
     out["terrain"] = ["landings": landings, "supports": supports, "rides": rides, "shadows": shadows, "gaps": gaps,
                       "removed": removed, "afterRemove": afterRemove, "reach": reach,
+                      "rideEdges": rideEdges, "tieLandings": tieLandings,
                       "aabb": [d(box.minX), d(box.minY), d(box.maxX), d(box.maxY), d(box.width), d(box.height), d(box.center.x), d(box.center.y),
                                d(grown.minX), d(grown.minY), d(grown.maxX), d(grown.maxY),
                                box.intersects(AABB(minX: 15, minY: -12, maxX: 30, maxY: 0)) ? 1 : 0,
