@@ -35,7 +35,15 @@ order. Follow them exactly; when a rule cannot work, say so in your report inste
 - **Arguments are positional, in the Swift declaration order**, labels dropped, defaults kept:
   `func hop(to x: Float, height: Float = 120)` → `hop(npc: Npc, x: number, height = 120)`.
 - Overloads that differ by label get the label appended: `setView(_ view:)` → `setViewCamera`.
-- Nested types are exported from the same module under their own name (`Player.State`).
+- **Top-level Swift functions** (`clamp`, `lerp`, `smoothstep`) are plain named exports, imported
+  by name: `import { clamp, lerp } from '../../engine/core/math'`.
+- **A file with several types:** a secondary type that has methods of its own becomes its own
+  module in the same folder, named after the type (`Math.swift`'s `Rng` → `core/rng.ts`). Data-only
+  secondary types and nested types stay in the file's module under their own name
+  (`Camera.CameraView`, `Player.State`).
+- **SIMD values in signatures are spelled out as scalars**: a `Vec2` parameter becomes `x, y`; a
+  `SIMD4` uv rectangle becomes `u0, v0, u1, v1`. Stored `Vec2` fields stay `{ x, y }` records.
+- The engine's shared contract (`docs/ENGINE-API.md` Part 1) is fixed; code against it exactly.
 
 ## 3. Functional style
 
@@ -96,8 +104,8 @@ are the stutter you see on an old iPad). In anything reached from `step` or `ren
 |---|---|
 | `QuadRenderer` methods | `Quads.*` functions (`docs/ENGINE-API.md`) |
 | `CACurrentMediaTime()` | `performance.now() / 1000` |
-| `UserDefaults` | `app/prefs.ts` only |
-| `Bundle` resources | `game/assets.ts` (by the same names) |
+| `UserDefaults` | `engine/core/prefs.ts` (`Prefs`) only |
+| `Bundle` resources | `engine/core/bundle.ts` (`Bundle`), by the same names |
 | SwiftUI views | DOM builders in `src/hud/` |
 | `print` | `console.log` with the same `[tag]` prefix |
 | launch arguments | `app/launchOptions.ts` (URL query) |

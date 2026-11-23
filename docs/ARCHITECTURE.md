@@ -31,15 +31,16 @@ package.json  tsconfig.json  bunfig.toml  .gitattributes  .gitignore  README.md 
 index.html                 the page: one <canvas>, the HUD root, links src/app/main.ts + the HUD css
 server.ts                  Bun.serve: builds on change, serves dist/ (dev and local preview only)
 scripts/
-  build.ts                 Bun.build → dist/ (hashed js/css, public/ copied alongside)
+  build.ts                 Bun.build → dist/ (hashed js/css, public/ copied alongside, three's
+                           Basis transcoder copied to dist/vendor/basis/)
   assets/                  the asset pipeline (PNG → KTX2, audio → compressed, manifests)
 assets-src/                lossless masters, exactly the iOS app's Resources/ (PNG, WAV, MP3, JSON)   [LFS]
 public/
   assets/                  what the game downloads: .ktx2, compressed audio, .json, index.json        [LFS]
-  vendor/basis/            the Basis transcoder three's KTX2Loader needs
 src/
   engine/                  game-agnostic; nothing in here knows about fairies
-    core/                  math, gameLoop (fixed 120 Hz), frameDriver (rAF), renderScale
+    core/                  math, gameLoop (fixed 120 Hz), frameDriver (rAF), renderScale,
+                           bundle (asset name → URL), prefs (localStorage)
     render/                color, shape, texture loading (KTX2), quads (the instanced quad renderer),
                            shaders/ (TSL), camera, parallaxBackground
     anim/                  spriteSheet, animator
@@ -56,10 +57,10 @@ src/
     battle/                Level 4
     game.ts  assets.ts     one level composed: update order, draw order; per-level asset loading
   hud/                     the DOM overlay (mirrors FairyWings/HUD/): model, panels, css
-  app/                     main (boot), playScene, launchOptions (URL query), prefs (localStorage),
-                           autopilots
+  app/                     main (boot), playScene, launchOptions (URL query), autopilots
 tests/                     bun test, mirroring FairyWingsTests/
-docs/                      this file, PORTING.md, ENGINE-API.md, reference/ios/ (screenshots of the iOS game)
+docs/                      this file, PORTING.md, ENGINE-API.md, engine/ (one page per engine package),
+                           THREE-NOTES.md, reference/ios/ (screenshots of the iOS game)
 .github/workflows/         pages.yml (build with LFS, deploy dist/)
 ```
 
@@ -162,9 +163,9 @@ put its art under `assets-src/` and run `bun run assets`; add one entry to `leve
 - `bun run assets` (`scripts/assets/`) converts changed files into `public/assets/` and writes
   `public/assets/index.json` (logical path → file, bytes, content hash). Both trees are tracked
   with Git LFS; the outputs are committed so the Pages build needs no encoders.
-- The game asks for assets by their iOS names (`sprites/fairy/fairy`); `game/assets.ts` resolves
-  them through `index.json` and appends the content hash to the URL so caches never serve a stale
-  file. All URLs are **relative** (the site lives under `/<repo>/` on GitHub Pages).
+- The game asks for assets by their iOS names (`sprites/fairy/fairy`); `engine/core/bundle.ts`
+  resolves them through `index.json` and appends the content hash to the URL so caches never serve
+  a stale file. All URLs are **relative** (the site lives under `/<repo>/` on GitHub Pages).
 
 ## Launch options
 
@@ -173,7 +174,7 @@ The iOS launch arguments become URL query parameters: `?level=tree&autopilot&ski
 
 ## Preferences
 
-`app/prefs.ts` is the only module that touches `localStorage` (the iOS `UserDefaults` keys keep
+`engine/core/prefs.ts` is the only module that touches `localStorage` (the iOS `UserDefaults` keys keep
 their names: `fairywings.muted`, …). Nothing is ever sent to a server.
 
 ## Not ported
