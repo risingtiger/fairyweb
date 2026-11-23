@@ -9,7 +9,8 @@ the game. Append `?webgl` to the URL to force the WebGL2 fallback.
 
 ## Quick start
 
-Needs [Bun](https://bun.sh) 1.4.3 and Git LFS (`git lfs install` once per machine, before cloning).
+Needs [Bun](https://bun.sh) at the version `packageManager` names in `package.json`, and Git LFS
+(`git lfs install` once per machine, before cloning).
 
 ```bash
 bun install
@@ -20,24 +21,36 @@ bun run dev        # http://localhost:3000
 
 | Command | What it does |
 |---|---|
-| `bun run dev` | Builds `dist/`, rebuilds when `src/`, `public/` or `index.html` change, and serves `dist/` on all interfaces. No hot reload: refresh the page. |
+| `bun run dev` | Builds `dist/`, rebuilds when `src/`, `public/` or `index.html` change, and serves `dist/` on all interfaces. No hot reload: refresh the page. While the latest build is broken, pages show the build error and everything else still comes from the last good build. |
 | `bun run build` | Production build into `dist/`: minified, content-hashed JS and CSS, sourcemaps as separate files, `public/` and the Basis transcoder copied alongside. |
-| `bun run typecheck` | `tsc --noEmit` over `src/`, `scripts/`, `tests/` and `server.ts`. |
+| `bun run typecheck` | Two programs: `src/` as browser code (DOM, no Bun or Node globals, `src/tsconfig.json`), and `scripts/`, `tests/`, `server.ts` with Bun's types (`tsconfig.json`). |
 | `bun test` | Runs `tests/`. |
 | `bun run assets` | The asset pipeline (`assets-src/` → `public/assets/`). Not written yet. |
 
-`bun run dev` takes two environment variables: `PORT` (default `3000`) and `BASE`, which mounts the
-site under a sub-path the way GitHub Pages does: `BASE=/fairyweb/ bun run dev`, then open
-`http://localhost:3000/fairyweb/`.
+`bun run dev` reads these environment variables:
+
+- `PORT`: the port (default `3000`).
+- `BASE`: mounts the site under a sub-path the way GitHub Pages does: `BASE=/fairyweb/ bun run dev`,
+  then open `http://localhost:3000/fairyweb/`.
+- `TLS_CERT`, `TLS_KEY`: paths to a PEM certificate and key; with both set the server speaks HTTPS.
 
 Every URL the build emits is relative, so the same `dist/` works at `/` and under `/fairyweb/`.
 
 ### Testing on an iPad
 
-The server listens on all interfaces, so an iPad on the same network can open
-`http://<your-mac's-address>:3000/`. Safari only offers WebGPU in a secure context, and a plain-HTTP
-LAN address is not one: over the LAN the iPad gets the WebGL2 fallback. `localhost` is secure, so the
-iOS Simulator on the same Mac gets WebGPU, and so does the published HTTPS site.
+Safari only offers WebGPU in a secure context. `http://localhost` counts, so the iOS Simulator on
+this Mac gets WebGPU; a plain-HTTP LAN address does not, so a real iPad needs HTTPS (without it,
+it gets the WebGL2 fallback). With [mkcert](https://github.com/FiloSottile/mkcert):
+
+1. Install it and create a local certificate authority: `brew install mkcert`, then `mkcert -install`.
+2. Make a certificate for the Mac's Bonjour name (System Settings → General → Sharing shows it,
+   e.g. `my-mac.local`), outside the repository:
+   `mkdir -p ~/.fairyweb && mkcert -cert-file ~/.fairyweb/cert.pem -key-file ~/.fairyweb/key.pem my-mac.local localhost`
+3. Trust the authority on the iPad: AirDrop the file `rootCA.pem` from the folder
+   `mkcert -CAROOT` prints, install the profile in Settings → General → VPN & Device Management,
+   then enable it under Settings → General → About → Certificate Trust Settings.
+4. Serve: `TLS_CERT=~/.fairyweb/cert.pem TLS_KEY=~/.fairyweb/key.pem bun run dev`, and open
+   `https://my-mac.local:3000/` on the iPad (same network).
 
 ## Dependencies
 
@@ -48,25 +61,31 @@ Runtime:
 
 Development:
 
-- `typescript` 7.0.2: type checking only (`tsc --noEmit`); Bun strips types when it bundles.
+- `typescript` 7.0.2: type checking only (`bun run typecheck`); Bun strips types when it bundles.
 - `@types/bun` 1.4.3: types for the Bun APIs used by `server.ts`, `scripts/` and `tests/`.
 - `@types/three` 0.187.0: types for `three`, including `three/webgpu` and `three/tsl`.
 
-`@types/three` pulls in a few type-only packages of its own (`@types/webxr`, `fflate`, …); none of
-them reach the bundle. `@webgpu/types` is not needed: TypeScript 7's DOM library declares WebGPU.
+`@types/three` pulls in a few packages of its own (`@types/webxr`, `fflate`, `meshoptimizer`, …).
+They are development-only and none of them reaches the bundle. `@webgpu/types` is not needed:
+TypeScript 7's DOM library declares WebGPU.
+
+three's addons (`KTX2Loader`, …) import the bare specifier `three`. The build resolves it to
+`three/webgpu`, which re-exports the same core, so the WebGL renderer is never bundled. An addon that
+needs a WebGL-only export (`WebGLRenderer`, `ShaderChunk`, `UniformsLib`, …) fails to build.
 
 ## Publishing
 
-Pushing to `main` runs `.github/workflows/pages.yml`: checkout with LFS, `bun install
---frozen-lockfile`, typecheck, test, build, then deploy `dist/` with GitHub's Pages actions. The
-site appears at `https://<user>.github.io/fairyweb/`.
+Pushing to `main` runs `.github/workflows/pages.yml`: checkout, download the LFS files under
+`public/` (cached), `bun install --frozen-lockfile`, typecheck, test, build, refuse any LFS pointer
+file in `dist/`, then deploy `dist/` with GitHub's Pages actions. The site appears at
+`https://<user>.github.io/fairyweb/`. Pull requests and other branches run the same checks without
+deploying (`.github/workflows/check.yml`).
 
 One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
 
 Pages must deploy from Actions rather than from a branch because images and audio are stored in
 Git LFS. A branch deploy serves the files exactly as committed, and for LFS files that is a small
-text pointer, not the image. The workflow checks out with `lfs: true`, so the build sees the real
-files.
+text pointer, not the image. The workflow fetches the real files before it builds.
 
 ## What is where
 

@@ -9,8 +9,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One deployment at a time; a running deployment is never cancelled half way.
 concurrency:
@@ -23,23 +21,44 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          lfs: true
+          lfs: false
+      # The build reads only public/ from LFS; the assets-src/ masters stay on the LFS server.
+      - id: lfs
+        run: echo "key=lfs-public-$(git lfs ls-files -l --include='public/**' | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: .git/lfs
+          key: ${{ steps.lfs.outputs.key }}
+          restore-keys: lfs-public-
+      - run: git lfs pull --include='public/**'
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.3
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun test
       - run: bun run build
+      - name: Refuse to publish Git LFS pointer files
+        run: |
+          prefix='version https://git-lfs.github.com/spec/v1'
+          found=0
+          while IFS= read -r -d '' file; do
+            printf '%s' "$prefix" | cmp -s -n "${#prefix}" - "$file" || continue
+            echo "::error file=$file::Git LFS pointer instead of the real file"
+            found=1
+          done < <(find dist -type f -print0)
+          exit "$found"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
-          include-hidden-files: true
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

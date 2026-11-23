@@ -1,5 +1,9 @@
 node_modules/
 dist/
+dist.next/
+coverage/
+*.tsbuildinfo
+.env*
 .DS_Store
 *.swp
 *~

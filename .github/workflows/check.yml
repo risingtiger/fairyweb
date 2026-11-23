@@ -1,0 +1,27 @@
+# Install, typecheck, test and build every pull request and every branch except main (main runs
+# the same steps in pages.yml before it deploys). No LFS download: the build copies public/
+# verbatim, so pointer files build just as well here.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun test
+      - run: bun run build
