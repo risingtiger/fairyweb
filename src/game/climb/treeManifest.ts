@@ -1,5 +1,6 @@
 // Port of FairyWings/Game/Climb/TreeBackdrop.swift (TreeManifest)
 // SKELETON: signatures only
+import type * as Assets from '../assets'
 import { notPorted } from '../notPorted'
 
 /** One segment of the stacked tree. */
@@ -34,6 +35,6 @@ export type TreeManifest = {
  * (`Assets.data`); Swift decodes the raw `Data`. Missing `groundRow` / `crownRow` become null.
  * Load time.
  */
-export function decode(_json: unknown): TreeManifest | null {
+export function decode(_json: Assets.Json): TreeManifest | null {
   return notPorted('TreeManifest.decode')
 }

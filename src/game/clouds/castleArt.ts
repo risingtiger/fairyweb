@@ -2,6 +2,7 @@
 // SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
 import { notPorted } from '../notPorted'
+import type * as Assets from '../assets'
 import * as AssetRef from '../world/assetRef'
 
 // The castle scene's art (docs/level3/DESIGN.md §10; the brief is docs/level3/prompt-castle.md):
@@ -80,10 +81,22 @@ export type CastleManifest = {
 }
 
 /**
- * Reads the manifest: `data` is `castle.json` as `Assets.data` gives it (`{ canvases: { name:
- * [w, h] }, layers: { name: { x, y, w, h } }, horizon?, deck?: { y, left, right } }`). Null data
- * or a bad file: the brief's layout. (Swift's `init()` and `init(_ data:)` in one.) Load time.
+ * `castle.json`'s shape (Swift's private Decodable `CastleManifest.File`): each layer's delivered
+ * canvas `[w, h]` and its trimmed picture's rectangle in it, pixels; the far land's horizon and the
+ * balcony's floor when the script measured them (optional keys).
  */
-export function createCastleManifest(_data: unknown = null): CastleManifest {
+export type CastleManifestFile = {
+  readonly canvases: { readonly [name: string]: readonly number[] }
+  readonly layers: { readonly [name: string]: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } }
+  readonly horizon?: number
+  readonly deck?: { readonly y: number; readonly left: number; readonly right: number }
+}
+
+/**
+ * Reads the manifest: `data` is `castle.json` as `Assets.data` gives it (checked against
+ * `CastleManifestFile`). Null data or a file without that shape: the brief's layout. (Swift's
+ * `init()` and `init(_ data:)` in one.) Load time.
+ */
+export function createCastleManifest(_data: Assets.Json | null = null): CastleManifest {
   return notPorted('CastleArt.createCastleManifest')
 }

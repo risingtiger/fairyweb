@@ -1,5 +1,6 @@
 // Port of FairyWings/Game/Climb/AtlasPerchPainter.swift (PerchAtlasFile)
 // SKELETON: signatures only
+import type * as Assets from '../assets'
 import { notPorted } from '../notPorted'
 
 /** A perch's walkable line inside its frame, pixels. */
@@ -39,9 +40,10 @@ export type PerchAtlasFile = {
 }
 
 /**
- * Reads an atlas's JSON (null if it doesn't have that shape). `json` is the file's parsed value
- * (`Assets.Atlas.json`); Swift decodes the raw `Data`. Load time.
+ * Reads an atlas's JSON (null if it doesn't have that shape: `{ image, frames: { name: { x, y, w,
+ * h, anchor, surface? } } }`). `json` is the file's parsed value (`Assets.Atlas.json`); Swift
+ * decodes the raw `Data` straight into this type. Load time.
  */
-export function decode(_json: unknown): PerchAtlasFile | null {
+export function decode(_json: Assets.Json): PerchAtlasFile | null {
   return notPorted('PerchAtlasFile.decode')
 }

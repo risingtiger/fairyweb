@@ -157,7 +157,9 @@ function checkSyntax(mod: Module, hits: Hit[]): void {
 function checkOptional(mod: Module, hits: Hit[]): void {
   const t = code(mod.tokens)
   const decls = typeDecls(t)
-  const allowed = (k: number): boolean => /(Parts|Fields|Options)$/.test(enclosingType(decls, k) ?? '')
+  // Load-time arguments (`*Parts`, `*Fields`, `*Options`) and JSON file shapes (`*File`: keys a
+  // file may leave out) may have optional members.
+  const allowed = (k: number): boolean => /(Parts|Fields|Options|File)$/.test(enclosingType(decls, k) ?? '')
   for (let k = 0; k < t.length; k++) {
     const x = t[k]!
     if (x.text === 'undefined' && x.kind === 'ident') {
@@ -169,7 +171,7 @@ function checkOptional(mod: Module, hits: Hit[]): void {
       hits.push({ check: 'optional', module: mod.path, line: x.line, text: `${t[k - 1]!.text}?:` })
     }
     if (x.text === 'Partial' && t[k + 1]?.text === '<' && !allowed(k)) {
-      hits.push({ check: 'optional', module: mod.path, line: x.line, text: 'Partial<…> outside a *Parts/*Fields/*Options type' })
+      hits.push({ check: 'optional', module: mod.path, line: x.line, text: 'Partial<…> outside a *Parts/*Fields/*Options/*File type' })
     }
   }
 }

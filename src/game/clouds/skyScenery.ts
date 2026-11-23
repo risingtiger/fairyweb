@@ -95,7 +95,15 @@ export type SkyScenery = {
   // + private state (cut rectangles from clouds.json, seedFrame, rng, time)
 }
 
-/** Looks its art up in `assets` (`CloudsArt` names), reads `clouds.json` and lays the scenery out among `course`'s rows. Load time. */
+/** `clouds.json`'s shape (Swift's private Decodable `Manifest`): where each horizon cut sits in its
+ *  1536×1024 canvas, pixels. */
+export type ManifestFile = {
+  readonly layers: { readonly [name: string]: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } }
+}
+
+/** Looks its art up in `assets` (`CloudsArt` names), reads `clouds.json` (`ManifestFile`; a file
+ *  without that shape leaves the cuts empty) and lays the scenery out among `course`'s rows. Load
+ *  time. */
 export function create(_assets: Assets.Assets, _course: CloudCourse.CloudCourse): SkyScenery {
   return notPorted('SkyScenery.create')
 }

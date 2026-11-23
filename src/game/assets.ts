@@ -11,6 +11,14 @@ import * as WingStyle from './prizes/wingStyle'
 import type * as Level from './world/level'
 
 /**
+ * A JSON file's parsed value (what `JSON.parse` gives): the web's stand-in for the raw `Data`
+ * Swift keeps. Its reader decodes it into the file's shape and gets null when it hasn't that
+ * shape, as Swift's `try? JSONDecoder().decode(…)` does (`SkyAtlas.create`, `PerchAtlasFile.decode`,
+ * `TreeManifest.decode`, `CastleArt.createCastleManifest`, `SkyScenery.create`).
+ */
+export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json }
+
+/**
  * An atlas a level's story draws from: one texture plus the JSON that says where each frame is,
  * which the story decodes itself (Level 2's perch atlas, docs/level2/DESIGN.md §9.2).
  */
@@ -18,9 +26,10 @@ export type Atlas = {
   readonly texture: Texture.Texture
   /**
    * The atlas file, already parsed (Swift kept the raw `Data` and each story ran a
-   * `JSONDecoder`; here the loader parses it once and the story narrows it to its own shape).
+   * `JSONDecoder`; here the loader parses it once and its reader decodes it to its own shape:
+   * `SkyAtlas.AtlasFile` or `PerchAtlasFile`).
    */
-  readonly json: unknown
+  readonly json: Json
 }
 
 /**
@@ -71,7 +80,7 @@ export function create(
   elfIdle: SpriteSheet.SpriteSheet | null, elfMoves: SpriteSheet.SpriteSheet | null, star: SpriteSheet.SpriteSheet | null,
   wingArts: readonly (Wings.Art | null)[], audio: GameAudio.GameAudio | null, objects: Atlas | null = null,
   textures: ReadonlyMap<string, Texture.Texture> = new Map(), sheets: ReadonlyMap<string, SpriteSheet.SpriteSheet> = new Map(),
-  atlases: ReadonlyMap<string, Atlas> = new Map(), data: ReadonlyMap<string, unknown> = new Map(),
+  atlases: ReadonlyMap<string, Atlas> = new Map(), data: ReadonlyMap<string, Json> = new Map(),
 ): Assets {
   void [background, fairy, elfIdle, elfMoves, star, wingArts, audio, objects, textures, sheets, atlases, data]
   return notPorted('Assets.init')
@@ -81,7 +90,7 @@ export function create(
  * No art, no sound (unit tests drive the whole story with these). `data` stands in for the
  * level's data files, already parsed (tests of a story that reads one).
  */
-export function headless(data: ReadonlyMap<string, unknown> = new Map()): Assets {
+export function headless(data: ReadonlyMap<string, Json> = new Map()): Assets {
   void data
   return notPorted('Assets.headless')
 }
@@ -106,8 +115,9 @@ export function atlas(assets: Assets, name: string): Atlas | null {
   return notPorted('Assets.atlas')
 }
 
-/** One of the level's `dataFiles`, parsed, by name (null when headless unless a test supplied it). */
-export function data(assets: Assets, name: string): unknown {
+/** One of the level's `dataFiles`, parsed, by name (null when headless unless a test supplied it,
+ *  or an absent optional). */
+export function data(assets: Assets, name: string): Json | null {
   void [assets, name]
   return notPorted('Assets.data')
 }
