@@ -11,8 +11,8 @@ import * as MusicPlayer from './musicPlayer'
  * the current line out over 0.06 s and drops everything queued. While a line plays, `isTalking`
  * is true and the music is ducked (lines that follow straight on don't un-duck).
  *
- * Lines are decoded into memory by `preload` (call at load time; `release` frees the lines a level
- * no longer needs). Call `update` every frame.
+ * Lines are decoded into memory by `preload` (call at load time: iOS preloads every line once at
+ * launch). Call `update` every frame.
  */
 export type VoiceQueue = {
   mixer: AudioMixer.AudioMixer
@@ -22,9 +22,9 @@ export type VoiceQueue = {
   isTalking: boolean
   /** The line playing now. */
   currentLine: string | null
-  /** The line's one-shot source and its own gain node into the voice bus. */
+  /** The line sounding now (until its source ends) and the level of its own gain node. */
   source: AudioMixer.BufferSource | null
-  level: AudioMixer.Gain | null
+  level: AudioMixer.Smoothed | null
   lines: Map<string, AudioMixer.Buffer>
   /** Lines being downloaded and decoded (a line asked for meanwhile waits for it). */
   loading: Set<string>
@@ -101,14 +101,6 @@ async function loadLine(voice: VoiceQueue, name: string): Promise<void> {
 }
 
 /**
- * Forgets decoded lines (a level's lines once the level is over): a decoded line is the whole
- * clip as 32-bit samples, about 0.2 MB a second. A line playing now plays on to its end.
- */
-export function release(voice: VoiceQueue, names: string[]): void {
-  for (const name of names) voice.lines.delete(name)
-}
-
-/**
  * Queues a line to play after the ones already waiting. `now` is any steady clock in seconds:
  * the same one `update` gets, or a line can look stale by mistake. A line not preloaded starts
  * loading now and plays once it has.
@@ -144,7 +136,7 @@ export function update(voice: VoiceQueue, dt: number, now: number): void {
 
 function stepFade(voice: VoiceQueue, dt: number): void {
   voice.volume = approach(voice.volume, 0, dt / Tuning.cutFade)
-  if (voice.level !== null) AudioMixer.rampTo(voice.mixer, voice.level.gain, voice.volume)
+  if (voice.level !== null) AudioMixer.rampTo(voice.mixer, voice.level, voice.volume)
   if (voice.volume > 0) return
   stopSource(voice, Tuning.stopDelay)
   voice.fading = false
@@ -182,7 +174,10 @@ function startNext(voice: VoiceQueue, now: number): void {
   }
 }
 
-/** Plays a line on a fresh source and gain (event time: allocates two nodes). */
+/**
+ * Plays a line on a fresh source and gain (event time: allocates two nodes and a listener). When
+ * the source ends both are disconnected and let go, so a finished line's buffer isn't kept.
+ */
 function startLine(voice: VoiceQueue, name: string, buffer: AudioMixer.Buffer): void {
   const context = voice.mixer.context
   const bus = voice.mixer.voice
@@ -192,15 +187,21 @@ function startLine(voice: VoiceQueue, name: string, buffer: AudioMixer.Buffer): 
   const source = context.createBufferSource()
   const level = context.createGain()
   source.buffer = buffer
-  level.gain.value = 1
   source.connect(level)
   level.connect(bus)
+  source.addEventListener('ended', () => lineEnded(voice, source, level))
   source.start()
   voice.source = source
-  voice.level = level
+  voice.level = AudioMixer.smoothed(level.gain, 1)
   voice.volume = 1
   voice.remaining = buffer.duration
   voice.isTalking = true
   voice.currentLine = name
   if (voice.music !== null) MusicPlayer.setDucked(voice.music, true)
+}
+
+function lineEnded(voice: VoiceQueue, source: AudioMixer.BufferSource, level: AudioMixer.Gain): void {
+  source.disconnect()
+  level.disconnect()
+  if (voice.source === source) voice.source = null
 }

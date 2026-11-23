@@ -1,6 +1,8 @@
-// A recording stand-in for Web Audio, HTMLMediaElement, fetch and localStorage, so the audio
-// modules run under `bun test` with no browser. It records node creation, connections, gain
-// values and start/stop calls; time moves only when a test moves it.
+// A recording stand-in for Web Audio, HTMLMediaElement, the document, fetch and localStorage, so
+// the audio modules run under `bun test` with no browser. It records node creation, connections,
+// gain values, automation events and start/stop calls; time moves only when a test moves it.
+// Elements can be made as unkind as real ones: late `playing`, `play()` promises that settle
+// late or reject with AbortError, events delivered asynchronously.
 
 import * as Bundle from '../../../src/engine/core/bundle'
 import type * as AudioMixer from '../../../src/engine/audio/audioMixer'
@@ -8,13 +10,16 @@ import type * as AudioMixer from '../../../src/engine/audio/audioMixer'
 export type FakeParam = AudioMixer.Param & {
   /** Every value it was set to, in order (assignments, setValueAtTime and setTargetAtTime). */
   history: number[]
+  /** Automation events scheduled (setValueAtTime and setTargetAtTime calls). */
+  events: number
   /** The time constants of the setTargetAtTime calls. */
   timeConstants: number[]
+  cancels: number
 }
 
-export type FakeNode = AudioMixer.Node & { kind: string; outputs: FakeNode[] }
+export type FakeNode = AudioMixer.Node & { kind: string; outputs: FakeNode[]; disconnects: number }
 export type FakeGain = FakeNode & { gain: FakeParam }
-export type FakeBuffer = { duration: number; url: string }
+export type FakeBuffer = { duration: number }
 export type FakeSource = FakeNode & {
   buffer: FakeBuffer | null
   playbackRate: FakeParam
@@ -22,13 +27,18 @@ export type FakeSource = FakeNode & {
   stoppedAt: number | null
   start(when?: number): void
   stop(when?: number): void
+  addEventListener(type: 'ended', listener: () => void): void
+  /** The audio thread reports the source finished. */
+  end(): void
 }
 
 export function makeParam(initial: number): FakeParam {
   let value = initial
   const param: FakeParam = {
     history: [],
+    events: 0,
     timeConstants: [],
+    cancels: 0,
     get value() {
       return value
     },
@@ -39,14 +49,18 @@ export function makeParam(initial: number): FakeParam {
     setValueAtTime(v: number) {
       value = v
       param.history.push(v)
+      param.events += 1
     },
     // Idealised: reaches the target at once (the real curve lags by the time constant).
     setTargetAtTime(v: number, _start: number, timeConstant: number) {
       value = v
       param.history.push(v)
+      param.events += 1
       param.timeConstants.push(timeConstant)
     },
-    cancelScheduledValues() {},
+    cancelScheduledValues() {
+      param.cancels += 1
+    },
   }
   return param
 }
@@ -55,11 +69,13 @@ function makeNode(kind: string): FakeNode {
   const node: FakeNode = {
     kind,
     outputs: [],
+    disconnects: 0,
     connect(destination: AudioMixer.Node) {
       node.outputs.push(destination as FakeNode)
     },
     disconnect() {
       node.outputs.length = 0
+      node.disconnects += 1
     },
   }
   return node
@@ -74,6 +90,9 @@ export type FakeContext = AudioMixer.Context & {
   mediaSources: { node: FakeNode; element: AudioMixer.MediaElement }[]
   /** resume() succeeds (a user gesture is under way); otherwise it rejects. */
   allowResume: boolean
+  /** resume() stays pending until `releaseResume()`. */
+  holdResume: boolean
+  releaseResume(): void
   resumeCalls: number
   suspendCalls: number
   setState(state: string): void
@@ -82,6 +101,7 @@ export type FakeContext = AudioMixer.Context & {
 /** Decoded buffers carry the duration the fake fetch encoded in the file's bytes. */
 export function makeContext(): FakeContext {
   const listeners: (() => void)[] = []
+  const held: (() => void)[] = []
   const context: FakeContext = {
     currentTime: 0,
     state: 'suspended',
@@ -90,11 +110,15 @@ export function makeContext(): FakeContext {
     sources: [],
     mediaSources: [],
     allowResume: true,
+    holdResume: false,
     resumeCalls: 0,
     suspendCalls: 0,
     setState(state: string) {
       context.state = state
       for (const listener of listeners) listener()
+    },
+    releaseResume() {
+      for (const done of held.splice(0)) done()
     },
     createGain() {
       const gain = makeNode('gain') as FakeGain
@@ -103,8 +127,8 @@ export function makeContext(): FakeContext {
       return gain
     },
     createBufferSource() {
-      const node = makeNode('source')
-      const source = node as FakeSource
+      const source = makeNode('source') as FakeSource
+      const ended: (() => void)[] = []
       source.buffer = null
       source.playbackRate = makeParam(1)
       source.startedAt = null
@@ -115,17 +139,25 @@ export function makeContext(): FakeContext {
       source.stop = (when = 0) => {
         source.stoppedAt = Math.max(when, context.currentTime)
       }
+      source.addEventListener = (_type: 'ended', listener: () => void) => void ended.push(listener)
+      source.end = () => {
+        for (const listener of ended) listener()
+      }
       context.sources.push(source)
       return source
     },
     createMediaElementSource(element: AudioMixer.MediaElement) {
+      if (context.mediaSources.some((m) => m.element === element)) {
+        const error = new Error('already connected')
+        error.name = 'InvalidStateError'
+        throw error
+      }
       const node = makeNode('media')
       context.mediaSources.push({ node, element })
       return node
     },
     async decodeAudioData(data: ArrayBuffer) {
-      const view = new DataView(data)
-      return { duration: view.getFloat64(0, true), url: '' } as FakeBuffer
+      return { duration: new DataView(data).getFloat64(0, true) } as FakeBuffer
     },
     resume() {
       context.resumeCalls += 1
@@ -133,6 +165,14 @@ export function makeContext(): FakeContext {
         const error = new Error('not allowed')
         error.name = 'NotAllowedError'
         return Promise.reject(error)
+      }
+      if (context.holdResume) {
+        return new Promise<void>((resolve) =>
+          held.push(() => {
+            context.setState('running')
+            resolve()
+          }),
+        )
       }
       context.setState('running')
       return Promise.resolve()
@@ -155,41 +195,86 @@ export function reaches(node: FakeNode, target: FakeNode): boolean {
   return node.outputs.some((next) => reaches(next, target))
 }
 
+export type FakePage = AudioMixer.Page & {
+  hidden: boolean
+  /** Delivers an event to the mixer's listeners ('visibilitychange', 'pointerup', …). */
+  dispatch(type: string): void
+}
+
+export function makePage(): FakePage {
+  const listeners = new Map<string, (() => void)[]>()
+  return {
+    hidden: false,
+    addEventListener(type: string, listener: () => void) {
+      listeners.set(type, [...(listeners.get(type) ?? []), listener])
+    },
+    dispatch(type: string) {
+      for (const listener of listeners.get(type) ?? []) listener()
+    },
+  }
+}
+
 export type FakeElement = AudioMixer.MediaElement & {
   src: string
   paused: boolean
   duration: number
+  error: { code: number } | null
   playCalls: number
   pauseCalls: number
   /** Sources it was given, in order. */
   sources: string[]
+  /** Fires an element event (queued when the element is asynchronous). */
   emit(type: string): void
+  /** Fails loading with a `MediaError` code and fires 'error'. */
+  fail(code: number): void
 }
 
 export type ElementOptions = {
-  /** play() resolves (a gesture, or the element was blessed); otherwise it rejects NotAllowedError. */
+  /** play() succeeds (a gesture, or the element was blessed); otherwise it rejects NotAllowedError. */
   allowPlay: boolean
-  /** play() reports 'playing' at once (data arrived); otherwise the test emits it. */
+  /** play() reports 'playing' (data arrived); otherwise the test emits it. */
   autoPlaying: boolean
+  /**
+   * Like a browser: events and play() promises settle in later microtasks; setting `src` drops
+   * the events still queued and rejects a pending play() with AbortError, as pause() does.
+   * Otherwise everything happens at once.
+   */
+  async?: boolean
 }
 
 export function makeElement(options: ElementOptions): FakeElement {
   const listeners = new Map<string, (() => void)[]>()
   let src = ''
+  let generation = 0
+  let pendingPlay: ((error: Error | null) => void) | null = null
+  const abort = () => {
+    if (pendingPlay === null) return
+    const error = new Error('aborted')
+    error.name = 'AbortError'
+    pendingPlay(error)
+    pendingPlay = null
+  }
+  const dispatch = (type: string) => {
+    for (const listener of listeners.get(type) ?? []) listener()
+  }
   const element: FakeElement = {
     get src() {
       return src
     },
     set src(value: string) {
       src = value
+      generation += 1 // the load algorithm drops queued events
+      abort()
       element.sources.push(value)
       element.paused = true
       element.currentTime = 0
       element.duration = NaN
+      element.error = null
     },
     currentTime: 0,
     duration: NaN,
     paused: true,
+    error: null,
     preload: '',
     playCalls: 0,
     pauseCalls: 0,
@@ -203,22 +288,40 @@ export function makeElement(options: ElementOptions): FakeElement {
       }
       element.paused = false
       if (options.autoPlaying) element.emit('playing')
-      return Promise.resolve()
+      if (!options.async) return Promise.resolve()
+      abort()
+      return new Promise<void>((resolve, reject) => {
+        pendingPlay = (error) => (error === null ? resolve() : reject(error))
+        const g = generation
+        queueMicrotask(() => {
+          if (g !== generation || pendingPlay === null) return
+          pendingPlay(null)
+          pendingPlay = null
+        })
+      })
     },
     pause() {
       element.pauseCalls += 1
+      abort()
       if (element.paused) return
       element.paused = true
       element.emit('pause')
     },
     addEventListener(type: string, listener: () => void) {
-      const list = listeners.get(type) ?? []
-      list.push(listener)
-      listeners.set(type, list)
+      listeners.set(type, [...(listeners.get(type) ?? []), listener])
     },
     emit(type: string) {
-      if (type === 'ended') element.paused = true
-      for (const listener of listeners.get(type) ?? []) listener()
+      if (type === 'ended') element.paused = true // a browser fires no 'pause' before 'ended'
+      if (!options.async) return dispatch(type)
+      const g = generation
+      queueMicrotask(() => {
+        if (g === generation) dispatch(type)
+      })
+    },
+    fail(code: number) {
+      element.error = { code }
+      element.paused = true
+      element.emit('error')
     },
   }
   return element
@@ -266,7 +369,7 @@ export function installAssets(files: Record<string, number>, json: Record<string
   return fetched
 }
 
-/** Lets pending promise callbacks run. */
+/** Lets pending promise callbacks and queued element events run. */
 export async function settle(): Promise<void> {
-  for (let i = 0; i < 5; i++) await Promise.resolve()
+  for (let i = 0; i < 10; i++) await Promise.resolve()
 }

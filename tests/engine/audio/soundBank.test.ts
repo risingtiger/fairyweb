@@ -232,3 +232,74 @@ test('with no Web Audio a bank loads nothing and plays nothing', async () => {
   SoundBank.play(bank, 'land')
   expect(bank.sounds.every((s) => s.buffers.length === 0)).toBe(true)
 })
+
+test('loading twice replaces the takes instead of doubling them (same seeded sequence)', async () => {
+  const once = await loadedBank()
+  const twice = SoundBank.create(mixer, SPECS, 'sounds', 99)
+  await SoundBank.load(twice)
+  await SoundBank.load(twice)
+  expect(twice.sounds.map((s) => s.buffers.length)).toEqual(once.sounds.map((s) => s.buffers.length))
+  const picks = (bank: SoundBank.SoundBank<Name>) => {
+    const out: number[] = []
+    for (let i = 0; i < 20; i++) {
+      context.currentTime += 1
+      SoundBank.play(bank, 'land')
+      out.push(lastPlay().duration)
+    }
+    return out
+  }
+  expect(picks(twice)).toEqual(picks(once))
+})
+
+test('a voice whose sound ends exactly now is idle: it is reused rather than the oldest busy one', async () => {
+  installAssets({ 'sounds/long-1.wav': 10, 'sounds/short-1.wav': 1 })
+  const specs = new Map<'long' | 'short', SoundBank.SoundSpec>([
+    ['long', SoundBank.soundSpec(['long-1.wav'], 1, 0, 0, 99)],
+    ['short', SoundBank.soundSpec(['short-1.wav'], 1, 0, 0, 99)],
+  ])
+  const bank = SoundBank.create(mixer, specs)
+  await SoundBank.load(bank)
+  context.currentTime = 0
+  SoundBank.play(bank, 'long') // voice 0, the oldest, busy until 10
+  context.currentTime = 0.125
+  SoundBank.play(bank, 'short') // voice 1, ends at 1.125
+  for (let i = 2; i < 16; i++) {
+    context.currentTime = i * 0.125
+    SoundBank.play(bank, 'long')
+  }
+  context.currentTime = 1.125
+  SoundBank.play(bank, 'short')
+  expect(bank.voices[1].startedAt).toBe(1.125)
+  expect(context.sources[0].stoppedAt).toBeNull() // the oldest busy voice was not cut off
+})
+
+test('among idle voices the least recently started one is taken', async () => {
+  // Every voice gets a sound that ends quickly, voice k started at 10 + k.
+  const quick = new Map<Name, SoundBank.SoundSpec>([['step', SoundBank.soundSpec(['step-1.wav'], 1, 0, 0, 99)]])
+  const fresh = SoundBank.create(mixer, quick)
+  await SoundBank.load(fresh)
+  for (let k = 0; k < 16; k++) {
+    context.currentTime = 10 + k
+    SoundBank.play(fresh, 'step')
+    expect(fresh.voices[k].startedAt).toBe(10 + k)
+  }
+  context.currentTime = 30
+  SoundBank.play(fresh, 'step') // all idle: voice 0 was started longest ago
+  expect(fresh.voices[0].startedAt).toBe(30)
+  context.currentTime = 40
+  SoundBank.play(fresh, 'step') // all idle again: now voice 1 (started at 11) is the oldest
+  expect(fresh.voices[1].startedAt).toBe(40)
+  expect(fresh.voices[0].startedAt).toBe(30)
+})
+
+test('a finished sound disconnects its source and gain node', async () => {
+  const bank = await loadedBank()
+  SoundBank.play(bank, 'star')
+  const { source } = lastPlay()
+  const level = source.outputs[0] as FakeGain
+  expect(source.disconnects).toBe(0)
+  source.end()
+  expect(source.disconnects).toBe(1)
+  expect(level.disconnects).toBe(1)
+  expect(level.outputs.length).toBe(0)
+})

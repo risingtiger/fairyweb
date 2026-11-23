@@ -189,17 +189,37 @@ test('a line not preloaded loads on say and plays once decoded; a missing one is
   expect(voice.currentLine).toBe('elf-lets-go') // elf-broken failed and was skipped
 })
 
-test('release forgets decoded lines; saying one again downloads it again', async () => {
+test('a line still sounding when the next starts is cut off (the Swift schedules with .interrupts)', async () => {
   await VoiceQueue.preload(voice, ['elf-lets-go', 'elf-words-clue'])
-  VoiceQueue.release(voice, ['elf-lets-go'])
-  expect(voice.lines.has('elf-lets-go')).toBe(false)
-  expect(voice.lines.has('elf-words-clue')).toBe(true)
   VoiceQueue.say(voice, 'elf-lets-go', now)
-  await settle()
-  await settle()
+  VoiceQueue.say(voice, 'elf-words-clue', now)
+  step(DT)
+  const first = lineSources()[0]
+  step(1.5) // its count ran out; the audio thread hasn't reported it ended yet
+  expect(voice.currentLine).toBe('elf-words-clue')
+  expect(first.stoppedAt).toBe(context.currentTime)
+})
+
+test('a finished line lets go of its source and disconnects both nodes', async () => {
+  await VoiceQueue.preload(voice, ['elf-lets-go'])
+  VoiceQueue.say(voice, 'elf-lets-go', now)
+  step(DT)
+  const source = lineSources()[0]
+  const level = source.outputs[0] as FakeGain
+  step(1.5)
+  expect(voice.isTalking).toBe(false)
+  source.end()
+  expect(voice.source).toBeNull()
+  expect(source.disconnects).toBe(1)
+  expect(level.disconnects).toBe(1)
+})
+
+test('skip with nothing playing does not delay the next line', async () => {
+  await VoiceQueue.preload(voice, ['elf-lets-go'])
+  VoiceQueue.skip(voice)
+  VoiceQueue.say(voice, 'elf-lets-go', now)
   step(DT)
   expect(voice.currentLine).toBe('elf-lets-go')
-  expect(fetched.filter((url) => url.includes('elf-lets-go')).length).toBe(2)
 })
 
 test('the ducking reaches the music player levels', async () => {

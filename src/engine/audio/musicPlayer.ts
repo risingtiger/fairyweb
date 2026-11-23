@@ -55,26 +55,31 @@ export type Track = {
   title: string
   author: string
   seconds: number
-  /** The set it belongs to (absent or null: the everyday playlist). */
-  set?: string | null
+  /** The set it belongs to (null: the everyday playlist). */
+  set: string | null
 }
+
+/** A track as `tracks.json` spells it (`set` absent for the everyday playlist). */
+type TrackJson = Omit<Track, 'set'> & { set?: string | null }
 
 type Deck = {
   element: AudioMixer.MediaElement
-  node: AudioMixer.Gain | null
-  /** The `src` this deck gave its element (events from an older one are ignored). */
-  src: string
+  /** The deck's gain node into the music bus (null without Web Audio). */
+  level: AudioMixer.Smoothed | null
   track: number
   elapsed: number
   duration: number
   gain: number
   target: number
   active: boolean
-  /** The element reports it is playing (not still loading, buffering or refused). */
+  /** The element reports it is playing (not still loading, buffering, paused or refused). */
   playing: boolean
-  /** The level last handed to the gain node. */
-  applied: number
 }
+
+/** `MediaError` codes (`MEDIA_ERR_*`): which load failures are permanent. */
+const MEDIA_ERR_NETWORK = 2
+const MEDIA_ERR_DECODE = 3
+const MEDIA_ERR_SRC_NOT_SUPPORTED = 4
 
 /** Tunables (spec 12.3). */
 export const Tuning = {
@@ -143,10 +148,10 @@ export function create(
 
 function makeDeck(player: MusicPlayer, index: number, element: AudioMixer.MediaElement): Deck {
   const mixer = player.mixer
-  const node = mixer.context === null ? null : mixer.context.createGain()
-  const deck: Deck = { element, node, src: '', track: -1, elapsed: 0, duration: 0, gain: 0, target: 0, active: false, playing: false, applied: 0 }
-  if (node !== null && mixer.music !== null) {
-    node.gain.value = 0
+  const deck: Deck = { element, level: null, track: -1, elapsed: 0, duration: 0, gain: 0, target: 0, active: false, playing: false }
+  if (mixer.context !== null && mixer.music !== null) {
+    const node = mixer.context.createGain()
+    deck.level = AudioMixer.smoothed(node.gain, 0)
     node.connect(mixer.music)
     AudioMixer.routeElement(mixer, element, node)
   }
@@ -163,8 +168,8 @@ function makeDeck(player: MusicPlayer, index: number, element: AudioMixer.MediaE
 export async function load(player: MusicPlayer): Promise<void> {
   const path = `${player.subdirectory}/${player.manifest}.json`
   try {
-    const m = await Bundle.fetchJson<{ tracks: Track[] }>(path)
-    player.tracks = m.tracks
+    const m = await Bundle.fetchJson<{ tracks: TrackJson[] }>(path)
+    player.tracks = m.tracks.map((t) => ({ ...t, set: t.set ?? null }))
   } catch {
     player.tracks = []
     console.log(`MusicPlayer: no ${path}`)
@@ -225,7 +230,9 @@ export function update(player: MusicPlayer, dt: number): void {
   const mixer = player.mixer
   if (!player.started || !mixer.isRunning) return
   const audible = AudioMixer.musicAudible(mixer)
-  player.muteGain = approach(player.muteGain, audible ? 1 : 0, dt / Tuning.muteFade)
+  // NOTE: unlike the Swift, the mute fade rises only while the current track is heard (see
+  // `isFlowing`); it falls at any time.
+  if (!audible || isFlowing(player)) player.muteGain = approach(player.muteGain, audible ? 1 : 0, dt / Tuning.muteFade)
   const duckTime = player.ducked ? Tuning.duckDown : Tuning.duckUp
   player.duck = approach(player.duck, player.ducked ? Tuning.duckLevel : 1, (dt * (1 - Tuning.duckLevel)) / duckTime)
   const hushTime = player.hushed ? Tuning.hushDown : Tuning.hushUp
@@ -264,25 +271,31 @@ function resume(player: MusicPlayer): void {
   startNext(player)
 }
 
+/**
+ * True while the current deck's element is actually playing. A streamed track starts only once
+ * enough of it has downloaded (on the iPad every track starts downloading at `play()`), which a
+ * file read from the iPad's disk never waits for; until then no fade moves, so a track never
+ * enters part-way through its fade-in.
+ */
+function isFlowing(player: MusicPlayer): boolean {
+  const d = player.decks[player.current]
+  return d.active && d.playing
+}
+
 function stepDecks(player: MusicPlayer, dt: number): void {
-  const fadeStep = dt / Tuning.crossfade
+  // NOTE: unlike the Swift, a deck's time counts only while its element plays, and the
+  // crossfade moves only while the incoming (current) track plays: the outgoing one holds its
+  // level meanwhile, still counting towards its end.
+  const fadeStep = isFlowing(player) ? dt / Tuning.crossfade : 0
   const level = player.muteGain * player.duck * player.hush
   for (let i = 0; i < player.decks.length; i++) {
     const d = player.decks[i]
     if (!d.active) continue
-    // NOTE: unlike the Swift, time counts only while the element plays: a streamed track can
-    // wait on the network, which a file read from the iPad's disk never does.
     if (d.playing) d.elapsed += dt
     d.gain = approach(d.gain, d.target, fadeStep)
-    applyLevel(player, d, d.gain * level)
+    if (d.level !== null) AudioMixer.rampTo(player.mixer, d.level, d.gain * level)
     if (d.elapsed >= d.duration) stop(player, i)
   }
-}
-
-function applyLevel(player: MusicPlayer, d: Deck, level: number): void {
-  if (d.node === null || level === d.applied) return
-  d.applied = level
-  AudioMixer.rampTo(player.mixer, d.node.gain, level)
 }
 
 function stop(player: MusicPlayer, i: number): void {
@@ -294,7 +307,7 @@ function stop(player: MusicPlayer, i: number): void {
 }
 
 function trackSet(player: MusicPlayer, t: number): string | null {
-  return player.tracks[t].set ?? null
+  return player.tracks[t].set
 }
 
 /** The next track from the shuffle bag, never the last one played. Allocates nothing. */
@@ -365,10 +378,9 @@ function startTrack(player: MusicPlayer, t: number, url: string): void {
   if (next !== player.current) decks[player.current].target = 0
   player.current = next
   player.last = t
-  if (d.node !== null) AudioMixer.jumpTo(player.mixer, d.node.gain, 0)
-  d.applied = 0
+  // The deck may have stopped at any level (a track that ended early): start from silence.
+  if (d.level !== null) AudioMixer.jumpTo(player.mixer, d.level, 0)
   d.element.src = url
-  d.src = d.element.src
   AudioMixer.playElement(player.mixer, d.element)
 }
 
@@ -377,14 +389,11 @@ function withoutExtension(file: string): string {
   return dot < 0 ? file : file.slice(0, dot)
 }
 
-/** True when an element event belongs to the track this deck is playing now. */
-function isCurrentSource(player: MusicPlayer, i: number): boolean {
-  const d = player.decks[i]
-  return d.active && d.element.src === d.src
-}
+// Element events. Only an active deck's track events count: setting `src` discards the events
+// still queued for the old one (the HTML media load algorithm), and the mixer only blesses idle
+// decks. (Whether an idle deck plays doesn't matter: `startTrack` resets it.)
 
 function deckPlaying(player: MusicPlayer, i: number, playing: boolean): void {
-  if (!isCurrentSource(player, i)) return
   player.decks[i].playing = playing
 }
 
@@ -392,7 +401,7 @@ function deckPlaying(player: MusicPlayer, i: number, playing: boolean): void {
 function trackOpened(player: MusicPlayer, i: number): void {
   const d = player.decks[i]
   const seconds = d.element.duration
-  if (!isCurrentSource(player, i) || !Number.isFinite(seconds) || seconds <= 0) return
+  if (!d.active || !Number.isFinite(seconds) || seconds <= 0) return
   d.duration = seconds
 }
 
@@ -401,18 +410,20 @@ function trackOpened(player: MusicPlayer, i: number): void {
  * end its deck (the next update starts another if it was the current one).
  */
 function trackEnded(player: MusicPlayer, i: number): void {
-  if (!isCurrentSource(player, i)) return
-  player.decks[i].duration = 0
+  const d = player.decks[i]
+  if (!d.active) return
+  d.duration = 0
 }
 
 /**
- * The element couldn't load or decode the track: drop it from the bag and end its deck (the next
- * update starts another).
+ * The element couldn't load the track: end its deck (the next update starts another). A file
+ * that can't be decoded or isn't a format the browser plays is dropped from the bag for good
+ * (the Swift's "couldn't open it"); a network failure is not: a later draw tries it again.
  */
 function trackFailed(player: MusicPlayer, i: number): void {
   const d = player.decks[i]
-  if (d.track < 0 || AudioMixer.isBlessing(d.element) || d.element.src !== d.src) return
-  player.dropped[d.track] = true
   if (!d.active) return
+  const code = d.element.error === null ? MEDIA_ERR_NETWORK : d.element.error.code
+  if (code === MEDIA_ERR_DECODE || code === MEDIA_ERR_SRC_NOT_SUPPORTED) player.dropped[d.track] = true
   d.duration = 0
 }

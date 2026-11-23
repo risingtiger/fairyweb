@@ -7,19 +7,21 @@ import {
   installStorage,
   makeContext,
   makeElement,
+  makePage,
   reaches,
   settle,
   type ElementOptions,
   type FakeContext,
   type FakeElement,
   type FakeGain,
+  type FakePage,
 } from './fakeAudio'
 
 const TRACKS = {
   tracks: [
     { file: 'a.mp3', title: 'A', author: 'x', seconds: 10 },
     { file: 'b.mp3', title: 'B', author: 'x', seconds: 12 },
-    { file: 'c.mp3', title: 'C', author: 'x', seconds: 14 },
+    { file: 'c.mp3', title: 'C', author: 'x', seconds: 14, set: null },
     { file: 'd.mp3', title: 'D', author: 'x', seconds: 20, set: 'dragons' },
     { file: 'e.mp3', title: 'E', author: 'x', seconds: 22, set: 'dragons' },
     { file: 'f.mp3', title: 'F', author: 'x', seconds: 30, set: 'boss' },
@@ -34,12 +36,14 @@ let context: FakeContext
 let mixer: AudioMixer.AudioMixer
 let elements: FakeElement[]
 let options: ElementOptions
+let page: FakePage
 
 beforeEach(() => {
   installStorage()
   installAssets(FILES, { 'music/tracks.json': TRACKS })
   context = makeContext()
-  mixer = AudioMixer.create(context)
+  page = makePage()
+  mixer = AudioMixer.create(context, page)
   elements = []
   options = { allowPlay: true, autoPlaying: true }
 })
@@ -115,7 +119,7 @@ test('start plays the first track at once on deck 0, its level fading in with th
   expect(deckLevel(0)).toBe(1)
   // Levels go through setTargetAtTime with the mixer's smoothing.
   const param = (context.gains[3] as FakeGain).gain
-  expect(param.timeConstants.every((tc) => tc === AudioMixer.Tuning.smoothing)).toBe(true)
+  expect(param.timeConstants).toEqual([AudioMixer.Tuning.smoothing, AudioMixer.Tuning.smoothing])
 })
 
 test('the crossfade timeline: the next track starts 2 s before the end and they cross linearly', async () => {
@@ -191,7 +195,7 @@ test('a refused play() waits for the next tap instead of skipping through the pl
   expect(current(player)).toBe(first)
   expect(player.decks[0].elapsed).toBe(0)
   options.allowPlay = true
-  AudioMixer.gesture(mixer)
+  page.dispatch('pointerup')
   expect(elements[0].paused).toBe(false)
   run(player, 1)
   expect(player.decks[0].elapsed).toBe(1)
@@ -250,10 +254,10 @@ test('the bag follows the Swift shuffle exactly (seed 0x5eed)', async () => {
   expect(played).toEqual(swiftOrder(30))
 })
 
-test('a track that fails to load is dropped from the bag for good', async () => {
+test('a track that cannot be decoded is dropped from the bag for good', async () => {
   const player = await startedPlayer()
   const bad = current(player)
-  elements[0].emit('error')
+  elements[0].fail(3)
   MusicPlayer.update(player, DT)
   MusicPlayer.update(player, DT)
   expect(player.dropped[bad]).toBe(true)
@@ -330,6 +334,8 @@ test('sound off fades out over 0.25 s, pauses, and resumes where it was', async 
   expect(elements[0].src).toBe(src) // the same track, not restarted
   expect(current(player)).toBe(track)
   expect(player.decks[0].elapsed).toBe(elapsed + DT)
+  expect(player.muteGain).toBe(0) // rises once the element plays again
+  MusicPlayer.update(player, DT)
   expect(player.muteGain).toBe(0.5)
 })
 
@@ -427,4 +433,159 @@ test('with no manifest or no Web Audio nothing plays and nothing throws', async 
   MusicPlayer.start(quiet)
   MusicPlayer.update(quiet, DT)
   expect(element.playCalls).toBe(0)
+})
+
+test('tracks.json without a set reads as null (never undefined)', async () => {
+  const player = await startedPlayer()
+  expect(player.tracks.map((t) => t.set)).toEqual([null, null, null, 'dragons', 'dragons', 'boss', null])
+})
+
+test('a first track that starts late fades in from its first sample', async () => {
+  options.autoPlaying = false
+  const player = await startedPlayer()
+  run(player, 1.5) // still downloading
+  expect(player.muteGain).toBe(0)
+  expect(deckLevel(0)).toBe(0)
+  elements[0].emit('playing')
+  MusicPlayer.update(player, DT)
+  expect(player.muteGain).toBe(0.5)
+  expect(deckLevel(0)).toBe(0.5)
+  elements[0].emit('waiting') // buffering: the fade-in waits too
+  MusicPlayer.update(player, DT)
+  expect(player.muteGain).toBe(0.5)
+})
+
+test('a crossfade waits for the incoming track to play; the outgoing one holds its level', async () => {
+  const player = await startedPlayer()
+  const seconds = TRACKS.tracks[current(player)].seconds
+  options.autoPlaying = false // from now on a track waits for its data
+  run(player, seconds - 2) // the next track has just been put on deck 1
+  expect(player.current).toBe(1)
+  run(player, 1.5)
+  expect(player.decks[0].gain).toBe(1)
+  expect(deckLevel(0)).toBe(1)
+  expect(player.decks[1].gain).toBe(0)
+  expect(player.decks[0].elapsed).toBe(seconds - 2 + 1.5) // the outgoing track still counts
+  elements[1].emit('playing')
+  run(player, 0.25)
+  expect(player.decks[0].gain).toBeCloseTo(0.875, 9)
+  expect(player.decks[1].gain).toBeCloseTo(0.125, 9)
+  // The outgoing track reaches its end mid-fade and stops; the incoming one fades in from there.
+  run(player, 0.25)
+  expect(player.decks[0].active).toBe(false)
+  expect(player.decks[1].gain).toBeCloseTo(0.25, 9)
+  run(player, 1.5)
+  expect(player.decks[1].gain).toBe(1)
+})
+
+test('a network error ends the deck but keeps the track; an error on an idle deck is ignored', async () => {
+  const player = await startedPlayer()
+  const t = current(player)
+  elements[0].fail(2)
+  MusicPlayer.update(player, DT)
+  MusicPlayer.update(player, DT)
+  expect(player.dropped[t]).toBe(false)
+  expect(current(player)).not.toBe(t)
+  // Deck 1 is idle (it holds the blessing clip): its errors mean nothing.
+  const before = [...player.dropped]
+  elements[1].fail(4)
+  MusicPlayer.update(player, DT)
+  expect(player.dropped).toEqual(before)
+  expect(player.decks[0].active).toBe(true)
+  expect(player.decks[1].active).toBe(false)
+  // The kept track comes round again.
+  const seen = new Set<number>()
+  for (let i = 0; i < 12; i++) {
+    endCurrent(player)
+    seen.add(current(player))
+  }
+  expect(seen.has(t)).toBe(true)
+})
+
+test('an error on a deck that has finished its track does not drop that track', async () => {
+  const player = await startedPlayer()
+  const first = current(player)
+  run(player, TRACKS.tracks[first].seconds) // crossfaded: deck 0 is idle, still holding `first`
+  expect(player.decks[0].active).toBe(false)
+  expect(player.decks[0].track).toBe(first)
+  const duration = player.decks[0].duration
+  elements[0].fail(3)
+  expect(player.dropped[first]).toBe(false)
+  expect(player.decks[0].duration).toBe(duration)
+})
+
+test('an unsupported source is dropped for good, like an undecodable one', async () => {
+  const player = await startedPlayer()
+  const t = current(player)
+  elements[0].fail(4)
+  MusicPlayer.update(player, DT)
+  MusicPlayer.update(player, DT)
+  expect(player.dropped[t]).toBe(true)
+})
+
+test('steady frames schedule no automation at all', async () => {
+  const player = await startedPlayer()
+  run(player, 1) // the mute fade is done
+  const params = [3, 4].map((i) => (context.gains[i] as FakeGain).gain)
+  const before = params.map((p) => p.events)
+  run(player, 4)
+  expect(params.map((p) => p.events)).toEqual(before)
+  MusicPlayer.setDucked(player, true)
+  MusicPlayer.update(player, DT)
+  expect(params[0].events).toBe(before[0] + 1)
+})
+
+test('a deck reused after a track ended at full level starts the next track from silence', async () => {
+  const player = await startedPlayer()
+  run(player, 1)
+  const param = (context.gains[3] as FakeGain).gain
+  expect(param.value).toBe(1)
+  elements[0].emit('ended')
+  MusicPlayer.update(player, DT) // stops the deck at full level
+  MusicPlayer.update(player, DT) // the next track goes on the same deck
+  expect(player.current).toBe(0)
+  expect(param.cancels).toBe(2) // once for the first track, once now
+  // Set to 0 at once, then the crossfade's first step: never a glide down from 1.
+  expect(param.history.slice(-2)).toEqual([0, 0.0625])
+})
+
+test('hush comes back up at its own rate (1.5 s)', async () => {
+  const player = await startedPlayer()
+  MusicPlayer.setHushed(player, true)
+  run(player, 2, 0.125)
+  expect(player.hush).toBeCloseTo(0.1, 9)
+  MusicPlayer.setHushed(player, false)
+  run(player, 0.75, 0.125)
+  expect(player.hush).toBeCloseTo(0.55, 9)
+})
+
+test('an infinite or missing duration is ignored', async () => {
+  const player = await startedPlayer()
+  const seconds = player.decks[0].duration
+  elements[0].duration = Infinity
+  elements[0].emit('durationchange')
+  elements[0].duration = NaN
+  elements[0].emit('durationchange')
+  expect(player.decks[0].duration).toBe(seconds)
+})
+
+test('with browser-like elements (late promises, AbortError, queued events) the timeline holds', async () => {
+  options.async = true
+  const player = await startedPlayer()
+  await settle()
+  expect(player.decks[0].playing).toBe(true)
+  const seconds = TRACKS.tracks[current(player)].seconds
+  run(player, seconds - 2)
+  expect(player.current).toBe(1)
+  // The crossfade waits for deck 1's queued 'playing'.
+  MusicPlayer.update(player, DT)
+  expect(player.decks[1].gain).toBe(0)
+  await settle()
+  run(player, 1)
+  expect(player.decks[0].gain).toBeCloseTo(0.5, 9)
+  expect(player.decks[1].gain).toBeCloseTo(0.5, 9)
+  // A 'pause' queued by the stop is dropped when the deck takes a new src at once.
+  MusicPlayer.play(player, 'dragons')
+  await settle()
+  expect(player.decks[player.current].playing).toBe(true)
 })

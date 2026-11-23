@@ -9,7 +9,7 @@ import * as Prefs from '../core/prefs'
  * elf's voice.
  *
  * Make one at boot and hand it to `SoundBank`, `MusicPlayer` and `VoiceQueue`. If Web Audio isn't
- * available the mixer simply stays silent; nothing throws.
+ * available the mixer simply stays silent.
  *
  * Browsers only let audio start inside a user gesture: call `start` from the first tap (it resumes
  * the context and "blesses" the music's `<audio>` elements, see `routeElement`). The mixer then
@@ -23,15 +23,15 @@ import * as Prefs from '../core/prefs'
  */
 export type AudioMixer = {
   /** The context, or null when Web Audio isn't available (everything is then silent). */
-  context: Context | null
-  sfx: Gain | null
-  music: Gain | null
-  voice: Gain | null
+  readonly context: Context | null
+  readonly sfx: Gain | null
+  readonly music: Gain | null
+  readonly voice: Gain | null
   /** "Sound off": silences sfx and music (not voice). Remembered. Write with `setMuted`. */
-  isMuted: boolean
+  readonly isMuted: boolean
   /** "Music off": silences music only. Remembered. Write with `setMusicOff`. */
-  isMusicOff: boolean
-  /** True while the context runs (it follows the context's own state). */
+  readonly isMusicOff: boolean
+  /** True while the context runs after `start` (it follows the context's own state). */
   isRunning: boolean
   /**
    * Called each time the context (re)starts: on the first tap and after a suspension or an
@@ -49,6 +49,9 @@ export type AudioMixer = {
   /** and whether its owner wants it playing (`playElement` / `pauseElement`). */
   wantsPlay: boolean[]
 }
+
+/** The mixer as this module writes it (the switches are readonly to everyone else). */
+type Writable = { -readonly [K in keyof AudioMixer]: AudioMixer[K] }
 
 /** Tunables. */
 export const Tuning = {
@@ -70,9 +73,10 @@ export const Tuning = {
 } as const
 
 // ---------------------------------------------------------------------------------------------
-// The slice of Web Audio and HTMLMediaElement the audio modules use. The browser's own objects
-// satisfy these types (`makeContext` and `makeElement` check that at compile time); tests pass
-// fakes (tests/engine/audio/fakeAudio.ts).
+// The slice of Web Audio, HTMLMediaElement and Document the audio modules use. The browser's own
+// objects satisfy these types (`makeContext`, `MusicPlayer.makeElement` and the `document`
+// default of `create` check that at compile time); tests pass fakes
+// (tests/engine/audio/fakeAudio.ts).
 
 export type Param = {
   value: number
@@ -95,6 +99,7 @@ export type BufferSource = Node & {
   readonly playbackRate: Param
   start(when?: number): void
   stop(when?: number): void
+  addEventListener(type: 'ended', listener: () => void): void
 }
 
 export type MediaElement = {
@@ -102,6 +107,8 @@ export type MediaElement = {
   currentTime: number
   readonly duration: number
   readonly paused: boolean
+  /** The last load or decode failure (`MediaError.code`: 2 network, 3 decode, 4 unsupported). */
+  readonly error: { readonly code: number } | null
   preload: string
   play(): Promise<void>
   pause(): void
@@ -122,6 +129,19 @@ export type Context = {
   addEventListener(type: 'statechange', listener: () => void): void
 }
 
+/** The page the mixer listens to: whether it is hidden, `visibilitychange`, and taps. */
+export type Page = {
+  readonly hidden: boolean
+  addEventListener(type: string, listener: () => void, options: { capture: boolean; passive: boolean }): void
+}
+
+/**
+ * A level the players change once per frame, with the value last asked for kept beside it so an
+ * unchanged level schedules nothing (WebKit may keep every past automation event; a steady frame
+ * must add none).
+ */
+export type Smoothed = { readonly param: Param; last: number }
+
 /** The browser's `AudioContext`, or null where Web Audio isn't available. */
 export function makeContext(): Context | null {
   if (typeof AudioContext === 'undefined') return null
@@ -131,6 +151,11 @@ export function makeContext(): Context | null {
     console.log("AudioMixer: couldn't make an audio context:", error)
     return null
   }
+}
+
+/** The browser's document, or null outside a browser. */
+function defaultPage(): Page | null {
+  return typeof document === 'undefined' ? null : document
 }
 
 /** A tiny silent WAV (8 kHz, 8-bit mono, 10 ms) the music elements are blessed with. */
@@ -161,11 +186,13 @@ function silentWav(samples: number): string {
 }
 
 /**
- * Makes the three buses and reads the remembered switches. `context` defaults to the browser's
- * (`makeContext`); pass a fake in tests. With no context everything stays silent.
+ * Makes the three buses, reads the remembered switches and starts listening to `page`
+ * (visibility, taps). `context` defaults to the browser's (`makeContext`), `page` to `document`;
+ * tests pass fakes. With no context everything stays silent. Throws only if Prefs can't read
+ * localStorage.
  */
-export function create(context: Context | null = makeContext()): AudioMixer {
-  const mixer: AudioMixer = {
+export function create(context: Context | null = makeContext(), page: Page | null = defaultPage()): AudioMixer {
+  const mixer: Writable = {
     context,
     sfx: null,
     music: null,
@@ -186,7 +213,7 @@ export function create(context: Context | null = makeContext()): AudioMixer {
   mixer.voice = makeBus(context)
   applyLevels(mixer)
   context.addEventListener('statechange', () => stateChanged(mixer))
-  listenToPage(mixer)
+  if (page !== null) listenTo(mixer, page)
   return mixer
 }
 
@@ -197,26 +224,24 @@ function makeBus(context: Context): Gain {
 }
 
 /** The Swift's notification observers: the page hiding and showing, and taps. */
-function listenToPage(mixer: AudioMixer): void {
-  if (typeof document === 'undefined') return
-  document.addEventListener('visibilitychange', () => setHidden(mixer, document.hidden))
+function listenTo(mixer: AudioMixer, page: Page): void {
+  const options = { capture: true, passive: true }
+  page.addEventListener('visibilitychange', () => visibilityChanged(mixer, page.hidden), options)
   // The events a browser counts as a user gesture for audio (iOS Safari: touchend, not touchstart).
   const tapped = () => gesture(mixer)
-  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
-    window.addEventListener(type, tapped, { capture: true, passive: true })
-  }
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) page.addEventListener(type, tapped, options)
 }
 
 /** "Sound off": silences sfx and music (not voice). Remembered. */
 export function setMuted(mixer: AudioMixer, on: boolean): void {
-  mixer.isMuted = on
+  ;(mixer as Writable).isMuted = on
   Prefs.setBool(Tuning.mutedKey, on)
   applyLevels(mixer)
 }
 
 /** "Music off": silences music only. Remembered. */
 export function setMusicOff(mixer: AudioMixer, on: boolean): void {
-  mixer.isMusicOff = on
+  ;(mixer as Writable).isMusicOff = on
   Prefs.setBool(Tuning.musicOffKey, on)
   applyLevels(mixer)
 }
@@ -265,11 +290,9 @@ export function pause(mixer: AudioMixer): void {
   context.suspend().catch(() => {})
 }
 
-/**
- * What the `visibilitychange` listener calls: hiding pauses (if audio was on), showing resumes.
- * iPadOS hides the page for the home screen, the app switcher and the screen locking.
- */
-export function setHidden(mixer: AudioMixer, hidden: boolean): void {
+/** Hiding pauses (if audio was on), showing resumes. iPadOS hides the page for the home screen,
+ * the app switcher and the screen locking. */
+function visibilityChanged(mixer: AudioMixer, hidden: boolean): void {
   if (hidden) {
     if (!mixer.wanted) return
     mixer.resumeOnShow = true
@@ -282,11 +305,11 @@ export function setHidden(mixer: AudioMixer, hidden: boolean): void {
 }
 
 /**
- * What the tap listeners call on every user gesture: if audio is wanted, `start` again, which
- * resumes a context the browser suspended or refused to start, blesses any element not yet
- * blessed and replays an element whose `play()` was refused.
+ * A tap: if audio is wanted, `start` again, which resumes a context the browser suspended or
+ * refused to start, blesses any element not yet blessed and replays an element whose `play()` was
+ * refused.
  */
-export function gesture(mixer: AudioMixer): void {
+function gesture(mixer: AudioMixer): void {
   if (!mixer.wanted) return
   start(mixer)
 }
@@ -302,7 +325,9 @@ function stateChanged(mixer: AudioMixer): void {
     if (context.state === 'suspended' && mixer.wanted) context.resume().catch(() => {})
     return
   }
-  if (mixer.isRunning) return
+  // Running without being wanted: a resume that landed after `pause` (the page hid meanwhile),
+  // or a browser that starts contexts by itself. Stay quiet until `start`.
+  if (mixer.isRunning || !mixer.wanted) return
   mixer.isRunning = true
   // iPadOS pauses media elements in an interruption and doesn't always resume them.
   replayWanted(mixer)
@@ -321,9 +346,10 @@ function useAmbientSession(): void {
 // Streamed music: `<audio>` elements routed through the graph.
 
 /**
- * Routes an `<audio>` element into `destination` (a `MediaElementAudioSourceNode`; an element can
- * be routed only once). Its levels must then go through gain nodes: `HTMLMediaElement.volume` is
- * read-only on iOS. Route every element before the first tap so `start` can bless it.
+ * Routes an `<audio>` element into `destination` (a `MediaElementAudioSourceNode`). Its levels
+ * must then go through gain nodes: `HTMLMediaElement.volume` is read-only on iOS. Route every
+ * element before the first tap so `start` can bless it. Throws (InvalidStateError) if the element
+ * was routed before: an element can be routed only once.
  */
 export function routeElement(mixer: AudioMixer, element: MediaElement, destination: Gain): void {
   const context = mixer.context
@@ -397,11 +423,6 @@ function blessElements(mixer: AudioMixer): void {
   }
 }
 
-/** True for the silent clip `start` blesses elements with (owners ignore its events). */
-export function isBlessing(element: MediaElement): boolean {
-  return element.src === SILENCE
-}
-
 // ---------------------------------------------------------------------------------------------
 
 function applyLevels(mixer: AudioMixer): void {
@@ -413,21 +434,29 @@ function applyLevels(mixer: AudioMixer): void {
   mixer.voice.gain.value = Tuning.voiceLevel
 }
 
+/** A per-frame level on `param`, starting at `value` (set at once). */
+export function smoothed(param: Param, value: number): Smoothed {
+  param.value = value
+  return { param, last: value }
+}
+
 /**
- * Sets a level the players step once per frame, smoothed (see `Tuning.smoothing`). Frame path:
- * allocates nothing.
+ * Moves a per-frame level towards `value`, smoothed (see `Tuning.smoothing`); schedules nothing
+ * when `value` is the one asked for last. Frame path: allocates nothing.
  */
-export function rampTo(mixer: AudioMixer, param: Param, value: number): void {
-  if (mixer.context === null) return
-  param.setTargetAtTime(value, mixer.context.currentTime, Tuning.smoothing)
+export function rampTo(mixer: AudioMixer, level: Smoothed, value: number): void {
+  if (mixer.context === null || value === level.last) return
+  level.last = value
+  level.param.setTargetAtTime(value, mixer.context.currentTime, Tuning.smoothing)
 }
 
 /** Sets a level at once, dropping any smoothing still under way (a node about to start). */
-export function jumpTo(mixer: AudioMixer, param: Param, value: number): void {
+export function jumpTo(mixer: AudioMixer, level: Smoothed, value: number): void {
   if (mixer.context === null) return
   const now = mixer.context.currentTime
-  param.cancelScheduledValues(now)
-  param.setValueAtTime(value, now)
+  level.last = value
+  level.param.cancelScheduledValues(now)
+  level.param.setValueAtTime(value, now)
 }
 
 /**

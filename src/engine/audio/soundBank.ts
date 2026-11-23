@@ -83,8 +83,9 @@ export function create<Name extends string>(
 }
 
 /**
- * Downloads and decodes every take of every sound, once, all at the same time. Missing files are
- * skipped with a log line (a sound with no takes just stays silent). Never rejects.
+ * Downloads and decodes every take of every sound, all at the same time. Call it once (a second
+ * call downloads everything again and replaces the takes). Missing files are skipped with a log
+ * line (a sound with no takes just stays silent). Never rejects.
  */
 export async function load<Name extends string>(bank: SoundBank<Name>): Promise<void> {
   await Promise.all(bank.sounds.map((sound) => loadSound(bank, sound)))
@@ -92,10 +93,9 @@ export async function load<Name extends string>(bank: SoundBank<Name>): Promise<
 
 async function loadSound<Name extends string>(bank: SoundBank<Name>, sound: Sound): Promise<void> {
   const buffers = await Promise.all(sound.spec.takes.map((take) => loadTake(bank, take)))
-  // In take order, so a seed picks the same takes as on iOS.
-  for (const buffer of buffers) {
-    if (buffer !== null) sound.buffers.push(buffer)
-  }
+  // In take order, so a seed picks the same takes as on iOS. Assigned, so a second load
+  // replaces the takes instead of doubling them.
+  sound.buffers = buffers.filter((buffer) => buffer !== null)
 }
 
 async function loadTake<Name extends string>(bank: SoundBank<Name>, take: string): Promise<AudioMixer.Buffer | null> {
@@ -192,7 +192,10 @@ function pickVoice<Name extends string>(bank: SoundBank<Name>, now: number): num
   return bestIdle >= 0 ? bestIdle : pick
 }
 
-/** A one-shot source → gain → sfx bus, started now (event time: allocates two nodes). */
+/**
+ * A one-shot source → gain → sfx bus, started now, both nodes disconnected once it ends (event
+ * time: allocates two nodes and a listener).
+ */
 function startSource(
   context: AudioMixer.Context,
   bus: AudioMixer.Gain,
@@ -207,6 +210,10 @@ function startSource(
   level.gain.value = gain
   source.connect(level)
   level.connect(bus)
+  source.addEventListener('ended', () => {
+    source.disconnect()
+    level.disconnect()
+  })
   source.start()
   return source
 }
