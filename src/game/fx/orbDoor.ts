@@ -9,6 +9,11 @@
 // it, for a glow layer; `draw` is the door itself (crisp orbs, inline). The exit sets `open`
 // (0 shut … 1 wide open) and `hint` (0 … 1: the bubble with a catching hand in the doorway, and a
 // brighter pulse, while she stands by it).
+//
+// Not ported: the door drawn from orbs without the painted art (the frame and leaf orb layouts, the
+// Swift's `frame`, `leaf`, `leafSide` and `leafPhase`, and that branch of `draw`): a stand-in for
+// art that now exists (the objects atlas has the door). The portal, the aura, the rays and the hint
+// bubble are drawn either way. `Tuning` stays whole.
 
 import type { Vec2 } from '../../engine/core/math'
 import * as Color from '../../engine/render/color'
@@ -50,12 +55,6 @@ export const Tuning = {
 } as const
 
 export type OrbDoor = {
-  /** Frame orb centres, relative to the bottom middle (y up is negative): up the left pillar, over
-   *  the arch, down the right pillar. Made once. */
-  readonly frame: readonly Vec2[]
-  /** Leaf orb centres (relative, shut) and which leaf each belongs to (−1 left, +1 right). */
-  readonly leaf: readonly Vec2[]
-  readonly leafSide: readonly number[]
   /** 0 shut … 1 wide open. */
   open: number
   /** 0 … 1: the catch hint (bubble and pulse). */
@@ -64,9 +63,10 @@ export type OrbDoor = {
   glare: number
   /** Seconds of shimmer. Read only. */
   time: number
-  /** The painted door (null: drawn from orbs). Set once at load. */
+  /** The painted door (null, headless: only the portal, the aura and the hint are drawn). Set once
+   *  at load. */
   art: ObjectArt.ObjectArt | null
-  // + private state (leafPhase from rng seed 0xd00e, lastDt)
+  // + private state (lastDt)
 }
 
 /** The painted frame's height, world units (it stands a little taller than the orb arch, whose
@@ -77,7 +77,6 @@ export const paintedHeight = 560
  *  static computed `middle` is a constant, so it is one here (read `OrbDoor.middle.y`). */
 export const middle: Readonly<Vec2> = { x: 0, y: -0.47 * Tuning.height }
 
-/** Lays out the frame and leaf orbs. Load time. */
 export function create(): OrbDoor {
   return notPorted('OrbDoor.create')
 }
@@ -93,8 +92,8 @@ export function drawAura(_door: OrbDoor, _r: Quads.Quads, _x: number, _y: number
   return notPorted('OrbDoor.drawAura')
 }
 
-/** The door: its glassy body (fading as it opens), the portal behind the leaves, the leaves, the
- *  frame, and the hint bubble. */
+/** The door: its glassy body (fading as it opens), the portal behind the leaves, the painted leaves
+ *  and frame, and the hint bubble. */
 export function draw(_door: OrbDoor, _r: Quads.Quads, _x: number, _y: number, _alpha = 1): void {
   return notPorted('OrbDoor.draw')
 }

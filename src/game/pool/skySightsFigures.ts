@@ -154,8 +154,9 @@ export function drawFigures(
   return notPorted('SkySights.drawFigures')
 }
 
-/** One thing with its feet at (x, y) on the screen, `s` per row unit, as `pose` has it: painted if
- *  its frames are there, else from shapes. */
+/** One thing with its feet at (x, y) on the screen, `s` per row unit, as `pose` has it, painted from
+ *  `art` (null, headless: nothing). The Swift's private `shapeThing` fallback and its cartoons are
+ *  stand-ins for art that now exists (every frame is painted) and are not ported. */
 export function drawThing(
   _r: Quads.Quads, _f: Figure, _x: number, _y: number, _s: number, _alpha: number, _t: number, _pose: Pose,
   _move: Motion, _art: SkySightArt | null,

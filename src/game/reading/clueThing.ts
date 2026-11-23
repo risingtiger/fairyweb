@@ -11,10 +11,16 @@
 // lifts for 1.4 s, then the quest bursts it (`isOpened`); vanished things are gone.
 //
 // The Swift file's two classes are two modules: this one and `reading/clueField.ts`.
+//
+// Not ported: the toys drawn from shader shapes without the meadow's art (the shader branch of
+// `draw`/`drawToy`, `faceLayout`, `drawChick`, the wooden bench of `drawBench`, and the colours only
+// they use: `ink`, `hatColor`, `bandColor`, `chickColor`, `beakColor`, `dishColor`, `dishRim`,
+// `benchColor`, `benchEdge`): stand-ins for art that now exists (every meadow-things frame is in the
+// atlas). With `art` null (headless) a toy draws only its shadow and halo, and no bench.
 
 import type { Vec2 } from '../../engine/core/math'
 import type * as Spring from '../../engine/core/spring'
-import * as Color from '../../engine/render/color'
+import type * as Color from '../../engine/render/color'
 import type * as Quads from '../../engine/render/quads'
 import { notPorted } from '../notPorted'
 import type { SkySight } from '../pool/skySight'
@@ -163,17 +169,6 @@ export function toyColor(_c: ThingColor): Color.Color {
   return notPorted('ClueThing.toyColor')
 }
 
-/** The outline and hat ink. */
-export const ink = Color.rgba(66, 28, 104, 0.95)
-export const hatColor = Color.rgb(58, 30, 96)
-export const bandColor = Color.rgb(255, 206, 70)
-/** The chick, its beak; the dish and its rim; the bench's wood and its darker edge. */
-export const chickColor = Color.rgb(255, 222, 60)
-export const beakColor = Color.rgb(255, 140, 30)
-export const dishColor = Color.rgb(236, 246, 255)
-export const dishRim = Color.rgb(176, 208, 246)
-export const benchColor = Color.rgb(196, 126, 70)
-export const benchEdge = Color.rgb(120, 70, 38)
 /** Dots on the face: (u, v) as fractions of its width and height. */
 export const dots: readonly Readonly<Vec2>[] = [
   { x: -0.22, y: -0.2 }, { x: 0.2, y: -0.24 }, { x: 0.02, y: 0.02 }, { x: -0.24, y: 0.22 }, { x: 0.24, y: 0.18 },
@@ -189,16 +184,11 @@ export function faceAt(_face: Face, _u: number, _v: number, _out: Vec2): Vec2 {
   return notPorted('ClueThing.Face.at')
 }
 
-/** Where things go on a shape: its face is `du` across (fractions of its width; the moon's on its
+/** Where things go on a painted body: its face is `du` across (fractions of its width; the moon's on its
  *  thick left side, the fish's on its body) and `k` of the usual size; above the face its top is at
  *  `top` and below it its bottom at `bottom` (fractions of its height), and a hat or chick on it is
  *  `hat` of the usual size. Swift defaults: du 0, k 1, top −0.5, bottom 0.5, hat 1. */
 export type FaceLayout = { du: number; k: number; top: number; bottom: number; hat: number }
-
-/** The shader-drawn shapes' face layouts (a shared constant per shape). */
-export function faceLayout(_shape: ThingShape): Readonly<FaceLayout> {
-  return notPorted('ClueThing.faceLayout')
-}
 
 /** How the painted art (`MeadowArt`) sits on it, fractions of its size: each body's visible width
  *  (of the squashed width, `fill`), where things go on each painted body (`layout`: the moon is
@@ -248,8 +238,8 @@ export function makePose(): Pose {
   return notPorted('ClueThing.Pose.init')
 }
 
-/** Draws it in the world camera view (spec 9.2's layers), painted when `art` is there, from shader
- *  shapes otherwise. `dtBack` = how far behind the latest step to draw (interpolation:
+/** Draws it in the world camera view (spec 9.2's layers), painted from `art` (the Swift's shader
+ *  stand-ins for a null `art` are not ported). `dtBack` = how far behind the latest step to draw (interpolation:
  *  (1 − alpha) × dt). */
 export function draw(
   _thing: ClueThing, _r: Quads.Quads, _dtBack = 0, _art: MeadowArt | null = null, _sightArt: SkySightArt | null = null,
@@ -265,7 +255,8 @@ export function drawToy(_r: Quads.Quads, _look: ThingLook, _p: Pose, _art: Meado
 }
 
 /** The bench a toy sits on, `width` across, standing on `groundY` with its seat's top at `seatTop`:
- *  painted (stretched or squeezed upright to fit) or a wooden seat on two legs. */
+ *  painted (stretched or squeezed upright to fit); nothing with `art` null (the Swift's wooden seat
+ *  on two legs is a stand-in, not ported). */
 export function drawBench(
   _r: Quads.Quads, _art: MeadowArt | null, _x: number, _groundY: number, _seatTop: number, _width: number, _alpha = 1,
 ): void {
