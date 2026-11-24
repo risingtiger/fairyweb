@@ -1,6 +1,7 @@
 // Port of FairyWings/App/FinaleAutopilot.swift
 import type * as InputState from '../engine/input/inputState'
 import type * as Pointer from '../engine/input/pointer'
+import { f32, f32Add, f32Sub } from '../engine/core/math'
 import type { Vec2 } from '../engine/core/math'
 import type * as Game from '../game/game'
 import * as FinaleStory from '../game/quest/finaleStory'
@@ -55,7 +56,7 @@ export function create(beatPause: boolean): FinaleAutopilot {
 
 export function holding(pilot: FinaleAutopilot, dt: number): boolean {
   if (pilot.pauseLeft <= 0) return false
-  pilot.pauseLeft -= dt
+  pilot.pauseLeft = f32Sub(pilot.pauseLeft, dt)
   return true
 }
 
@@ -65,7 +66,7 @@ function beat(pilot: FinaleAutopilot, name: string, game: Game.Game): void {
   pilot.beats.add(name)
   console.log(`[beat] ${name} t=${game.time.toFixed(2)} phase=${Story.phaseName(game.story)} ` +
     `x=${game.player.x.toFixed(0)} y=${game.player.y.toFixed(0)}`)
-  if (pilot.beatPause) pilot.pauseLeft = Tuning.beatHold
+  if (pilot.beatPause) pilot.pauseLeft = f32(Tuning.beatHold)
 }
 
 /**
@@ -81,17 +82,17 @@ export function drive(
   const t = story.phaseTime
   switch (story.phase) {
     case 'arrive':
-      if (game.player.levitating && t > 1.4) beat(pilot, 'floatingDown', game)
+      if (game.player.levitating && t > f32(1.4)) beat(pilot, 'floatingDown', game)
       if (game.player.grounded) beat(pilot, 'landed', game)
       return false
     case 'gift':
-      if (t > 0.6) beat(pilot, 'wingsGlide', game)
+      if (t > f32(0.6)) beat(pilot, 'wingsGlide', game)
       return false
     case 'party':
-      if (t > 0.5) beat(pilot, 'wingsOn', game)
+      if (t > f32(0.5)) beat(pilot, 'wingsOn', game)
       return false
     case 'thanks':
-      if (t > 1.5) beat(pilot, 'pipThanks', game)
+      if (t > f32(1.5)) beat(pilot, 'pipThanks', game)
       return false
     case 'choose':
       return choose(pilot, story, game, dt, now, out)
@@ -99,7 +100,7 @@ export function drive(
       if (t > 1) beat(pilot, 'yes', game)
       return false
     case 'flyOff':
-      if (t > 0.8) beat(pilot, 'flyingOff', game)
+      if (t > f32(0.8)) beat(pilot, 'flyingOff', game)
       if (story.ending > 0.5) beat(pilot, 'fading', game)
       return false
     case 'end':
@@ -115,16 +116,16 @@ function choose(
   const answers = story.answers
   if (!SentenceSign.settled(answers)) return false
   beat(pilot, 'answers', game)
-  pilot.chooseClock += dt
+  pilot.chooseClock = f32Add(pilot.chooseClock, dt)
   if (pilot.tapping < 0) {
-    const next = pilot.chooseClock >= Tuning.yesAfter ? 0
-      : pilot.chooseClock >= Tuning.noAfter && story.answer !== 1 ? 1 : -1
+    const next = pilot.chooseClock >= f32(Tuning.yesAfter) ? 0
+      : pilot.chooseClock >= f32(Tuning.noAfter) && story.answer !== 1 ? 1 : -1
     if (next < 0) return false
     pilot.tapping = next
     pilot.tapAt = now
-    pilot.tapLeft = Tuning.tapHold
+    pilot.tapLeft = f32(Tuning.tapHold)
   }
-  pilot.tapLeft -= dt
+  pilot.tapLeft = f32Sub(pilot.tapLeft, dt)
   const w = pilot.tapping
   if (pilot.tapLeft <= 0) {
     pilot.tapping = -1

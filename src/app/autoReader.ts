@@ -1,5 +1,5 @@
 // Port of FairyWings/App/AutoReader.swift
-import { lerp, sat } from '../engine/core/math'
+import { f32, f32Add, lerp, sat } from '../engine/core/math'
 import type { Vec2 } from '../engine/core/math'
 import type * as Pointer from '../engine/input/pointer'
 import type * as WandStream from '../game/fx/wandStream'
@@ -66,7 +66,7 @@ export function read(
     auto.move = 'wait'
     auto.clock = 0
   }
-  auto.clock += dt
+  auto.clock = f32Add(auto.clock, dt)
   if (r.step === 'off') return false
   if (r.step === 'sounds') return sounds(auto, r, sign, stream, now, ok, beat, out)
   return swipeWord(auto, r, sign, now, ok, beat, out)
@@ -80,21 +80,21 @@ function sounds(
   const n = ReadAlong.currentLetter(r)
   switch (auto.move) {
     case 'wait':
-      if (auto.clock <= Tuning.tapAfter) return false
+      if (auto.clock <= f32(Tuning.tapAfter)) return false
       auto.move = 'press'
       auto.clock = 0
       auto.pressAt = now
       return at(auto, sign, n, -1, 0, n, out)
     case 'press':
       if (r.lit >= 0 && stream.reach >= 1) beat('letterLit')
-      if (auto.clock > Tuning.tapHold) {
+      if (auto.clock > f32(Tuning.tapHold)) {
         auto.move = 'release'
         auto.clock = 0
         return false
       }
       return at(auto, sign, n, -1, 0, n, out)
     case 'release':
-      if (auto.clock > Tuning.okAfter) {
+      if (auto.clock > f32(Tuning.okAfter)) {
         ok()
         auto.move = 'okSent'
         auto.clock = 0
@@ -102,7 +102,7 @@ function sounds(
       return false
     case 'okSent':
     case 'swipe':
-      if (auto.clock > Tuning.retryAfter) {
+      if (auto.clock > f32(Tuning.retryAfter)) {
         auto.move = 'wait'
         auto.clock = 0
       }
@@ -119,13 +119,13 @@ function swipeWord(
   const last = first + SentenceSign.letterCountOfWord(sign, r.word) - 1
   switch (auto.move) {
     case 'wait':
-      if (auto.clock <= Tuning.swipeAfter) return false
+      if (auto.clock <= f32(Tuning.swipeAfter)) return false
       auto.move = 'swipe'
       auto.clock = 0
       auto.pressAt = now
       return at(auto, sign, first, -1, 0, first, out)
     case 'swipe':
-      if (auto.clock > Tuning.swipeFor + 0.1) {
+      if (auto.clock > f32Add(f32(Tuning.swipeFor), 0.1)) {
         auto.move = 'release'
         auto.clock = 0
         return false
@@ -133,7 +133,7 @@ function swipeWord(
       return at(auto, sign, first, last, sat(auto.clock / Tuning.swipeFor), first, out)
     case 'release':
       if (r.swipes > 0) beat('wordSwiped')
-      if (auto.clock > Tuning.wordOkAfter) {
+      if (auto.clock > f32(Tuning.wordOkAfter)) {
         ok()
         auto.move = 'okSent'
         auto.clock = 0
@@ -141,7 +141,7 @@ function swipeWord(
       return false
     case 'okSent':
     case 'press':
-      if (auto.clock > Tuning.retryAfter) {
+      if (auto.clock > f32(Tuning.retryAfter)) {
         auto.move = 'wait'
         auto.clock = 0
       }

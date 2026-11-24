@@ -1,4 +1,5 @@
 // Port of FairyWings/Game/Quest/VoiceCues.swift
+import { f32 } from '../../engine/core/math'
 import * as Npc from '../actors/npc'
 import * as AudioMix from '../config/audioMix'
 import * as ReadingQuest from './readingQuest'
@@ -118,7 +119,7 @@ export function update(cues: VoiceCues, phase: ReadingQuest.Phase, phaseTime: nu
   for (let i = 0; i < cueList.length; i++) {
     if (cues.firedThisVisit[i]) continue
     const cue = cueList[i]!
-    if (cue.phase !== phase || phaseTime < cue.at) continue
+    if (cue.phase !== phase || phaseTime < f32(cue.at)) continue
     cues.firedThisVisit[i] = true
     if (cue.oncePerSession && cues.played[i]) continue
     cues.played[i] = true
@@ -131,7 +132,8 @@ export function update(cues: VoiceCues, phase: ReadingQuest.Phase, phaseTime: nu
 function say(cues: VoiceCues, line: AudioMix.Line, now: number): void {
   if (cues.voice !== null) cues.voice.say(line.file, now)
   // Lines queue one after another, so a line cued while another runs ends after it.
-  cues.speakingUntil = Math.max(cues.speakingUntil, now) + line.seconds
+  // The Swift adds `Double(line.seconds)`: the Float length, widened.
+  cues.speakingUntil = Math.max(cues.speakingUntil, now) + f32(line.seconds)
   cues.lastLine = line
   cues.said.push(line.file)
 }

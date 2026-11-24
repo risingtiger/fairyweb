@@ -1,5 +1,5 @@
 // Port of FairyWings/Game/Quest/ReadingQuest.swift
-import { sat } from '../../engine/core/math'
+import { f32, f32Add, f32Sub, sat } from '../../engine/core/math'
 import type { Vec2 } from '../../engine/core/math'
 import type * as InputState from '../../engine/input/inputState'
 import type * as Pointer from '../../engine/input/pointer'
@@ -198,6 +198,13 @@ export const Tuning = {
    */
   farewellBack: 420,
 } as const
+
+/**
+ * Her two answers' lengths as the Swift's `Float` sums (`seconds + pause`), the limits the phase
+ * timer is compared with (docs/PORTING.md §5 "Timers count in 32 bits").
+ */
+const REPLY_FOR = f32Add(f32(AudioMix.Voice.crystalAccept.seconds), Tuning.replyPause)
+const WINGS_REPLY_FOR = f32Add(f32(AudioMix.Voice.crystalWings.seconds), Tuning.wingsReplyPause)
 
 /** The phases where she can't walk (her reply, reading and its party; spec 4.11). */
 export const stillPhases: ReadonlySet<Phase> = new Set<Phase>(['reply', 'toss', 'read', 'wordCheer', 'party', 'walkOff'])
@@ -491,17 +498,17 @@ export function skipTalk(quest: ReadingQuest): void {
   VoiceCues.skip(quest.cues)
   switch (quest.phase) {
     case 'hello':
-      quest.phaseTime = Math.max(quest.phaseTime, Tuning.helloFor)
+      quest.phaseTime = Math.max(quest.phaseTime, f32(Tuning.helloFor))
       Npc.wave(quest.cast.elf, Tuning.waveAfterHello)
       return
     case 'reply':
-      quest.phaseTime = Math.max(quest.phaseTime, Tuning.replyFor)
+      quest.phaseTime = Math.max(quest.phaseTime, REPLY_FOR)
       return
     case 'wingsTalk':
-      quest.phaseTime = Math.max(quest.phaseTime, Tuning.wingsTalkFor)
+      quest.phaseTime = Math.max(quest.phaseTime, f32(Tuning.wingsTalkFor))
       return
     case 'wingsReply':
-      quest.phaseTime = Math.max(quest.phaseTime, Tuning.wingsReplyFor)
+      quest.phaseTime = Math.max(quest.phaseTime, WINGS_REPLY_FOR)
       return
     default:
       return
@@ -544,8 +551,8 @@ export function update(
   quest.lastNow = now
   const player = quest.cast.player
   const elf = quest.cast.elf
-  quest.clock += dt
-  quest.phaseTime += dt
+  quest.clock = f32Add(quest.clock, dt)
+  quest.phaseTime = f32Add(quest.phaseTime, dt)
 
   if (quest.skipReadingPending) {
     quest.skipReadingPending = false
@@ -580,12 +587,12 @@ function stepPhase(quest: ReadingQuest, dt: number, view: Story.QuestView, d: nu
       if (nearElf) meet(quest)
       return
     case 'hello':
-      if (quest.phaseTime < Tuning.helloFor) return
+      if (quest.phaseTime < f32(Tuning.helloFor)) return
       Npc.talk(elf, false)
       enter(quest, d < Tuning.greetLeave ? 'reply' : 'greet')
       return
     case 'reply':
-      if (quest.phaseTime >= Tuning.replyFor) toss(quest, view)
+      if (quest.phaseTime >= REPLY_FOR) toss(quest, view)
       return
     case 'toss':
     case 'read':
@@ -622,7 +629,7 @@ function stepPhase(quest: ReadingQuest, dt: number, view: Story.QuestView, d: nu
       stepWingsTalk(quest, dt)
       return
     case 'wingsReply':
-      if (quest.phaseTime >= Tuning.wingsReplyFor) answered(quest)
+      if (quest.phaseTime >= WINGS_REPLY_FOR) answered(quest)
       return
     case 'walkOff':
       stepWalkOff(quest, dt)
@@ -644,12 +651,12 @@ function meet(quest: ReadingQuest): void {
 /** The elf hops for joy, then sets off once the party is over and he's down. */
 function stepParty(quest: ReadingQuest, dt: number): void {
   const elf = quest.cast.elf
-  quest.hopTimer -= dt
-  if (quest.phaseTime < Tuning.hopUntil && quest.hopTimer <= 0 && !Npc.airborne(elf)) {
+  quest.hopTimer = f32Sub(quest.hopTimer, dt)
+  if (quest.phaseTime < f32(Tuning.hopUntil) && quest.hopTimer <= 0 && !Npc.airborne(elf)) {
     Npc.hop(elf, Tuning.hopSpeed, Tuning.hopGravity)
-    quest.hopTimer = Tuning.hopEvery
+    quest.hopTimer = f32(Tuning.hopEvery)
   }
-  if (quest.phaseTime >= Tuning.partyFor && !Npc.airborne(elf)) setOff(quest)
+  if (quest.phaseTime >= f32(Tuning.partyFor) && !Npc.airborne(elf)) setOff(quest)
 }
 
 /** He leads her toward the field. */
@@ -677,13 +684,13 @@ function stepWingsTalk(quest: ReadingQuest, dt: number): void {
   const player = quest.cast.player
   if (!quest.walkedOver) {
     const arrived = Npc.walkTo(elf, player.x - player.facing * Tuning.followBehind, dt, Tuning.elfRunSpeed)
-    if (arrived || quest.phaseTime >= Tuning.wingsTalkWalkFor) {
+    if (arrived || quest.phaseTime >= f32(Tuning.wingsTalkWalkFor)) {
       quest.walkedOver = true
       Npc.stand(elf)
     }
   }
   if (quest.walkedOver) Npc.lookAt(elf, player.x)
-  if (quest.phaseTime >= Tuning.wingsTalkFor) enter(quest, 'wingsReply')
+  if (quest.phaseTime >= f32(Tuning.wingsTalkFor)) enter(quest, 'wingsReply')
 }
 
 /** Her answer is over: free play to the door, or the walk off. */
@@ -703,7 +710,8 @@ function stepWalkOff(quest: ReadingQuest, dt: number): void {
   Player.walk(player, quest.walkOffFrom + Tuning.walkOffBy)
   Npc.follow(quest.cast.elf, player, null, dt, Tuning.walkOffBehind, Tuning.followSpeed)
   if (quest.ending >= 1) return
-  quest.ending = sat((quest.phaseTime - Tuning.walkOffFadeAfter) / Tuning.walkOffFadeFor)
+  // In Float, as the Swift: its crossing of 1 ends the level on the step iOS does.
+  quest.ending = f32(sat(f32(f32Sub(quest.phaseTime, Tuning.walkOffFadeAfter) / f32(Tuning.walkOffFadeFor))))
   if (quest.ending >= 1 && quest.events !== null) quest.events.storyEnded()
 }
 
@@ -753,7 +761,7 @@ function updateWingsLeaving(quest: ReadingQuest, player: Player.Player): void {
   }
   const m = quest.movedAt
   if (m === null || quest.charmsSent >= charms.length) return
-  const due = m + Tuning.wingsLeaveAfter + quest.charmsSent * Tuning.wingsLeaveStagger
+  const due = f32(f32Add(m, Tuning.wingsLeaveAfter) + f32(quest.charmsSent * f32(Tuning.wingsLeaveStagger)))
   if (quest.clock < due) return
   const charm = charms[quest.charmsSent]!
   const k = quest.charmsSent
@@ -836,7 +844,7 @@ function startParty(quest: ReadingQuest): void {
   Sidekick.react(quest.cast.star, StarFace.StarFace.spin, 1.5, StarFace.StarFace.cheer, 2.5)
   play(quest, 'star')
   Npc.wave(quest.cast.elf, Tuning.partyFor)
-  quest.hopTimer = Tuning.firstHop
+  quest.hopTimer = f32(Tuning.firstHop)
 }
 
 /**

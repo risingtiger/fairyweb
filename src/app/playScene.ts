@@ -1,6 +1,7 @@
 // Port of FairyWings/App/PlayScene.swift
 import type * as FrameDriver from '../engine/core/frameDriver'
 import * as GameLoop from '../engine/core/gameLoop'
+import { f32 } from '../engine/core/math'
 import * as RenderScale from '../engine/core/renderScale'
 import * as MusicPlayer from '../engine/audio/musicPlayer'
 import * as VoiceQueue from '../engine/audio/voiceQueue'
@@ -33,6 +34,13 @@ export const Tuning = {
    * between them, seconds (longer if it's still loading, or the autopilot isn't done).
    */
   floatBeforeNext: 3.5,
+  /**
+   * Web only (no Swift counterpart): the render-scale governor isn't fed a frame this long or longer
+   * (the driver caps a hitch at 0.25 s, so a load stall would count as a slow frame), and stays
+   * paused this long after a new level takes over (its textures upload in the first frames), seconds.
+   */
+  maxScaleSample: 0.25,
+  scaleSettle: 1,
 } as const
 
 /**
@@ -70,6 +78,8 @@ export type PlayScene = {
   // Private.
   autopilot: StoryAutopilot.LevelAutopilot | null
   frameDt: number
+  /** Seconds left before the render scale samples again after a level took over (web only). */
+  scaleHold: number
   /**
    * The simulated clock at the last step (the clock the stories queue voice lines with, so the
    * voice judges a line's wait on it too: the wall clock runs on while the loop drops time).
@@ -105,7 +115,7 @@ export function create(
   const scene: PlayScene = {
     game, input, hud, audio, options, driver: null, renderScale: null,
     autopilot: options.autopilot ? Autopilots.make(game.level, options.beatPause) : null,
-    frameDt: GameLoop.dt, stepNow: 0, statsClock: 0, wingsButtonShown: false, padEnabled: true, nextLevel: null,
+    frameDt: GameLoop.dt, scaleHold: 0, stepNow: 0, statsClock: 0, wingsButtonShown: false, padEnabled: true, nextLevel: null,
     nextLevelNow: false, fingerAim: Pointer.createPointerAim(), pilotAim: Pointer.createPointerAim(),
     stats: HudModel.createHudStats(), resolutionWidth: -1, resolutionHeight: -1, record: null,
   }
@@ -142,7 +152,7 @@ export function readyToMoveOn(scene: PlayScene): boolean {
 /** She has floated between worlds long enough, or the story has faded or whited the scene right out. */
 function gone(game: Game.Game): boolean {
   const exit = game.exit
-  return (LevelExit.inBetween(exit) && exit.stateTime >= Tuning.floatBeforeNext) || game.story.ending() >= 1
+  return (LevelExit.inBetween(exit) && exit.stateTime >= f32(Tuning.floatBeforeNext)) || game.story.ending() >= 1
     || (game.outcome !== null && game.story.whiteout() >= 1)
 }
 
@@ -166,8 +176,10 @@ function moveOnIfReady(scene: PlayScene): void {
   scene.game = next
   scene.autopilot = scene.options.autopilot ? Autopilots.make(next.level, scene.options.beatPause) : null
   if (scene.renderScale !== null) {
+    // A fresh governor, paused a moment more while the new level's textures upload.
     RenderScale.reset(scene.renderScale)
-    RenderScale.setPaused(scene.renderScale, false)
+    RenderScale.setPaused(scene.renderScale, true)
+    scene.scaleHold = Tuning.scaleSettle
   }
 }
 
@@ -180,9 +192,19 @@ export function frameBegan(scene: PlayScene, loop: GameLoop.GameLoop, frameDt: n
   handleToggles(scene, performance.now() / 1000)
   moveOnIfReady(scene)
   // The render scale for this frame, before `Quads.beginFrame` sizes the canvas (web only).
-  if (scene.renderScale !== null && scene.driver !== null) {
-    scene.driver.renderer.renderScale = RenderScale.update(scene.renderScale, frameDt)
+  if (scene.renderScale !== null && scene.driver !== null) feedRenderScale(scene, scene.renderScale, scene.driver, frameDt)
+}
+
+/**
+ * The render scale for this frame, before `Quads.beginFrame` sizes the canvas (web only): a capped
+ * hitch is not a sample, and the governor resumes `Tuning.scaleSettle` after a level took over.
+ */
+function feedRenderScale(scene: PlayScene, rs: RenderScale.RenderScale, driver: FrameDriver.FrameDriver, frameDt: number): void {
+  if (scene.scaleHold > 0) {
+    scene.scaleHold -= frameDt
+    if (scene.scaleHold <= 0) RenderScale.setPaused(rs, false)
   }
+  driver.renderer.renderScale = frameDt >= Tuning.maxScaleSample ? rs.scale : RenderScale.update(rs, frameDt)
 }
 
 /** One step: the reading aim (or the autopilot's), `?skipTalk`, then `Game.step`. */
@@ -197,7 +219,7 @@ export function step(scene: PlayScene, dt: number, now: number): void {
     if (autopilot.drive(game, scene.input.state, dt, now, scene.pilotAim)) aim = scene.pilotAim
   }
   const story = game.story
-  if (scene.options.skipTalk && story.talking() && story.phaseTime() >= Tuning.skipTalkAfter) skipTalk(scene)
+  if (scene.options.skipTalk && story.talking() && story.phaseTime() >= f32(Tuning.skipTalkAfter)) skipTalk(scene)
   Game.step(game, dt, now, scene.input.state, aim)
 }
 

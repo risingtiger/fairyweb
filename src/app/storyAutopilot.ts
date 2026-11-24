@@ -1,5 +1,6 @@
 // Port of FairyWings/App/StoryAutopilot.swift
 // `Autopilots`, declared in StoryAutopilot.swift, is its own module: app/autopilots.ts.
+import { f32, f32Add, f32Sub } from '../engine/core/math'
 import type * as Camera from '../engine/render/camera'
 import * as InputState from '../engine/input/inputState'
 import type * as Pointer from '../engine/input/pointer'
@@ -135,7 +136,7 @@ export function create(beatPause: boolean): StoryAutopilot {
 /** True while the game should hold still (a beat pause); counts it down. */
 export function holding(pilot: StoryAutopilot, dt: number): boolean {
   if (pilot.pauseLeft <= 0) return false
-  pilot.pauseLeft -= dt
+  pilot.pauseLeft = f32Sub(pilot.pauseLeft, dt)
   return true
 }
 
@@ -144,7 +145,7 @@ function beat(pilot: StoryAutopilot, name: string, game: Game.Game): void {
   if (pilot.beats.has(name)) return
   pilot.beats.add(name)
   console.log(`[beat] ${name} t=${game.time.toFixed(2)} phase=${Story.phaseName(game.story)} x=${game.player.x.toFixed(0)}`)
-  if (pilot.beatPause) pilot.pauseLeft = Tuning.beatHold
+  if (pilot.beatPause) pilot.pauseLeft = f32(Tuning.beatHold)
 }
 
 /**
@@ -155,7 +156,7 @@ function beat(pilot: StoryAutopilot, name: string, game: Game.Game): void {
 export function drive(
   pilot: StoryAutopilot, game: Game.Game, input: InputState.InputState, dt: number, now: number, out: Pointer.PointerAim,
 ): boolean {
-  pilot.time += dt
+  pilot.time = f32Add(pilot.time, dt)
   const q = game.readingQuest
   if (q === null) {
     hold(pilot, 0, input, now)
@@ -167,21 +168,21 @@ export function drive(
   let aimed = false
 
   if (pilot.flyOffSeen === null && game.charms.length > 0 && game.charms[0]!.flying) pilot.flyOffSeen = pilot.time
-  if (pilot.flyOffSeen !== null && pilot.time - pilot.flyOffSeen > 0.7) beat(pilot, 'wingsFlyOff', game)
+  if (pilot.flyOffSeen !== null && f32Sub(pilot.time, pilot.flyOffSeen) > f32(0.7)) beat(pilot, 'wingsFlyOff', game)
 
   switch (q.phase) {
     case 'greet':
-      if (pilot.time > 0.3) beat(pilot, 'start', game)
-      if (pilot.time > 1.2 && game.player.x < game.elf.x - 190) keys = Keys.right
+      if (pilot.time > f32(0.3)) beat(pilot, 'start', game)
+      if (pilot.time > f32(1.2) && game.player.x < game.elf.x - 190) keys = Keys.right
       break
     case 'hello':
-      if (q.phaseTime > 0.6) beat(pilot, 'elfHello', game)
+      if (q.phaseTime > f32(0.6)) beat(pilot, 'elfHello', game)
       break
     case 'reply':
-      if (q.phaseTime > 0.6) beat(pilot, 'crystalReply', game)
+      if (q.phaseTime > f32(0.6)) beat(pilot, 'crystalReply', game)
       break
     case 'toss':
-      if (q.phaseTime > 0.55) beat(pilot, 'sentenceTossed', game)
+      if (q.phaseTime > f32(0.55)) beat(pilot, 'sentenceTossed', game)
       break
     case 'read':
       if (ReadingQuest.stars(q) >= 1) beat(pilot, 'starEarned', game)
@@ -190,28 +191,28 @@ export function drive(
     case 'wordCheer':
       break
     case 'party':
-      if (q.phaseTime > 1.0) beat(pilot, 'party', game)
+      if (q.phaseTime > f32(1.0)) beat(pilot, 'party', game)
       break
     case 'lead':
     case 'seek':
-      if (q.phase === 'lead' && q.phaseTime > 1.2) beat(pilot, 'elfLeading', game)
+      if (q.phase === 'lead' && q.phaseTime > f32(1.2)) beat(pilot, 'elfLeading', game)
       keys = travel(pilot, game, q, dt)
       break
     case 'opening':
-      if (q.phaseTime > 0.5) beat(pilot, 'rightCatch', game)
+      if (q.phaseTime > f32(0.5)) beat(pilot, 'rightCatch', game)
       break
     case 'wings': {
       const c = game.ceremony
-      if (q.phaseTime > 0.3) beat(pilot, 'wingsEmerge', game)
-      if (c.phase === 'awaken' && c.phaseTime > 1.6) beat(pilot, 'ceremonyAwaken', game)
-      if (c.phase === 'lift' && c.phaseTime > 1.6) beat(pilot, 'ceremonyLift', game)
+      if (q.phaseTime > f32(0.3)) beat(pilot, 'wingsEmerge', game)
+      if (c.phase === 'awaken' && c.phaseTime > f32(1.6)) beat(pilot, 'ceremonyAwaken', game)
+      if (c.phase === 'lift' && c.phaseTime > f32(1.6)) beat(pilot, 'ceremonyLift', game)
       break
     }
     case 'wingsTalk':
-      if (q.phaseTime > 0.8) beat(pilot, 'wingsWorn', game)
+      if (q.phaseTime > f32(0.8)) beat(pilot, 'wingsWorn', game)
       break
     case 'wingsReply':
-      if (q.phaseTime > 0.6) beat(pilot, 'crystalWingsReply', game)
+      if (q.phaseTime > f32(0.6)) beat(pilot, 'crystalWingsReply', game)
       break
     case 'walkOff':
       if (q.phaseTime > 1) beat(pilot, 'walkingOff', game)
@@ -264,7 +265,7 @@ function travel(pilot: StoryAutopilot, game: Game.Game, q: ReadingQuest.ReadingQ
     return dx > 30 ? Keys.right : dx < -30 ? Keys.left : 0
   }
   if (pilot.jumpLeft > 0) {
-    pilot.jumpLeft -= dt
+    pilot.jumpLeft = f32Sub(pilot.jumpLeft, dt)
     return pilot.airKeys
   }
   if (!p.grounded) {
@@ -282,15 +283,15 @@ function travel(pilot: StoryAutopilot, game: Game.Game, q: ReadingQuest.ReadingQ
   const island = islandFor(course.islands, gi)
   if (island !== null) {
     if (p.x < gap.left - Tuning.islandWait - 40) return Keys.right
-    if (FloatingIsland.isRestingAtStart(island) && FloatingIsland.phaseTime(island) < Tuning.islandFresh) {
-      pilot.jumpLeft = 0.3
+    if (FloatingIsland.isRestingAtStart(island) && FloatingIsland.phaseTime(island) < f32(Tuning.islandFresh)) {
+      pilot.jumpLeft = f32(0.3)
       pilot.airKeys = Keys.right | Keys.jump
       return pilot.airKeys
     }
     return 0
   }
   if (p.x > gap.left - Tuning.jumpBefore) {
-    pilot.jumpLeft = 0.25
+    pilot.jumpLeft = f32(0.25)
     pilot.airKeys = Keys.right | Keys.run | Keys.jump
     return pilot.airKeys
   }
@@ -324,10 +325,10 @@ function field(pilot: StoryAutopilot, game: Game.Game, q: ReadingQuest.ReadingQu
   const target = f.target
   if (!f.started || target === null) return Keys.right
   if (f.things.length > 0 && p.x > f.things[0]!.x - 900) beat(pilot, 'decoys', game)
-  pilot.catchClock += dt
+  pilot.catchClock = f32Add(pilot.catchClock, dt)
   if (pilot.catchJump > 0) {
-    pilot.catchJump -= dt
-    return pilot.catchJump < 0.12 ? Keys.capture : Keys.jump
+    pilot.catchJump = f32Sub(pilot.catchJump, dt)
+    return pilot.catchJump < f32(0.12) ? Keys.capture : Keys.jump
   }
   if (!pilot.wrongCaught) {
     const decoy = decoyAhead(f.things, p.x)
@@ -340,19 +341,22 @@ function field(pilot: StoryAutopilot, game: Game.Game, q: ReadingQuest.ReadingQu
     pilot.catchClock = 0
     return Keys.capture
   }
-  if (pilot.catchClock < 0.4) {
-    if (pilot.catchClock > 0.15) beat(pilot, 'wrongCatch', game)
+  if (pilot.catchClock < f32(0.4)) {
+    if (pilot.catchClock > f32(0.15)) beat(pilot, 'wrongCatch', game)
     return 0
   }
   // Let the knock and the dizzy stars pass.
-  if (pilot.catchClock < 2.2 || !p.grounded || p.state === 'hurt') return 0
+  if (pilot.catchClock < f32(2.2) || !p.grounded || p.state === 'hurt') return 0
+  // NOTE: as in the Swift, a right catch that misses (a "high" thing the jump and catch don't reach)
+  // leaves the script holding nothing from here on: the end-to-end harness's per-level timeout
+  // catches it.
   if (pilot.rightCaught) return 0
   if (p.x < target.x - Tuning.catchFrom - 20) return p.x < target.x - 700 ? Keys.right | Keys.run : Keys.right
   if (p.x > target.x - Tuning.catchFrom + 60) return Keys.left
   pilot.rightCaught = true
   const look = ClueThing.look(target)
   if (look !== null && look.high) {
-    pilot.catchJump = 0.45
+    pilot.catchJump = f32(0.45)
     return Keys.jump
   }
   return Keys.capture
@@ -362,27 +366,27 @@ function field(pilot: StoryAutopilot, game: Game.Game, q: ReadingQuest.ReadingQu
 
 function fly(pilot: StoryAutopilot, game: Game.Game, dt: number): number {
   const p = game.player
-  pilot.flyClock += dt
+  pilot.flyClock = f32Add(pilot.flyClock, dt)
   switch (pilot.flyStage) {
     case 0: // a moment on the grass
-      if (pilot.flyClock > 0.6) flyStage(pilot, 1)
+      if (pilot.flyClock > f32(0.6)) flyStage(pilot, 1)
       return 0
     case 1: // jump…
-      if (pilot.flyClock > 0.2) flyStage(pilot, 2)
+      if (pilot.flyClock > f32(0.2)) flyStage(pilot, 2)
       return Keys.jump
     case 2: // …let go…
-      if (pilot.flyClock > 0.08) flyStage(pilot, 3)
+      if (pilot.flyClock > f32(0.08)) flyStage(pilot, 3)
       return Keys.right
     case 3: // …and again in the air, holding it: fly, climbing
-      if (p.flying && pilot.flyClock > 0.9) beat(pilot, pilot.flights === 0 ? 'flying' : 'flyingAgain', game)
-      if (pilot.flyClock > 1.6) flyStage(pilot, 4)
+      if (p.flying && pilot.flyClock > f32(0.9)) beat(pilot, pilot.flights === 0 ? 'flying' : 'flyingAgain', game)
+      if (pilot.flyClock > f32(1.6)) flyStage(pilot, 4)
       return Keys.right | Keys.jump
     case 4: // keep holding until the wings tire, then she drops and lands
       if (p.grounded) flyStage(pilot, 5)
       return p.flying ? Keys.right | Keys.jump : Keys.right
     case 5: // on the grass: the elf catches up
-      if (pilot.flyClock > 1.4) beat(pilot, pilot.flights === 0 ? 'elfFollowing' : 'elfFollowingAgain', game)
-      if (pilot.flyClock > 1.8) {
+      if (pilot.flyClock > f32(1.4)) beat(pilot, pilot.flights === 0 ? 'elfFollowing' : 'elfFollowingAgain', game)
+      if (pilot.flyClock > f32(1.8)) {
         pilot.flights += 1
         flyStage(pilot, pilot.flights < 2 ? 0 : 6)
       }
@@ -407,7 +411,7 @@ function toDoor(pilot: StoryAutopilot, game: Game.Game, dt: number): number {
   const p = game.player
   const exit = game.exit
   const island = exit.island
-  pilot.doorClock += dt
+  pilot.doorClock = f32Add(pilot.doorClock, dt)
   if (LevelExit.isOpen(exit)) {
     watchDoor(pilot, game)
     return 0
@@ -419,7 +423,7 @@ function toDoor(pilot: StoryAutopilot, game: Game.Game, dt: number): number {
     beat(pilot, 'onIsland', game)
     pilot.doorStage = 0
     if (Math.abs(dx) > 40) return dx > 0 ? Keys.right : Keys.left
-    return Math.trunc(pilot.doorClock / 0.2) % 2 === 0 ? Keys.capture : 0
+    return Math.trunc(f32(pilot.doorClock / f32(0.2))) % 2 === 0 ? Keys.capture : 0
   }
   const steer = dx > 30 ? Keys.right : dx < -30 ? Keys.left : 0
   switch (pilot.doorStage) {
@@ -432,10 +436,10 @@ function toDoor(pilot: StoryAutopilot, game: Game.Game, dt: number): number {
       }
       return 0
     case 1: // jump…
-      if (pilot.doorClock > 0.2) doorStage(pilot, 2)
+      if (pilot.doorClock > f32(0.2)) doorStage(pilot, 2)
       return steer | Keys.jump
     case 2: // …let go…
-      if (pilot.doorClock > 0.08) doorStage(pilot, 3)
+      if (pilot.doorClock > f32(0.08)) doorStage(pilot, 3)
       return steer
     case 3: // …and fly up above it
       if (p.grounded) {

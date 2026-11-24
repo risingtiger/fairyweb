@@ -1,5 +1,5 @@
 // Port of FairyWings/App/AutoFiller.swift
-import { lerp, sat, smooth } from '../engine/core/math'
+import { f32, f32Add, lerp, sat, smooth } from '../engine/core/math'
 import type { Vec2 } from '../engine/core/math'
 import type * as Pointer from '../engine/input/pointer'
 import * as GapSentence from '../game/reading/gapSentence'
@@ -66,8 +66,8 @@ export function fill(
     case 'fill':
       return dragIn(auto, turn, dt, now, beat, out)
     case 'readAll':
-      auto.readFor += dt
-      if (auto.readFor >= Tuning.okAfter) {
+      auto.readFor = f32Add(auto.readFor, dt)
+      if (auto.readFor >= f32(Tuning.okAfter)) {
         ok()
         auto.readFor = 0
         beat('sentenceRead')
@@ -89,8 +89,8 @@ function catchFlying(
 ): boolean {
   const ch = turn.flying
   if (PhonicsChallenge.hasPicked(ch)) {
-    auto.pickedFor += dt
-    if (auto.pickedFor >= Tuning.okAfter) {
+    auto.pickedFor = f32Add(auto.pickedFor, dt)
+    if (auto.pickedFor >= f32(Tuning.okAfter)) {
       ok()
       auto.pickedFor = 0
       beat('letterCaught')
@@ -110,9 +110,9 @@ function dragIn(
   const gaps = turn.gaps
   if (auto.dragging) {
     // The finger glides up to the gap, waits a moment and lets go.
-    const t = auto.dragTime + dt
+    const t = f32Add(auto.dragTime, dt)
     auto.dragTime = t
-    if (t < Tuning.dragFor + Tuning.releaseAfter) {
+    if (t < f32Add(f32(Tuning.dragFor), Tuning.releaseAfter)) {
       const k = smooth(sat(t / Tuning.dragFor))
       return press(out, lerp(auto.from.x, auto.to.x, k), lerp(auto.from.y, auto.to.y, k), auto.from.x, auto.from.y, auto.pressAt)
     }
@@ -121,8 +121,8 @@ function dragIn(
     beat('gapFilled')
     return false
   }
-  auto.waitFor += dt
-  if (auto.waitFor <= Tuning.dragAfter || !GapSentence.trayReady(gaps)) return false
+  auto.waitFor = f32Add(auto.waitFor, dt)
+  if (auto.waitFor <= f32(Tuning.dragAfter) || !GapSentence.trayReady(gaps)) return false
   if (!GapSentence.dropPoint(gaps, auto.to) || !GapSentence.rightTile(gaps, auto.from)) return false
   auto.pressAt = now
   auto.dragging = true

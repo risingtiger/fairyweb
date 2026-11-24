@@ -1,5 +1,5 @@
 // Port of FairyWings/Game/Quest/FinaleStory.swift
-import { lerp, sat } from '../../engine/core/math'
+import { f32, f32Add, f32Sub, lerp, sat } from '../../engine/core/math'
 import type { Vec2 } from '../../engine/core/math'
 import type * as InputState from '../../engine/input/inputState'
 import type * as Pointer from '../../engine/input/pointer'
@@ -289,8 +289,8 @@ export function update(
   _input: InputState.InputState | null,
 ): void {
   finale.lastNow = now
-  finale.clock += dt
-  finale.phaseTime += dt
+  finale.clock = f32Add(finale.clock, dt)
+  finale.phaseTime = f32Add(finale.phaseTime, dt)
   finale.player.still = true
 
   switch (finale.phase) {
@@ -301,16 +301,16 @@ export function update(
       if (PipWings.reachedWearer(finale.pipWings)) fasten(finale)
       break
     case 'party':
-      if (finale.phaseTime >= Tuning.lineAfter) thank(finale)
+      if (finale.phaseTime >= f32(Tuning.lineAfter)) thank(finale)
       break
     case 'thanks':
-      if (finale.clock >= finale.lineEnds + Tuning.tossAfter) showAnswers(finale, view)
+      if (finale.clock >= f32Add(finale.lineEnds, Tuning.tossAfter)) showAnswers(finale, view)
       break
     case 'choose':
       if (aim !== null) tapped(finale, aim)
       break
     case 'yes':
-      if (finale.clock >= finale.lineEnds - Tuning.flyOffBeforeEnd) liftOff(finale)
+      if (finale.clock >= f32Sub(finale.lineEnds, Tuning.flyOffBeforeEnd)) liftOff(finale)
       break
     case 'flyOff':
     case 'end':
@@ -339,18 +339,18 @@ function enter(finale: FinaleStory, p: Phase): void {
 function floatDown(finale: FinaleStory, dt: number): void {
   const player = finale.player
   if (player.levitating) {
-    const u = sat(finale.phaseTime / Tuning.floatFor)
+    const u = sat(f32(finale.phaseTime / f32(Tuning.floatFor)))
     const e = 1 - (1 - u) * (1 - u)
     const toY = -Tuning.releaseAbove
     Player.levitate(player, lerp(Tuning.startY, toY, e), Tuning.landX)
     const close = Math.abs(player.y - toY) <= Tuning.releaseWithin
-    if (u >= 1 && (close || finale.phaseTime >= Tuning.floatFor + Tuning.releaseLate)) Player.release(player)
+    if (u >= 1 && (close || finale.phaseTime >= f32Add(f32(Tuning.floatFor), Tuning.releaseLate))) Player.release(player)
     return
   }
   if (!player.grounded) return
   if (finale.settledFor === 0) Sidekick.react(finale.star, StarFace.StarFace.happy, 0.8)
-  finale.settledFor += dt
-  if (finale.settledFor < Tuning.giftAfter) return
+  finale.settledFor = f32Add(finale.settledFor, dt)
+  if (finale.settledFor < f32(Tuning.giftAfter)) return
   PipWings.glide(finale.pipWings, finale.elf)
   play(finale, 'toss', 0.6, 1.2)
   Sidekick.react(finale.star, StarFace.StarFace.twinkle, 1.2)
@@ -375,7 +375,7 @@ function fasten(finale: FinaleStory): void {
 function thank(finale: FinaleStory): void {
   const line = AudioMix.Voice.youDidIt
   if (finale.voice !== null) finale.voice.say(line.file, finale.lastNow)
-  finale.lineEnds = finale.clock + line.seconds
+  finale.lineEnds = f32Add(finale.clock, line.seconds)
   enter(finale, 'thanks')
 }
 
@@ -417,7 +417,7 @@ export function choose(finale: FinaleStory, w: number): void {
   Npc.wave(finale.elf, AudioMix.Voice.crystalScary.seconds)
   const line = AudioMix.Voice.crystalScary
   if (finale.voice !== null) finale.voice.say(line.file, finale.lastNow)
-  finale.lineEnds = finale.clock + line.seconds
+  finale.lineEnds = f32Add(finale.clock, line.seconds)
   enter(finale, 'yes')
 }
 
@@ -445,14 +445,15 @@ function liftOff(finale: FinaleStory): void {
  * blurs out.
  */
 function flyOff(finale: FinaleStory, dt: number): void {
-  finale.flyTime += dt
+  finale.flyTime = f32Add(finale.flyTime, dt)
   const flown = flightDistance(finale.flyTime)
   const her = along(finale.herFrom, Tuning.flyTo.x, Tuning.flyTo.y, flown * Tuning.herSpeed, finale.point)
   Player.levitate(finale.player, her.y, her.x)
   const pip = along(finale.pipFrom, Tuning.flyTo.x + Tuning.pipLag.x, Tuning.flyTo.y + Tuning.pipLag.y,
     flown * Tuning.pipSpeed, finale.point)
   Npc.flyTo(finale.elf, pip.x, pip.y, dt, Tuning.pipSpeed)
-  finale.ending = sat((finale.flyTime - Tuning.fadeAfter) / Tuning.fadeFor)
+  // In Float, as the Swift: its crossing of 1 ends the level on the step iOS does.
+  finale.ending = sat(f32(f32Sub(finale.flyTime, Tuning.fadeAfter) / f32(Tuning.fadeFor)))
   if (finale.ending < 1 || finale.phase === 'end') return
   enter(finale, 'end')
   if (finale.events !== null) finale.events.storyEnded()
@@ -485,12 +486,12 @@ export function skipTalk(finale: FinaleStory): void {
   switch (finale.phase) {
     case 'thanks':
       if (finale.voice !== null) finale.voice.skip()
-      finale.lineEnds = finale.clock - Tuning.tossAfter
+      finale.lineEnds = f32Sub(finale.clock, Tuning.tossAfter)
       Npc.talk(finale.elf, false)
       return
     case 'yes':
       if (finale.voice !== null) finale.voice.skip()
-      finale.lineEnds = finale.clock + Tuning.flyOffBeforeEnd
+      finale.lineEnds = f32Add(finale.clock, Tuning.flyOffBeforeEnd)
       return
     default:
       return
