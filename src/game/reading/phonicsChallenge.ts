@@ -229,9 +229,9 @@ function makeSound(text: string): Sound {
   const mid = placed.length === 0 ? 0 : midSum / placed.length
   const strokes: Vec2[] = []
   for (let k = 0; k < letters.length && k < placed.length; k++) {
-    const c = letters[k]!
+    const c = letters[k]
     OrbGlyphs.layout(c)
-    const offX = placed[k]!.x
+    const offX = placed[k].x
     for (const p of StrokeFont.points(font, c, Tuning.strokeSpacing)) {
       strokes.push({ x: p.position.x + offX, y: p.position.y - mid })
     }
@@ -320,8 +320,8 @@ function begin(ch: PhonicsChallenge, now: number): void {
 
 /** Removes `list[k]` and returns it (Swift `remove(at:)`, without the array `splice` makes). */
 function removeAt(list: number[], k: number): number {
-  const v = list[k]!
-  for (let i = k; i < list.length - 1; i++) list[i] = list[i + 1]!
+  const v = list[k]
+  for (let i = k; i < list.length - 1; i++) list[i] = list[i + 1]
   list.length -= 1
   return v
 }
@@ -329,10 +329,10 @@ function removeAt(list: number[], k: number): number {
 /** The next sound from the game's mix for this round; never the same one twice running if there's
  *  any other. */
 function pickSound(ch: PhonicsChallenge): number {
-  const list = ch.mix[Math.min(ch.round, ch.mix.length - 1)]!
-  let k = list[Rng.int(ch.rng, list.length)]!
+  const list = ch.mix[Math.min(ch.round, ch.mix.length - 1)]
+  let k = list[Rng.int(ch.rng, list.length)]
   if (k === ch.lastSound && list.length > 1) {
-    k = list[(list.indexOf(k) + 1 + Rng.int(ch.rng, list.length - 1)) % list.length]!
+    k = list[(list.indexOf(k) + 1 + Rng.int(ch.rng, list.length - 1)) % list.length]
   }
   return k
 }
@@ -347,9 +347,9 @@ export function update(
 ): void {
   ch.t += dt
   if (ch.phase === 'running') stepRunning(ch, dt, now, aim, input)
-  for (let i = 0; i < ch.items.length; i++) if (ch.items[i]!.used) step(ch, i, dt)
+  for (let i = 0; i < ch.items.length; i++) if (ch.items[i].used) step(ch, i, dt)
   keepApart(ch, dt)
-  ch.hasPickedPoint = ch.picked >= 0 && !ch.items[ch.picked]!.passed
+  ch.hasPickedPoint = ch.picked >= 0 && !ch.items[ch.picked].passed
   if (ch.hasPickedPoint) centre(ch, ch.picked, 1, ch.pickedPoint)
   ch.hasStreamEnd = ch.hasPickedPoint
   if (ch.hasStreamEnd) streamStop(ch, ch.picked, tipX, tipY, ch.streamEnd)
@@ -365,6 +365,8 @@ function stepRunning(
 ): void {
   ch.clock += dt
   ch.nextIn -= dt
+  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+  // the first sound leaves on step 48 here, 49 on iOS; then one every 289 steps here, 288 on iOS.
   if (ch.nextIn <= 0 && (ch.piecesMode ? ch.pending.length > 0 : ch.sent < Tuning.perRound)) launch(ch)
   if (aim !== null && aim.pressed && aim.pressedAt !== ch.lastPress) {
     ch.lastPress = aim.pressedAt
@@ -394,39 +396,39 @@ function keepApart(ch: PhonicsChallenge, dt: number): void {
   for (let i = 0; i < items.length; i++) ch.pushWant[i] = 0
   // A sound rushing past (fading out) is leaving: the others needn't clear it.
   for (let i = 0; i < items.length; i++) {
-    const a = items[i]!
+    const a = items[i]
     if (!a.used || a.collected || !(a.delta >= Tuning.fadeOut.upperBound)) continue
     centre(ch, i, 1, ci)
     halfSize(ch, i, hi)
     for (let j = 0; j < items.length; j++) clearNearer(ch, i, j)
   }
   for (let i = 0; i < items.length; i++) {
-    const it = items[i]!
-    if (it.used) it.push = approach(it.push, ch.pushWant[i]!, Tuning.slide * dt)
+    const it = items[i]
+    if (it.used) it.push = approach(it.push, ch.pushWant[i], Tuning.slide * dt)
   }
 }
 
 /** Item `j`, farther than item `i` (whose centre and half size are in `ci`, `hi`), wants to slide
  *  aside to clear it. */
 function clearNearer(ch: PhonicsChallenge, i: number, j: number): void {
-  const b = ch.items[j]!
-  if (j === i || !b.used || b.collected || !(b.delta > ch.items[i]!.delta)) return
+  const b = ch.items[j]
+  if (j === i || !b.used || b.collected || !(b.delta > ch.items[i].delta)) return
   centre(ch, j, 1, cj)
   cj.x -= b.push
   halfSize(ch, j, hj)
   if (!(Math.abs(ci.y - cj.y) < hi.y + hj.y)) return
   const need = hi.x + hj.x + Tuning.clearance * hj.y - Math.abs(cj.x - ci.x)
   if (!(need > 0)) return
-  const away = cj.x !== ci.x ? (cj.x > ci.x ? 1 : -1) : (Tuning.lanes[b.lane]!.x < 0 ? -1 : 1)
-  if (Math.abs(away * need) > Math.abs(ch.pushWant[j]!)) ch.pushWant[j] = away * need
+  const away = cj.x !== ci.x ? (cj.x > ci.x ? 1 : -1) : (Tuning.lanes[b.lane].x < 0 ? -1 : 1)
+  if (Math.abs(away * need) > Math.abs(ch.pushWant[j])) ch.pushWant[j] = away * need
 }
 
 /** Half the size of item `i`'s letters on the screen (with a little room), screen units, into
  *  `out`. */
 function halfSize(ch: PhonicsChallenge, i: number, out: Vec2): Vec2 {
-  const it = ch.items[i]!
+  const it = ch.items[i]
   const h = Tuning.letterHeight * SkyDepth.scale(it.delta)
-  out.x = (0.5 * ch.sounds[it.sound]!.width + 0.25) * h
+  out.x = (0.5 * ch.sounds[it.sound].width + 0.25) * h
   out.y = 0.6 * h
   return out
 }
@@ -434,10 +436,10 @@ function halfSize(ch: PhonicsChallenge, i: number, out: Vec2): Vec2 {
 /** The edge of item `i`'s dusky cloud facing the tip: where the wand's stream stops, so it never
  *  crosses the letters. Into `out`. */
 function streamStop(ch: PhonicsChallenge, i: number, tipX: number, tipY: number, out: Vec2): Vec2 {
-  const it = ch.items[i]!
+  const it = ch.items[i]
   centre(ch, i, 1, c0)
   const h = Tuning.letterHeight * SkyDepth.scale(it.delta)
-  const a = (0.5 * ch.sounds[it.sound]!.width + Tuning.streamStopWide) * h
+  const a = (0.5 * ch.sounds[it.sound].width + Tuning.streamStopWide) * h
   const b = Tuning.streamStopTall * h
   const dx = tipX - c0.x
   const dy = tipY - c0.y
@@ -454,9 +456,9 @@ function streamStop(ch: PhonicsChallenge, i: number, tipX: number, tipY: number,
 
 function launch(ch: PhonicsChallenge): void {
   let slot = -1
-  for (let i = 0; i < ch.items.length && slot < 0; i++) if (!ch.items[i]!.used) slot = i
+  for (let i = 0; i < ch.items.length && slot < 0; i++) if (!ch.items[i].used) slot = i
   if (slot < 0) return
-  const it = ch.items[slot]!
+  const it = ch.items[slot]
   resetItem(it)
   it.used = true
   if (ch.piecesMode) {
@@ -478,7 +480,7 @@ function launch(ch: PhonicsChallenge): void {
   it.delta = Tuning.fromDelta
   it.prevDelta = it.delta
   it.wobble = Rng.range(ch.rng, 0, TAU)
-  formLetters(ch, slot, ch.sounds[it.sound]!, it.lane)
+  formLetters(ch, slot, ch.sounds[it.sound], it.lane)
   ch.sent += 1
   ch.nextIn = Tuning.every
 }
@@ -492,31 +494,33 @@ function otherThanLast(ch: PhonicsChallenge): number {
 /** Slot `slot`'s letters take up sound `s`, scattered at its lane's start on the horizon. */
 function formLetters(ch: PhonicsChallenge, slot: number, s: Sound, lane: number): void {
   for (let k = 0; k < Tuning.maxLetters; k++) {
-    const L = ch.letters[slot * Tuning.maxLetters + k]!
+    const L = ch.letters[slot * Tuning.maxLetters + k]
     if (k >= s.letters.length) {
       OrbLetter.clear(L)
       continue
     }
-    OrbLetter.set(L, s.letters[k]!, ch.rng)
+    OrbLetter.set(L, s.letters[k], ch.rng)
     L.swarm.stiffness = Tuning.stiffness
     L.swarm.damping = Tuning.damping
     L.swarm.form = 1
     L.swarm.jitter = 1.5
-    Swarm.scatter(L.swarm, Tuning.laneStarts[lane]!, ch.horizonY, 4, 0, ch.rng)
+    Swarm.scatter(L.swarm, Tuning.laneStarts[lane], ch.horizonY, 4, 0, ch.rng)
   }
 }
 
 function step(ch: PhonicsChallenge, i: number, dt: number): void {
-  const it = ch.items[i]!
+  const it = ch.items[i]
   it.prevDelta = it.delta
   if (it.collected) {
     it.after += dt
+    // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+    // a burst ends on step 85 either way.
     if (it.after > 0.7) it.used = false
   } else {
     stepFlight(ch, i, it, dt)
   }
   // The letters follow.
-  const s = ch.sounds[it.sound]!
+  const s = ch.sounds[it.sound]
   const scale = SkyDepth.scale(it.delta)
   const h = Tuning.letterHeight * scale
   centre(ch, i, 1, c0)
@@ -524,9 +528,9 @@ function step(ch: PhonicsChallenge, i: number, dt: number): void {
     * smoothstep(Tuning.fadeOut.lowerBound, Tuning.fadeOut.upperBound, it.delta)
   const n = Math.min(s.letters.length, Tuning.maxLetters)
   for (let k = 0; k < n; k++) {
-    const L = ch.letters[i * Tuning.maxLetters + k]!
+    const L = ch.letters[i * Tuning.maxLetters + k]
     OrbLetter.beginStep(L)
-    L.swarm.anchor.x = c0.x + s.xs[k]! * h
+    L.swarm.anchor.x = c0.x + s.xs[k] * h
     L.swarm.anchor.y = c0.y - s.mid * h
     L.swarm.scale = h
     if (it.collected) {
@@ -552,6 +556,8 @@ function stepFlight(ch: PhonicsChallenge, i: number, it: Item, dt: number): void
     ch.events?.phonicsMissed()
   }
   it.after += dt
+  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+  // the grace ends on step 109 either way.
   if (!(it.after > Tuning.grace)) return
   it.used = false
   if (ch.picked === i) ch.picked = -1
@@ -561,11 +567,11 @@ function stepFlight(ch: PhonicsChallenge, i: number, it: Item, dt: number): void
 
 /** The middle of item `i` on the screen, into `out`. */
 function centre(ch: PhonicsChallenge, i: number, alpha: number, out: Vec2): Vec2 {
-  const it = ch.items[i]!
+  const it = ch.items[i]
   const d = lerp(it.prevDelta, it.delta, alpha)
   const s = SkyDepth.scale(d)
-  const lane = Tuning.lanes[it.lane]!
-  const hx = Tuning.laneStarts[it.lane]!
+  const lane = Tuning.lanes[it.lane]
+  const hx = Tuning.laneStarts[it.lane]
   const hy = ch.horizonY
   const k = Math.min(s, 1)
   const wobX = 18 * Math.sin(1.3 * ch.t + it.wobble) * k
@@ -580,11 +586,11 @@ function tap(ch: PhonicsChallenge, px: number, py: number): void {
   let best = -1
   let bestD = Number.MAX_VALUE
   for (let i = 0; i < ch.items.length; i++) {
-    const it = ch.items[i]!
+    const it = ch.items[i]
     if (!it.used || it.collected || it.passed) continue
     const s = SkyDepth.scale(it.delta)
     centre(ch, i, 1, c0)
-    const reach = Math.max(Tuning.tapReach, (0.5 * ch.sounds[it.sound]!.width + 0.6) * Tuning.letterHeight * s)
+    const reach = Math.max(Tuning.tapReach, (0.5 * ch.sounds[it.sound].width + 0.6) * Tuning.letterHeight * s)
     const d = Math.sqrt((px - c0.x) * (px - c0.x) + (py - c0.y) * (py - c0.y))
     if (d < reach && d < bestD) {
       best = i
@@ -592,9 +598,9 @@ function tap(ch: PhonicsChallenge, px: number, py: number): void {
     }
   }
   if (best < 0) return
-  if (ch.picked >= 0) ch.items[ch.picked]!.picked = false
+  if (ch.picked >= 0) ch.items[ch.picked].picked = false
   ch.picked = best
-  ch.items[best]!.picked = true
+  ch.items[best].picked = true
   centre(ch, best, 1, c0)
   const x = c0.x
   const y = c0.y
@@ -608,7 +614,7 @@ export function tapCandidate(ch: PhonicsChallenge, out: Vec2): boolean {
   let found = false
   let bestDelta = 0
   for (let i = 0; i < ch.items.length; i++) {
-    const it = ch.items[i]!
+    const it = ch.items[i]
     if (!it.used || it.picked || it.collected || it.passed) continue
     const d = it.delta
     if (d > 0.8 && d < 1.8 && d > bestDelta) {
@@ -622,14 +628,14 @@ export function tapCandidate(ch: PhonicsChallenge, out: Vec2): boolean {
 
 /** The last sound sent (its letters), if any yet. */
 export function lastLaunched(ch: PhonicsChallenge): string | null {
-  return ch.lastSound >= 0 ? ch.sounds[ch.lastSound]!.text : null
+  return ch.lastSound >= 0 ? ch.sounds[ch.lastSound].text : null
 }
 
 /** Item `i` counts for `worstOverlap`: on show, not rushing past. */
 function shownForOverlap(ch: PhonicsChallenge, i: number): boolean {
-  const it = ch.items[i]!
+  const it = ch.items[i]
   return it.used && !it.collected && it.delta >= Tuning.fadeOut.upperBound
-    && ch.letters[i * Tuning.maxLetters]!.opacity > 0.3
+    && ch.letters[i * Tuning.maxLetters].opacity > 0.3
 }
 
 /** For tests: the most any two sounds on show overlap now (their letters' boxes, as a fraction of
@@ -649,13 +655,13 @@ export function worstOverlap(ch: PhonicsChallenge): number {
 function overlap(ch: PhonicsChallenge, i: number, j: number): number {
   centre(ch, i, 1, ci)
   centre(ch, j, 1, cj)
-  const a = ch.items[i]!
-  const b = ch.items[j]!
+  const a = ch.items[i]
+  const b = ch.items[j]
   const hI = Tuning.letterHeight * SkyDepth.scale(a.delta)
   const hJ = Tuning.letterHeight * SkyDepth.scale(b.delta)
-  const aix = 0.5 * ch.sounds[a.sound]!.width * hI
+  const aix = 0.5 * ch.sounds[a.sound].width * hI
   const aiy = 0.5 * hI
-  const ajx = 0.5 * ch.sounds[b.sound]!.width * hJ
+  const ajx = 0.5 * ch.sounds[b.sound].width * hJ
   const ajy = 0.5 * hJ
   const ox = Math.max(0, Math.min(ci.x + aix, cj.x + ajx) - Math.max(ci.x - aix, cj.x - ajx))
   const oy = Math.max(0, Math.min(ci.y + aiy, cj.y + ajy) - Math.max(ci.y - aiy, cj.y - ajy))
@@ -667,14 +673,14 @@ function overlap(ch: PhonicsChallenge, i: number, j: number): number {
 export function worstBaselineSpread(ch: PhonicsChallenge): number {
   let worst = 0
   for (let i = 0; i < ch.items.length; i++) {
-    const it = ch.items[i]!
+    const it = ch.items[i]
     if (!it.used) continue
-    const n = Math.min(ch.sounds[it.sound]!.letters.length, Tuning.maxLetters)
+    const n = Math.min(ch.sounds[it.sound].letters.length, Tuning.maxLetters)
     if (n === 0) continue
     let lo = Infinity
     let top = -Infinity
     for (let k = 0; k < n; k++) {
-      const y = ch.letters[i * Tuning.maxLetters + k]!.swarm.anchor.y
+      const y = ch.letters[i * Tuning.maxLetters + k].swarm.anchor.y
       lo = Math.min(lo, y)
       top = Math.max(top, y)
     }
@@ -692,7 +698,7 @@ export function hasPicked(ch: PhonicsChallenge): boolean {
  *  into light; a sentence's piece is handed over whole (the story keeps its letters). */
 export function grownUpOk(ch: PhonicsChallenge): void {
   if (ch.phase !== 'running' || ch.picked < 0) return
-  const it = ch.items[ch.picked]!
+  const it = ch.items[ch.picked]
   if (!it.used || it.collected) return
   centre(ch, ch.picked, 1, c0)
   const x = c0.x
@@ -710,14 +716,14 @@ export function grownUpOk(ch: PhonicsChallenge): void {
   } else {
     ParticlePool.spray(ch.particles, x, y, SentenceSign.ReadingFX.burst, 1.1)
   }
-  ch.events?.phonicsCollected(ch.sounds[it.sound]!.text, x, y, h)
+  ch.events?.phonicsCollected(ch.sounds[it.sound].text, x, y, h)
 }
 
 /** The letters of the sound she has picked, or null. */
 export function pickedText(ch: PhonicsChallenge): string | null {
   if (ch.picked < 0) return null
-  const it = ch.items[ch.picked]!
-  return it.used ? ch.sounds[it.sound]!.text : null
+  const it = ch.items[ch.picked]
+  return it.used ? ch.sounds[it.sound].text : null
 }
 
 /** The grown-up confirmed from afar the letter she's on (the companion app): the one she picked,
@@ -725,18 +731,28 @@ export function pickedText(ch: PhonicsChallenge): string | null {
  *  the horizon. Returns false when there's nothing to catch. */
 export function confirmNearest(ch: PhonicsChallenge): boolean {
   if (ch.phase !== 'running') return false
-  if (ch.picked < 0 || !ch.items[ch.picked]!.used || ch.items[ch.picked]!.collected) {
-    const best = nearestInAir(ch)
-    if (best >= 0) {
-      pick(ch, best)
-    } else if (ch.piecesMode && ch.pending.length > 0) {
-      collectPending(ch, 0)
-      return true
-    } else {
-      return false
-    }
+  if (pickedInAir(ch)) {
+    grownUpOk(ch)
+    return true
   }
+  const best = nearestInAir(ch)
+  if (best < 0) return collectNextPending(ch)
+  pick(ch, best)
   grownUpOk(ch)
+  return true
+}
+
+/** The picked sound is still in the air and not collected. */
+function pickedInAir(ch: PhonicsChallenge): boolean {
+  if (ch.picked < 0) return false
+  const it = ch.items[ch.picked]
+  return it.used && !it.collected
+}
+
+/** A sentence's next piece still to come is caught at the horizon; false when there is none. */
+function collectNextPending(ch: PhonicsChallenge): boolean {
+  if (!ch.piecesMode || ch.pending.length === 0) return false
+  collectPending(ch, 0)
   return true
 }
 
@@ -744,9 +760,9 @@ export function confirmNearest(ch: PhonicsChallenge): boolean {
 function nearestInAir(ch: PhonicsChallenge): number {
   let best = -1
   for (let i = 0; i < ch.items.length; i++) {
-    const it = ch.items[i]!
+    const it = ch.items[i]
     if (!it.used || it.collected || it.passed) continue
-    if (best < 0 || it.delta < ch.items[best]!.delta) best = i
+    if (best < 0 || it.delta < ch.items[best].delta) best = i
   }
   return best
 }
@@ -758,14 +774,14 @@ export function catchPiece(ch: PhonicsChallenge, text: string): boolean {
   const k = ch.soundIndex.get(text) ?? -1
   if (ch.phase !== 'running' || !ch.piecesMode || k < 0) return false
   if (ch.picked >= 0) {
-    const p = ch.items[ch.picked]!
+    const p = ch.items[ch.picked]
     if (p.used && !p.collected && p.sound === k) {
       grownUpOk(ch)
       return true
     }
   }
   for (let i = 0; i < ch.items.length; i++) {
-    const it = ch.items[i]!
+    const it = ch.items[i]
     if (!it.used || it.collected || it.sound !== k) continue
     pick(ch, i)
     grownUpOk(ch)
@@ -779,19 +795,19 @@ export function catchPiece(ch: PhonicsChallenge, text: string): boolean {
 
 /** Item `i` is the picked one (no tap, no sound: the grown-up's ✓ follows at once). */
 function pick(ch: PhonicsChallenge, i: number): void {
-  if (ch.picked >= 0) ch.items[ch.picked]!.picked = false
+  if (ch.picked >= 0) ch.items[ch.picked].picked = false
   ch.picked = i
-  ch.items[i]!.picked = true
+  ch.items[i].picked = true
 }
 
 /** Piece `pending[n]` is caught before it has flown: it's handed over from the horizon. */
 function collectPending(ch: PhonicsChallenge, n: number): void {
   const k = removeAt(ch.pending, n)
   ch.collected += 1
-  const x = Tuning.laneStarts[0]!
+  const x = Tuning.laneStarts[0]
   const y = ch.horizonY
   ParticlePool.spray(ch.particles, x, y, SentenceSign.ReadingFX.wandSplash, 1.4)
-  ch.events?.phonicsCollected(ch.sounds[k]!.text, x, y, Tuning.letterHeight * SkyDepth.scale(Tuning.fromDelta))
+  ch.events?.phonicsCollected(ch.sounds[k].text, x, y, Tuning.letterHeight * SkyDepth.scale(Tuning.fromDelta))
 }
 
 /** Ends the challenge now (the grown-ups panel's skip): every sound still to come (and, for a
@@ -802,14 +818,14 @@ export function skip(ch: PhonicsChallenge): void {
     for (const it of ch.items) if (it.used && !it.collected) ch.pending.push(it.sound)
     for (const k of ch.pending) {
       ch.collected += 1
-      showerCollect(ch, ch.sounds[k]!.text)
+      showerCollect(ch, ch.sounds[k].text)
     }
     ch.pending.length = 0
   }
   while (!ch.piecesMode && ch.sent < Tuning.perRound) {
     ch.sent += 1
     ch.collected += 1
-    showerCollect(ch, ch.sounds[ch.lastSound >= 0 ? ch.lastSound : 0]!.text)
+    showerCollect(ch, ch.sounds[ch.lastSound >= 0 ? ch.lastSound : 0].text)
   }
   for (const it of ch.items) it.used = false
   ch.picked = -1
@@ -832,7 +848,7 @@ export function reset(ch: PhonicsChallenge): void {
  *  a puff of sparkles, nothing more comes and nothing counts. */
 export function stop(ch: PhonicsChallenge): void {
   for (let i = 0; i < ch.items.length; i++) {
-    const it = ch.items[i]!
+    const it = ch.items[i]
     if (!it.used) continue
     if (!it.collected) {
       centre(ch, i, 1, c0)
@@ -862,7 +878,7 @@ export function draw(ch: PhonicsChallenge, r: Quads.Quads, alpha: number): void 
   // Far first.
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < ch.items.length; i++) {
-      const it = ch.items[i]!
+      const it = ch.items[i]
       if (!it.used) continue
       const far = it.delta > 2.5
       if ((pass === 0) !== far) continue
@@ -873,11 +889,11 @@ export function draw(ch: PhonicsChallenge, r: Quads.Quads, alpha: number): void 
 
 /** One flying sound: the soft white line along its strokes, the gold ring when picked, its orbs. */
 function drawItem(ch: PhonicsChallenge, r: Quads.Quads, i: number, alpha: number): void {
-  const it = ch.items[i]!
+  const it = ch.items[i]
   centre(ch, i, alpha, c0)
   const s = SkyDepth.scale(lerp(it.prevDelta, it.delta, alpha))
-  const s0 = ch.sounds[it.sound]!
-  const shown = ch.letters[i * Tuning.maxLetters]!.opacity
+  const s0 = ch.sounds[it.sound]
+  const shown = ch.letters[i * Tuning.maxLetters].opacity
   const h = Tuning.letterHeight * s
   // The letters' strokes, soft white (pale gold when picked), so their shapes read at once.
   if (shown > 0.01) {
@@ -894,5 +910,5 @@ function drawItem(ch: PhonicsChallenge, r: Quads.Quads, i: number, alpha: number
     Quads.shape(r, Shape.ring, c0.x, c0.y + 0.08 * h, size, 1.75 * h, PICKED_RING, g, Blend.alpha, 0.07)
   }
   const n = Math.min(s0.letters.length, Tuning.maxLetters)
-  for (let k = 0; k < n; k++) OrbLetter.draw(ch.letters[i * Tuning.maxLetters + k]!, r, alpha, ch.t)
+  for (let k = 0; k < n; k++) OrbLetter.draw(ch.letters[i * Tuning.maxLetters + k], r, alpha, ch.t)
 }

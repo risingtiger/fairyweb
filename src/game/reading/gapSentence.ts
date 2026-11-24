@@ -293,7 +293,7 @@ export function gapsLeft(g: GapSentence): number {
  *  when none is. */
 export function pickedPoint(g: GapSentence, out: Vec2): boolean {
   if (g.dragging < 0) return false
-  body(g.tiles[g.dragging]!, out)
+  body(g.tiles[g.dragging], out)
   return true
 }
 
@@ -304,7 +304,7 @@ export function isDragging(g: GapSentence): boolean {
 
 /** What goes in the current gap (null when there's none). */
 export function wanted(g: GapSentence): string | null {
-  return g.current >= 0 ? g.gaps[g.current]!.text : null
+  return g.current >= 0 ? g.gaps[g.current].text : null
 }
 
 // MARK: Driving
@@ -344,7 +344,7 @@ export function startPick(
   const word = Math.min(Math.max(missing, 0), Math.max(sign.wordCount - 1, 0))
   const first = SentenceSign.firstLetter(sign, word)
   const count = Math.max(1, SentenceSign.letterCountOfWord(sign, word))
-  const text = WordPick.letters(word >= 0 && word < words.length ? words[word]! : '')
+  const text = WordPick.letters(word >= 0 && word < words.length ? words[word] : '')
   g.gaps = [{ first, count, text, filled: false }]
   for (let k = 0; k < count; k++) SentenceSign.setBlank(sign, first + k, true)
   resetChallenge(g, now)
@@ -352,7 +352,7 @@ export function startPick(
   const n = Math.min(choices.length, Tuning.maxPieces)
   for (let k = 0; k < n; k++) {
     const x = (k - (choices.length - 1) / 2) * 500
-    add(g, choices[k]!, x, 700, Tuning.trayHeight)
+    add(g, choices[k], x, 700, Tuning.trayHeight)
   }
 }
 
@@ -377,7 +377,7 @@ export function add(g: GapSentence, text: string, x: number, y: number, height: 
   const font = StrokeFont.shared
   const placed = StrokeFont.layout(font, text)
   const chars = Array.from(text)
-  const tile = g.tiles[i]!
+  const tile = g.tiles[i]
   resetTile(tile)
   tile.used = true
   tile.text = text
@@ -389,8 +389,8 @@ export function add(g: GapSentence, text: string, x: number, y: number, height: 
   tile.mid = placed.length === 0 ? 0 : midSum / placed.length
   tile.width = StrokeFont.width(font, text)
   for (let k = 0; k < chars.length && k < placed.length; k++) {
-    const offX = placed[k]!.x
-    for (const q of StrokeFont.points(font, chars[k]!, Tuning.strokeSpacing)) {
+    const offX = placed[k].x
+    for (const q of StrokeFont.points(font, chars[k], Tuning.strokeSpacing)) {
       tile.strokes.push({ x: q.position.x + offX, y: q.position.y - tile.mid })
     }
   }
@@ -409,20 +409,20 @@ export function add(g: GapSentence, text: string, x: number, y: number, height: 
 }
 
 function firstFreeTile(g: GapSentence): number {
-  for (let i = 0; i < g.tiles.length; i++) if (!g.tiles[i]!.used) return i
+  for (let i = 0; i < g.tiles.length; i++) if (!g.tiles[i].used) return i
   return -1
 }
 
 /** Tile `i`'s letters take up its characters, formed at once where it is. */
 function formTileLetters(g: GapSentence, i: number, chars: readonly string[], placedCount: number, height: number): void {
-  const tile = g.tiles[i]!
+  const tile = g.tiles[i]
   for (let k = 0; k < Tuning.maxLetters; k++) {
-    const L = g.letters[i * Tuning.maxLetters + k]!
+    const L = g.letters[i * Tuning.maxLetters + k]
     if (k >= placedCount || k >= chars.length) {
       OrbLetter.clear(L)
       continue
     }
-    OrbLetter.set(L, chars[k]!, g.rng)
+    OrbLetter.set(L, chars[k], g.rng)
     L.opacity = 1
     L.swarm.form = 1
     L.swarm.stiffness = 30
@@ -440,7 +440,7 @@ export function showSentence(g: GapSentence, fromX: number, fromY: number): void
   if (g.phase !== 'collecting') return
   SentenceSign.toss(g.sign, fromX, fromY)
   for (let i = 0; i < g.tiles.length; i++) {
-    const tile = g.tiles[i]!
+    const tile = g.tiles[i]
     if (tile.used && !tile.gone) comeBack(tile)
   }
   layOutTray(g)
@@ -504,6 +504,8 @@ export function update(
       }
       break
     case 'cheering':
+      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+      // the cheer ends on its 313th step here, its 312th on iOS.
       if (g.phaseTime >= Tuning.cheerFor) enter(g, 'done')
       break
     case 'idle':
@@ -530,7 +532,7 @@ function nextGap(g: GapSentence): void {
     if (g.wholeWord) {
       SentenceSign.setFocusWord(g.sign, -1, false)
     } else {
-      SentenceSign.setFocusLetters(g.sign, g.gaps[next]!.first, g.gaps[next]!.count)
+      SentenceSign.setFocusLetters(g.sign, g.gaps[next].first, g.gaps[next].count)
     }
     return
   }
@@ -549,7 +551,7 @@ function nextGap(g: GapSentence): void {
 }
 
 function firstOpenGap(g: GapSentence): number {
-  for (let k = 0; k < g.gaps.length; k++) if (!g.gaps[k]!.filled) return k
+  for (let k = 0; k < g.gaps.length; k++) if (!g.gaps[k].filled) return k
   return -1
 }
 
@@ -561,6 +563,8 @@ function cheer(g: GapSentence): void {
 /** Whole: now and then a glint runs along the sentence, letter by letter (read it all!). */
 function sweep(g: GapSentence, dt: number): void {
   g.sweepClock += dt
+  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+  // the glint starts again on step 421 here, 420 on iOS.
   if (g.sweepClock >= Tuning.sweepEvery) {
     g.sweepClock = 0
     g.sweepAt = -1
@@ -593,7 +597,7 @@ function grab(g: GapSentence, px: number, py: number): void {
   let best = -1
   let bestD = Number.MAX_VALUE
   for (let i = 0; i < g.tiles.length; i++) {
-    const tile = g.tiles[i]!
+    const tile = g.tiles[i]
     if (!tile.used || tile.gone || (tile.mode !== 'tray' && tile.mode !== 'back')) continue
     body(tile, p0)
     const hw = Math.max(Tuning.grabAtLeast, (0.5 * tile.width + Tuning.grabReach) * tile.height)
@@ -607,7 +611,7 @@ function grab(g: GapSentence, px: number, py: number): void {
     }
   }
   if (best < 0) return
-  const tile = g.tiles[best]!
+  const tile = g.tiles[best]
   g.dragging = best
   setVec(g.finger, px, py)
   tile.mode = 'dragged'
@@ -623,9 +627,9 @@ function drop(g: GapSentence): void {
   const i = g.dragging
   g.dragging = -1
   if (i < 0) return
-  const tile = g.tiles[i]!
-  if (g.current >= 0 && !g.gaps[g.current]!.filled && droppedOnGap(g, tile)) {
-    if (tile.text === g.gaps[g.current]!.text) {
+  const tile = g.tiles[i]
+  if (g.current >= 0 && !g.gaps[g.current].filled && droppedOnGap(g, tile)) {
+    if (tile.text === g.gaps[g.current].text) {
       snap(g, i, g.current)
       return
     }
@@ -645,13 +649,13 @@ function droppedOnGap(g: GapSentence, tile: Tile): boolean {
 /** Piece `i` is the right one for gap `gap`: it snaps in (the gap counts as filled now; the word
  *  hops once it lands). */
 function snap(g: GapSentence, i: number, gap: number): void {
-  const tile = g.tiles[i]!
+  const tile = g.tiles[i]
   tile.mode = 'snapping'
   tile.gap = gap
   setVec(tile.from, tile.at.x, tile.at.y)
   tile.fromHeight = tile.height
   tile.flyTime = 0
-  g.gaps[gap]!.filled = true
+  g.gaps[gap].filled = true
   g.filled += 1
   g.onPick?.(true)
 }
@@ -669,10 +673,10 @@ export function fillCurrent(g: GapSentence): boolean {
  *  word gets its piece. Returns false when there's no gap to fill. */
 export function fillWord(g: GapSentence): boolean {
   if (g.phase !== 'filling' || g.current < 0) return false
-  const w = SentenceSign.word(g.sign, g.gaps[g.current]!.first)
+  const w = SentenceSign.word(g.sign, g.gaps[g.current].first)
   let filledAny = false
   for (let k = 0; k < g.gaps.length; k++) {
-    const gap = g.gaps[k]!
+    const gap = g.gaps[k]
     if (gap.filled || SentenceSign.word(g.sign, gap.first) !== w) continue
     if (fillGap(g, k)) filledAny = true
   }
@@ -682,15 +686,15 @@ export function fillWord(g: GapSentence): boolean {
 /** Gap `k` gets its piece: the one she's dragging if it's the right one, else the right one from the
  *  tray (one she's dragging that isn't flies back). Swift's private `fill(gap:)`. */
 function fillGap(g: GapSentence, k: number): boolean {
-  const gap = g.gaps[k]!
+  const gap = g.gaps[k]
   if (gap.filled) return false
   const want = gap.text
-  const i = g.dragging >= 0 && g.tiles[g.dragging]!.text === want ? g.dragging : spareTileFor(g, want)
+  const i = g.dragging >= 0 && g.tiles[g.dragging].text === want ? g.dragging : spareTileFor(g, want)
   if (i < 0) return false
   if (g.dragging >= 0) {
     const d = g.dragging
     g.dragging = -1
-    if (d !== i) flyBack(g.tiles[d]!)
+    if (d !== i) flyBack(g.tiles[d])
   }
   snap(g, i, k)
   return true
@@ -699,7 +703,7 @@ function fillGap(g: GapSentence, k: number): boolean {
 /** A caught piece spelt `want`, not on its way into a gap and not being dragged, or −1. */
 function spareTileFor(g: GapSentence, want: string): number {
   for (let i = 0; i < g.tiles.length; i++) {
-    const tile = g.tiles[i]!
+    const tile = g.tiles[i]
     if (tile.used && !tile.gone && tile.mode !== 'snapping' && i !== g.dragging && tile.text === want) return i
   }
   return -1
@@ -708,7 +712,7 @@ function spareTileFor(g: GapSentence, want: string): number {
 /** True when (px, py) is on (or near enough) the underlined gap. */
 function onGap(g: GapSentence, px: number, py: number): boolean {
   if (g.current < 0) return false
-  const gap = g.gaps[g.current]!
+  const gap = g.gaps[g.current]
   const a = SentenceSign.letterRect(g.sign, gap.first, rectA)
   const b = SentenceSign.letterRect(g.sign, gap.first + gap.count - 1, rectB)
   const m = Tuning.dropReach * g.sign.letterHeight
@@ -734,6 +738,8 @@ function comeBack(tile: Tile): void {
 
 /** Where `tile` shows now: its place, shaking after a wrong drop. Into `out`. */
 function shown(tile: Tile, out: Vec2): Vec2 {
+  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+  // a shake ends on its 54th step here, its 55th on iOS.
   if (!(tile.shake < Tuning.shakeFor)) {
     setVec(out, tile.at.x, tile.at.y)
     return out
@@ -746,7 +752,7 @@ function shown(tile: Tile, out: Vec2): Vec2 {
 /** Where letter `k` of `tile` is anchored (the piece's middle where it shows), into `out`. */
 function letterAnchor(tile: Tile, k: number, out: Vec2): Vec2 {
   shown(tile, out)
-  setVec(out, out.x + tile.xs[k]! * tile.height, out.y - tile.mid * tile.height)
+  setVec(out, out.x + tile.xs[k] * tile.height, out.y - tile.mid * tile.height)
   return out
 }
 
@@ -793,13 +799,13 @@ function trayPoint(g: GapSentence, tile: Tile, i: number, out: Vec2): Vec2 {
 function stepTiles(g: GapSentence, dt: number): void {
   layOutTray(g)
   for (let i = 0; i < g.tiles.length; i++) {
-    const tile = g.tiles[i]!
+    const tile = g.tiles[i]
     if (!tile.used) continue
     tile.flyTime += dt
     tile.shake += dt
     const big = moveTile(g, tile, i, dt)
     stepTileLetters(g, tile, i, big, dt)
-    if (tile.gone && g.letters[i * Tuning.maxLetters]!.opacity <= 0) tile.used = false
+    if (tile.gone && g.letters[i * Tuning.maxLetters].opacity <= 0) tile.used = false
     if (tile.gone && tile.mode === 'snapping' && tile.gap === g.current) nextGap(g)
   }
 }
@@ -842,6 +848,9 @@ function moveTile(g: GapSentence, tile: Tile, i: number, dt: number): number {
       trayPoint(g, tile, i, p0)
       setVec(tile.at, lerp(tile.from.x, p0.x, u), lerp(tile.from.y, p0.y, u))
       tile.height = lerp(tile.fromHeight, Tuning.trayHeight, u)
+      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+      // back in the tray on step 48 here, 49 on iOS (after a shake: 102 here, 103 on iOS). Coming
+      // (u ≥ 1: step 109) and snapping (step 34) land on the same step either way.
       if (tile.flyTime >= Tuning.backFor) tile.mode = 'tray'
       return 0
     }
@@ -854,11 +863,11 @@ function moveTile(g: GapSentence, tile: Tile, i: number, dt: number): number {
  *  for joy. Returns how far it has grown (0…1). */
 function moveSnapping(g: GapSentence, tile: Tile): number {
   const u = smooth(sat(tile.flyTime / Tuning.snapFor))
-  const gap = g.gaps[tile.gap]!
+  const gap = g.gaps[tile.gap]
   const sign = g.sign
   const H = sign.letterHeight
   const first = SentenceSign.slot(sign, gap.first, slotAt)
-  const toX = first.x - (tile.xs.length > 0 ? tile.xs[0]! : 0) * H
+  const toX = first.x - (tile.xs.length > 0 ? tile.xs[0] : 0) * H
   const toY = first.y + tile.mid * H
   setVec(tile.at, lerp(tile.from.x, toX, u), lerp(tile.from.y, toY, u))
   tile.height = lerp(tile.fromHeight, H, u)
@@ -876,16 +885,22 @@ function land(g: GapSentence, tile: Tile, gap: Gap, toX: number, firstX: number,
   const w = SentenceSign.word(sign, gap.first)
   SentenceSign.celebrate(sign, w)
   ParticlePool.ring(sign.particles, toX + 0.5 * tile.width * H, firstY, 20, 2.6 * H, 0.5, SNAP_RING, 0.09)
+  // NOTE: in Swift the tile is a copy written back after the switch, so during `onFill` the stored
+  // tile still has last step's `at`/`height` and `gone` false; here it already has this step's and
+  // `gone` true. Nothing can tell: the tiles are private and every `onFill` handler (the turn's
+  // `filledWord`, the stories) reads only the sign, `filled` and its own state.
   g.onFill?.(w, { x: firstX, y: firstY })
 }
 
 /** Tile `i`'s letters follow it: small and crisp in the tray, growing like the sentence's letters
  *  into their gap (`big`). */
 function stepTileLetters(g: GapSentence, tile: Tile, i: number, big: number, dt: number): void {
+  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+  // a piece whooshing off is gone on step 84 here, 85 on iOS.
   const off = tile.mode === 'away' && tile.flyTime >= Tuning.awayFor
   const n = Math.min(tile.xs.length, Tuning.maxLetters)
   for (let k = 0; k < n; k++) {
-    const L = g.letters[i * Tuning.maxLetters + k]!
+    const L = g.letters[i * Tuning.maxLetters + k]
     OrbLetter.beginStep(L)
     letterAnchor(tile, k, L.swarm.anchor)
     L.swarm.scale = tile.height
@@ -916,7 +931,7 @@ export function draw(g: GapSentence, r: Quads.Quads, alpha: number): void {
   SentenceSign.draw(g.sign, r, alpha)
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < g.tiles.length; i++) {
-      const tile = g.tiles[i]!
+      const tile = g.tiles[i]
       if (tile.used && (tile.mode === 'dragged') === (pass === 1)) drawTile(g, r, tile, i, alpha)
     }
   }
@@ -924,12 +939,12 @@ export function draw(g: GapSentence, r: Quads.Quads, alpha: number): void {
 
 /** One caught piece: a word's dark plate, the dragged piece's gold glow, the crisp line, its orbs. */
 function drawTile(g: GapSentence, r: Quads.Quads, tile: Tile, i: number, alpha: number): void {
-  const L0 = g.letters[i * Tuning.maxLetters]!
+  const L0 = g.letters[i * Tuning.maxLetters]
   const shownAmount = L0.opacity
   if (!(shownAmount > 0.01)) return
   const h = OrbLetter.scale(L0, alpha)
   const anchor = OrbLetter.anchor(L0, alpha, p0)
-  const ax = anchor.x - (tile.xs.length > 0 ? tile.xs[0]! : 0) * h
+  const ax = anchor.x - (tile.xs.length > 0 ? tile.xs[0] : 0) * h
   const ay = anchor.y + tile.mid * h
   // The crisp line (and a word's plate) fades as the piece grows into its gap.
   const small = 1 - unitFrom(L0.orbScale, Tuning.smallOrbs)
@@ -953,7 +968,7 @@ function drawTile(g: GapSentence, r: Quads.Quads, tile: Tile, i: number, alpha: 
     }
   }
   const n = Math.min(tile.xs.length, Tuning.maxLetters)
-  for (let k = 0; k < n; k++) OrbLetter.draw(g.letters[i * Tuning.maxLetters + k]!, r, alpha, g.t)
+  for (let k = 0; k < n; k++) OrbLetter.draw(g.letters[i * Tuning.maxLetters + k], r, alpha, g.t)
 }
 
 /** 0 at `low`, 1 at 1 (clamped): Swift's private `Float.unitFrom(_:)`. */
@@ -965,7 +980,7 @@ function unitFrom(v: number, low: number): number {
  *  underline, and no outline of its letters to give it away). */
 function drawSlot(g: GapSentence, r: Quads.Quads): void {
   if (g.gaps.length === 0) return
-  const gap = g.gaps[0]!
+  const gap = g.gaps[0]
   const sign = g.sign
   if (gap.filled || !(sign.presence > 0.001)) return
   const a = SentenceSign.letterRect(sign, gap.first, rectA)
@@ -1012,7 +1027,7 @@ function trayTile(g: GapSentence, right: boolean, out: Vec2): boolean {
  *  units) into `out`; false if there's no gap. */
 export function dropPoint(g: GapSentence, out: Vec2): boolean {
   if (g.current < 0) return false
-  const gap = g.gaps[g.current]!
+  const gap = g.gaps[g.current]
   const a = SentenceSign.letterRect(g.sign, gap.first, rectA)
   const b = SentenceSign.letterRect(g.sign, gap.first + gap.count - 1, rectB)
   setVec(out, (a.minX + b.maxX) / 2, (a.minY + a.maxY) / 2 + Tuning.dragLift)

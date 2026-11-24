@@ -579,6 +579,8 @@ function stepPhase(
       if (turn.phase === 'read') ReadAlong.update(turn.reader, aim === null ? null : ReadAlong.setAim(turn.readerAim, aim))
       return
     case 'wordCheer':
+      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+      // the word cheer ends on its 25th step here, its 24th on iOS.
       if (turn.phaseTime < ReadingQuest.Tuning.wordCheerFor) return
       if (turn.currentWord + 1 < turn.sign.wordCount) {
         beginWord(turn, turn.currentWord + 1, now)
@@ -589,6 +591,8 @@ function stepPhase(
     case 'fly':
       if (turn.flying.phase !== 'finished') return
       turn.caughtFor += dt
+      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+      // this one ends on the 97th step either way.
       if (turn.caughtFor > Tuning.sentenceAfter) showGapSentence(turn)
       return
     case 'rise':
@@ -608,6 +612,8 @@ function stepPhase(
       stepAllRead(turn)
       return
     case 'dissolve':
+      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+      // the dissolve ends on its 48th step here, its 49th on iOS.
       if (turn.phaseTime < Tuning.dissolveFor) return
       turn.prepared = false
       enter(turn, 'done')
@@ -617,6 +623,8 @@ function stepPhase(
 
 /** The all-read cheer: over, the words dissolve (or stay up, and the turn is done). */
 function stepAllRead(turn: ReadingTurn): void {
+  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+  // the whole sentence's cheer ends on its 48th step here, its 49th on iOS.
   const over = turn.mode !== 'wholeSentence' ? turn.gaps.phase !== 'cheering' : turn.phaseTime >= Tuning.allReadFor
   if (!over) return
   if (turn.dissolves) {
@@ -635,6 +643,8 @@ function afterPhase(
   input: InputState.InputState | null,
 ): void {
   if (turn.starDue > 0) {
+    // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
+    // the star is rounded up on the 133rd step (counting the one it popped on) either way.
     turn.starDue -= dt
     if (turn.starDue <= 0) roundUpStar(turn)
   }
@@ -859,7 +869,7 @@ function catchWordFlying(turn: ReadingTurn): void {
  *  missing piece; −1 when none is missing (Swift `(picked ?? missing.first)?.word`). */
 function wordToCatch(missing: readonly MarkedSentence.GapPiece[], picked: string | null): number {
   if (picked !== null) for (const p of missing) if (p.text === picked) return p.word
-  return missing.length > 0 ? missing[0]!.word : -1
+  return missing.length > 0 ? missing[0].word : -1
 }
 
 /** What a grown-up's ok counted as, reading the whole sentence: a sound's rising chime, or the word
