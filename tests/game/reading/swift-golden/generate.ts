@@ -58,7 +58,7 @@ const input = {
   pool, layouts, picks,
   dynamicsWords: split('Jump To The Red Leaf That Is Big'), dynamicsWidth: 1440,
   recordSteps: [1, 2, 10, 30, 60, 90, 120, 150, 200, 240, 260, 300, 330, 362, 380, 400, 430, 480, 505, 530, 570, 600],
-  drawSteps: [60, 260, 362, 505],
+  drawSteps: [60, 260, 362, 430, 505],
   readWords: split('A Big Pink Ball'), readScript: readScript(),
 }
 const inputPath = join(work, 'input.json')
