@@ -1,5 +1,5 @@
 // Port of FairyWings/Game/World/ObstacleCourse.swift (FloatingIsland)
-import { lerp, smooth } from '../../engine/core/math'
+import { f32, f32Add, lerp, smooth } from '../../engine/core/math'
 import type * as Span from '../../engine/core/span'
 
 /** Spec 2.5 "Floating islands". */
@@ -64,49 +64,60 @@ export type FloatingIsland = {
 export function create(gap: Span.Span, seed: number, phase: number): FloatingIsland {
   const from = gap.left - Tuning.overlap + Tuning.reach
   const to = gap.right + Tuning.overlap - Tuning.reach
-  const run = Math.abs(to - from) / Tuning.speed
-  const start = position(from, to, run, phase)
+  // Its schedule is a timer (docs/PORTING.md §5): the run, the round trip and the clock are Swift
+  // `Float`s, so it switches between resting and gliding on the step iOS does.
+  const run = f32(Math.abs(to - from) / Tuning.speed)
+  const time = f32(phase)
+  const start = position(from, to, run, time)
   return {
-    from, to, seed, run, period: 2 * (Tuning.rest + run), x: start, prevX: start, time: phase,
+    from, to, seed, run, period: roundTrip(run), x: start, prevX: start, time,
     left: start - Tuning.reach, right: start + Tuning.reach, y: Tuning.surfaceY, moved: 0, movedY: 0,
   }
 }
 
 /** Where the centre is `t` seconds into the cycle (spec 2.5). */
 export function position(from: number, to: number, run: number, t: number): number {
-  const period = 2 * (Tuning.rest + run)
-  let u = t % period
-  if (u < 0) u += period
-  if (u < Tuning.rest) return from
-  u -= Tuning.rest
+  // A timer's arithmetic in 32 bits, as Swift's `Float`s (each step of the schedule compared with
+  // its limits); the eased glide itself stays in doubles.
+  const period = roundTrip(run)
+  const rest = f32(Tuning.rest)
+  let u = f32(t % period)
+  if (u < 0) u = f32(u + period)
+  if (u < rest) return from
+  u = f32(u - rest)
   if (u < run) return lerp(from, to, smooth(u / run))
-  u -= run
-  if (u < Tuning.rest) return to
-  u -= Tuning.rest
+  u = f32(u - run)
+  if (u < rest) return to
+  u = f32(u - rest)
   return lerp(from, to, 1 - smooth(Math.min(1, u / run)))
+}
+
+/** One round trip, 2 (rest + run), in Swift's `Float`s. */
+function roundTrip(run: number): number {
+  return f32(2 * f32(Tuning.rest + run))
 }
 
 /** True while it waits at the near end (`from`). */
 export function isRestingAtStart(island: FloatingIsland): boolean {
-  return phaseTime(island) < Tuning.rest
+  return phaseTime(island) < f32(Tuning.rest)
 }
 
 /** True while it waits at the far end (`to`). */
 export function isRestingAtEnd(island: FloatingIsland): boolean {
   const t = phaseTime(island)
-  return t >= Tuning.rest + island.run && t < 2 * Tuning.rest + island.run
+  return t >= f32(Tuning.rest + island.run) && t < f32(f32(2 * Tuning.rest) + island.run)
 }
 
 /** Seconds into the current round trip. */
 export function phaseTime(island: FloatingIsland): number {
-  const u = island.time % island.period
-  return u < 0 ? u + island.period : u
+  const u = f32(island.time % island.period)
+  return u < 0 ? f32(u + island.period) : u
 }
 
 /** One step: glide, and remember how far it moved (to carry whoever stands on it). */
 export function update(island: FloatingIsland, dt: number): void {
   island.prevX = island.x
-  island.time += dt
+  island.time = f32Add(island.time, dt)
   island.x = position(island.from, island.to, island.run, island.time)
   island.moved = island.x - island.prevX
   // Swift's computed `left`/`right` (the platform's edges follow the centre).

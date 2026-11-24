@@ -120,51 +120,34 @@ type Player = import('../../../src/game/actors/player').Player
 type Quads = import('../../../src/engine/render/quads').Quads
 type MeadowArt = import('../../../src/game/reading/meadowArt').MeadowArt
 
-// The Swift's step: `GameLoop.dt` is `Float(1/120)` there (a hair over 1/120), 1/120 exactly here
-// (docs/engine/logic.md). Fed the Swift's value, timed changes (the flash's 0.5 s, the door's 1.4 s)
-// land on the same step; with 1/120 exactly a sum of steps can fall a hair short and change a step later.
-const dt = Math.fround(GameLoop.dt)
+// The port's own step, 1/120 exactly: its timers count in 32 bits (docs/PORTING.md §5), so timed
+// changes land on the step they land on in the Swift.
+const dt = GameLoop.dt
 const r = {} as Quads
 const asPlayer = (p: StubPlayer): Player => p as unknown as Player
 const art = { texture: {} } as unknown as MeadowArt
 const view = (x: number, y: number, width: number, height = 1080) => ({ x, y, width, height })
-
-/**
- * Swift keeps its clocks and eased values in `Float`s: rounding the record's accumulators to 32 bits
- * after each call reproduces that exactly (a sum of two Floats rounded once is Swift's Float sum), so
- * timed changes land on the very step they do on iOS. The port itself keeps doubles.
- */
-const f32 = Math.fround
-function floatCourse(course: import('../../../src/game/world/obstacleCourse').ObstacleCourse): void {
-  course.time = f32(course.time)
-  course.rescueTime = f32(course.rescueTime)
-  for (const i of course.islands) i.time = f32(i.time)
-}
-function floatExit(exit: import('../../../src/game/world/levelExit').LevelExit): void {
-  exit.time = f32(exit.time)
-  exit.stateTime = f32(exit.stateTime)
-  exit.trailClock = f32(exit.trailClock)
-  exit.flash = f32(exit.flash)
-  exit.door.hint = f32(exit.door.hint)
-  exit.door.open = f32(exit.door.open)
-  exit.door.glare = f32(exit.door.glare)
-  exit.island.time = f32(exit.island.time)
-  exit.island.sway = f32(exit.island.sway)
-}
-function floatWalls(wall: { time: number }): void {
-  wall.time = f32(wall.time)
-}
 
 function toward(v: number, target: number, by: number): number {
   if (Math.abs(target - v) <= by) return target
   return v + (target > v ? by : -by)
 }
 
-/** Compares a TypeScript value with the Swift's: numbers within 0.002 + 2e-6 × |x| (Swift `Float`s,
- *  doubles here); everything else exactly. Reports the first difference's path. */
-function diff(actual: unknown, expected: unknown, path: string): string | null {
+/**
+ * Compares a TypeScript value with the Swift's: everything but numbers exactly (states, flags, call
+ * names, counts — so every timed change lands on the same step), numbers to within `tolerance`. The
+ * world's clocks that only feed sin/cos and positions are doubles here and Swift `Float`s there
+ * (docs/PORTING.md §5): after a dozen seconds of steps a sparkle swinging 60 units at 7 rad/s sits a
+ * few hundredths of a unit apart. Reports the first difference's path and the largest numeric difference seen.
+ */
+function diff(actual: unknown, expected: unknown, path: string, worst: { dev: number; at: string }, tolerance: number): string | null {
   if (typeof expected === 'number' && typeof actual === 'number') {
-    return Math.abs(actual - expected) <= 2e-3 + 2e-6 * Math.abs(expected) ? null : `${path}: ${actual} vs Swift ${expected}`
+    const dev = Math.abs(actual - expected) / (1 + 1e-3 * Math.abs(expected))
+    if (dev > worst.dev) {
+      worst.dev = dev
+      worst.at = path
+    }
+    return dev <= tolerance ? null : `${path}: ${actual} vs Swift ${expected}`
   }
   if (Array.isArray(expected)) {
     if (!Array.isArray(actual)) return `${path}: not an array`
@@ -172,7 +155,7 @@ function diff(actual: unknown, expected: unknown, path: string): string | null {
       return `${path}: ${actual.length} items vs Swift ${expected.length}: ${JSON.stringify(actual).slice(0, 300)} vs ${JSON.stringify(expected).slice(0, 300)}`
     }
     for (let i = 0; i < expected.length; i++) {
-      const dd = diff(actual[i], expected[i], `${path}[${i}]`)
+      const dd = diff(actual[i], expected[i], `${path}[${i}]`, worst, tolerance)
       if (dd !== null) return dd
     }
     return null
@@ -182,7 +165,7 @@ function diff(actual: unknown, expected: unknown, path: string): string | null {
     const keys = Object.keys(expected)
     if (Object.keys(actual).sort().join() !== [...keys].sort().join()) return `${path}: keys ${Object.keys(actual)} vs ${keys}`
     for (const k of keys) {
-      const dd = diff((actual as Record<string, unknown>)[k], (expected as Record<string, unknown>)[k], `${path}.${k}`)
+      const dd = diff((actual as Record<string, unknown>)[k], (expected as Record<string, unknown>)[k], `${path}.${k}`, worst, tolerance)
       if (dd !== null) return dd
     }
     return null
@@ -190,8 +173,11 @@ function diff(actual: unknown, expected: unknown, path: string): string | null {
   return actual === expected ? null : `${path}: ${JSON.stringify(actual)} vs Swift ${JSON.stringify(expected)}`
 }
 
-function same(what: string, actual: unknown, expected: unknown): void {
-  expect(diff(actual, expected, what)).toBeNull()
+/** Numbers within 0.05 units (relative above 1 000): the drawn clocks' drift; everything else exact. */
+function same(what: string, actual: unknown, expected: unknown, tolerance = 0.05): void {
+  const worst = { dev: 0, at: '' }
+  expect(diff(actual, expected, what, worst, tolerance)).toBeNull()
+  console.log(`  ${what}: largest difference ${worst.dev.toExponential(2)} at ${worst.at || '-'}`)
 }
 
 test('the course: layout, islands, rescue and drawing match the Swift', () => {
@@ -223,7 +209,6 @@ test('the course: layout, islands, rescue and drawing match the Swift', () => {
   const steps: unknown[] = []
   for (let i = 0; i < 1500; i++) {
     ObstacleCourse.update(course, dt)
-    floatCourse(course)
     if (p.levitating) {
       p.grounded = false
       p.x = toward(p.x, p.floatX ?? p.x, 5)
@@ -240,7 +225,6 @@ test('the course: layout, islands, rescue and drawing match the Swift', () => {
       p.y = 0
     }
     ObstacleCourse.rescue(course, asPlayer(p), dt)
-    floatCourse(course)
     steps.push([i, p.x, p.y, course.rescuing, course.lastGroundX, take(), course.islands.map((s) => s.x),
       course.islands.map((s) => s.moved)])
     if (i % 300 === 150) frames.push(drawAll(0.25))
@@ -271,7 +255,6 @@ test('the exit ahead of her: states, the door, the flash, between worlds and dra
   const v = view(4200, -600, 1440)
   for (let i = 0; i < 1500; i++) {
     LevelExit.update(exit, dt)
-    floatExit(exit)
     const i0 = exit.island
     if (exit.state < LevelExit.State.opening) {
       p.x = i0.x - 120 + (i < 60 ? 800 - 12 * i : 0)
@@ -284,7 +267,6 @@ test('the exit ahead of her: states, the door, the flash, between worlds and dra
     if (i === 90) opened = LevelExit.tryOpen(exit, asPlayer(p))
     if (i === 30) log.push(['tryEarly', LevelExit.tryOpen(exit, asPlayer(p))])
     LevelExit.direct(exit, asPlayer(p), dt)
-    floatExit(exit)
     steps.push([i, exit.state, exit.stateTime, exit.flash, exit.door.hint, exit.door.open, exit.door.glare, exit.island.x,
       exit.island.moved, exit.island.sway, p.still, p.facing, p.x, p.y, LevelExit.standsOn(exit, asPlayer(p)), opened, take()])
     if (i % 50 === 25) {
@@ -314,7 +296,6 @@ test('the exit where the story says: drifting in, joining the terrain, its own p
   const v = view(300, -700, 1440)
   for (let i = 0; i < 180; i++) {
     LevelExit.update(exit, dt)
-    floatExit(exit)
     LevelExit.drawBehind(exit, r, v, 0.75)
     steps.push([i, exit.state, LevelExit.arrivalLift(exit), terrain.platforms.length, exit.island.x, exit.island.left,
       exit.island.right, take()])
@@ -326,7 +307,6 @@ test('the exit where the story says: drifting in, joining the terrain, its own p
   LevelExit.appear(painted, 0, Terrain.create())
   for (let i = 0; i < 37; i++) {
     LevelExit.update(painted, dt)
-    floatExit(painted)
   }
   LevelExit.drawBehind(painted, r, view(0, -500, 1440), 1)
   same('paintedExit', take(), golden.paintedExit)
@@ -339,7 +319,6 @@ test('the walls: the left wall that follows her and the playfield walls match th
   for (let i = 0; i < 400; i++) {
     p.x = i < 200 ? 3 * i : 600 - 7 * (i - 200)
     LeftWall.update(wall, asPlayer(p), 1440, dt)
-    floatWalls(wall)
     LeftWall.draw(wall, r, view(p.x + 300, -335, 1440), p.x)
     steps.push([i, p.x, wall.furthest, wall.wallX, LeftWall.nearness(wall, p.x), take()])
   }
@@ -352,7 +331,6 @@ test('the walls: the left wall that follows her and the playfield walls match th
   for (let i = 0; i < 300; i++) {
     p.x = -1500 + 11 * i
     SideWalls.update(walls, asPlayer(p), dt)
-    floatWalls(walls)
     SideWalls.draw(walls, r, view(p.x, -400, 1440), p.x)
     side.push([i, p.x, SideWalls.nearness(walls, p.x, -1), SideWalls.nearness(walls, p.x, 1), take()])
   }

@@ -1,5 +1,5 @@
 // Port of FairyWings/Game/World/LevelExit.swift
-import { approach, fract, sat, smooth, TAU, type Vec2 } from '../../engine/core/math'
+import { approach, f32, f32Add, f32Sub, fract, sat, smooth, TAU, type Vec2 } from '../../engine/core/math'
 import * as Terrain from '../../engine/physics/terrain'
 import * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
@@ -235,10 +235,10 @@ export function standsOn(exit: LevelExit, player: Player.Player): boolean {
 export function update(exit: LevelExit, dt: number): void {
   if (exit.state === State.hidden) return
   exit.time += dt
-  exit.stateTime += dt
+  exit.stateTime = f32Add(exit.stateTime, dt)
   SkyIsland.update(exit.island, dt)
   OrbDoor.update(exit.door, dt)
-  if (exit.state === State.arriving && exit.stateTime >= exit.def.arriveTime) {
+  if (exit.state === State.arriving && exit.stateTime >= f32(exit.def.arriveTime)) {
     exit.joining?.platforms.push(exit.island)
     exit.joining = null
     enter(exit, State.waiting)
@@ -296,7 +296,7 @@ function directWaiting(exit: LevelExit, player: Player.Player, dt: number): void
 function directOpening(exit: LevelExit, dt: number): void {
   exit.door.hint = approach(exit.door.hint, 0, Tuning.hintRate * dt)
   exit.door.open = smooth(sat(exit.stateTime / Tuning.openFor))
-  if (exit.stateTime >= Tuning.openFor) enter(exit, State.entering)
+  if (exit.stateTime >= f32(Tuning.openFor)) enter(exit, State.entering)
 }
 
 /** Entering: she walks (or magic carries her) into the doorway; there, the flash begins. */
@@ -306,7 +306,7 @@ function directEntering(exit: LevelExit, player: Player.Player, dt: number): voi
   exit.door.glare = approach(exit.door.glare, 1, dt)
   const atX = Math.abs(player.x - i.x) < Tuning.doorwayX
   const atY = Math.abs(player.y - i.surfaceY) < Tuning.doorwayY
-  if (standsOn(exit, player) && exit.stateTime < Tuning.walkInFor) {
+  if (standsOn(exit, player) && exit.stateTime < f32(Tuning.walkInFor)) {
     Player.walk(player, i.x)
   } else {
     // Off the island (she opened it flying, or slipped off): magic carries her in.
@@ -324,7 +324,7 @@ function directEntering(exit: LevelExit, player: Player.Player, dt: number): voi
 function directFlash(exit: LevelExit, player: Player.Player): void {
   exit.flash = smooth(sat(exit.stateTime / Tuning.flashIn))
   exit.door.glare = 1
-  if (exit.stateTime >= Tuning.flashIn) goBetween(exit, player)
+  if (exit.stateTime >= f32(Tuning.flashIn)) goBetween(exit, player)
 }
 
 /** Between worlds: the flash fades and she floats about, Twinkle's trail round her. */
@@ -334,9 +334,9 @@ function directBetween(exit: LevelExit, player: Player.Player, dt: number): void
   player.facing = 1
   Player.levitate(player, exit.floatAt.y + Tuning.floatBob * Math.sin(TAU * t / Tuning.bobPeriod),
     exit.floatAt.x + Tuning.floatSway * Math.sin(TAU * t / Tuning.swayPeriod))
-  exit.trailClock -= dt
+  exit.trailClock = f32Sub(exit.trailClock, dt)
   if (exit.trailClock > 0) return
-  exit.trailClock += Tuning.trailEvery
+  exit.trailClock = f32Add(exit.trailClock, Tuning.trailEvery)
   const time = exit.time
   Effects.trail(exit.effects, player.x + 70 * Math.sin(3.1 * time), player.y - 120 + 60 * Math.cos(2.3 * time))
 }

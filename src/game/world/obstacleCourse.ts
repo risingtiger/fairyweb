@@ -1,5 +1,5 @@
 // Port of FairyWings/Game/World/ObstacleCourse.swift
-import { fract, TAU } from '../../engine/core/math'
+import { f32, f32Add, fract, TAU } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import * as Span from '../../engine/core/span'
 import * as Terrain from '../../engine/physics/terrain'
@@ -243,12 +243,12 @@ function carryBack(course: ObstacleCourse, player: Player.Player, dt: number): v
     course.rescuing = false
     return
   }
-  course.rescueTime += dt
+  course.rescueTime = f32Add(course.rescueTime, dt)
   const t = course.time
   course.events?.courseRescueTrail(player.x + Math.sin(9 * t) * 50, player.y - 130 + Math.cos(7 * t) * 60)
   const there = Math.abs(player.x - course.rescueX) < Tuning.catchNearX
     && Math.abs(player.y - Tuning.catchLiftY) < Tuning.catchNearY
-  if (course.rescueTime >= Tuning.catchMaxTime || there) {
+  if (course.rescueTime >= f32(Tuning.catchMaxTime) || there) {
     Player.release(player)
     course.rescuing = false
   }

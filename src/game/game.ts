@@ -2,7 +2,7 @@
 import * as ParticlePool from '../engine/fx/particlePool'
 import * as InputState from '../engine/input/inputState'
 import type * as Pointer from '../engine/input/pointer'
-import { clamp, fract, lerp, smooth, TAU } from '../engine/core/math'
+import { clamp, f32, f32Add, f32Sub, fract, lerp, smooth, TAU } from '../engine/core/math'
 import * as Terrain from '../engine/physics/terrain'
 import * as Camera from '../engine/render/camera'
 import * as Color from '../engine/render/color'
@@ -381,7 +381,7 @@ export function step(
   LevelExit.direct(game.exit, player, dt)
   // The elf's behaviours (walk, follow, lead, hop…) ran in the story just now; updating him
   // after them shows what they asked for this step, not the next one.
-  game.quietTime = player.idleTime === 0 || aim !== null ? 0 : game.quietTime + dt
+  game.quietTime = player.idleTime === 0 || aim !== null ? 0 : f32Add(game.quietTime, dt)
   game.elf.herIdle = game.quietTime
   if (game.hasElf) Npc.update(game.elf, dt)
   Effects.headAt(game.effects, player.x, player.y)
@@ -418,10 +418,10 @@ function fillTarget(game: Game): Camera.CameraTarget {
 
 /** Wings fluttering away to hide leave a sparkly trail. */
 function trailFlyingCharms(game: Game, dt: number): void {
-  game.charmTrailClock -= dt
+  game.charmTrailClock = f32Sub(game.charmTrailClock, dt)
   if (game.charmTrailClock > 0) return
-  game.charmTrailClock += Tuning.charmTrailEvery
-  if (game.charmTrailClock < 0) game.charmTrailClock = Tuning.charmTrailEvery
+  game.charmTrailClock = f32Add(game.charmTrailClock, Tuning.charmTrailEvery)
+  if (game.charmTrailClock < 0) game.charmTrailClock = f32(Tuning.charmTrailEvery)
   for (let i = 0; i < game.charms.length; i++) {
     const c = game.charms[i]!
     if (c.flying && !c.hidden) Effects.trail(game.effects, c.x, WingCharm.currentY(c))
