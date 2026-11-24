@@ -23,8 +23,11 @@ export function react(
   Sidekick.react(reactor.star, face(kind), seconds, next === null ? null : face(next), nextSeconds)
 }
 
+/** Twinkle's face (`StarFace.StarFace`). */
+type Face = StarFace.StarFace
+
 /** The sheet expression for a reaction. */
-export function face(kind: SpectacleProtocols.ReactionKind): StarFace.StarFace {
+export function face(kind: SpectacleProtocols.ReactionKind): Face {
   switch (kind) {
     case 'twinkle': return StarFace.StarFace.twinkle
     case 'happy': return StarFace.StarFace.happy

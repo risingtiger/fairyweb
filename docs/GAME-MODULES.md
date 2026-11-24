@@ -91,7 +91,6 @@ Each is marked by a `NOTE` (or a "Not ported" comment) where it would have been:
 What modules read from other game modules while they load (top-level code; everything else runs inside functions). None of these is a read inside an import cycle, and every module loads first in a fresh process (tests/game/imports.test.ts):
 
 - `actors/npc`: `actors/elfPose.ElfPose`
-- `adapters/twinkleReactor`: `actors/starFace.StarFace`
 - `assets`: `prizes/wingStyle.all`, `gameAudio.loadSounds()`
 - `battle/battleArt`: `actors/npc.Tuning`
 - `battle/battleMagic`: `clouds/twinkleFairy.Tuning`
@@ -115,7 +114,7 @@ What modules read from other game modules while they load (top-level code; every
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
 | `assets` | Game/Assets.swift | 19 | 0 | **fx/objectArt**, **prizes/wings**, **prizes/wingStyle**, **world/assetRef**, **world/level** |
-| `game` | Game/Game.swift | 35 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **adapters/audioAdapters**, **adapters/ceremonyAdapters**, **adapters/ceremonyFairy**, **adapters/ceremonyWardrobe**, **adapters/ceremonyWingCharm**, **adapters/soundBankPlayer**, **adapters/twinkleReactor**, **clouds/cloudsArt**, **clouds/skyAtlas**, **config/audioMix**, **config/controls**, **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/objectArt**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, pool/phraseChoice, **pool/skySightArt**, prizes/flightAbility, **prizes/wingCharm**, **prizes/wings**, **prizes/wingStyle**, **quest/readingQuest**, **quest/story**, quest/voiceCues, **reading/meadowArt**, **world/leftWall**, **world/level**, **world/levelExit**, **world/obstacleCourse**, **world/sideWalls**, **hud/hudModel** |
+| `game` | Game/Game.swift | 35 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **adapters/audioAdapters**, **adapters/ceremonyAdapters**, **adapters/ceremonyFairy**, **adapters/ceremonyWardrobe**, **adapters/ceremonyWingCharm**, **adapters/soundBankPlayer**, **adapters/twinkleReactor**, **clouds/cloudsArt**, **clouds/skyAtlas**, config/audioMix, **config/controls**, **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/objectArt**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, pool/phraseChoice, **pool/skySightArt**, prizes/flightAbility, **prizes/wingCharm**, **prizes/wings**, **prizes/wingStyle**, **quest/readingQuest**, **quest/story**, quest/voiceCues, **reading/meadowArt**, **world/leftWall**, **world/level**, **world/levelExit**, **world/obstacleCourse**, **world/sideWalls**, **hud/hudModel** |
 | `gameAudio` | Game/Assets.swift (GameAudio) | 6 | 0 | **adapters/soundBankPlayer**, **battle/battleTalk**, **clouds/castleTalk**, **config/audioMix** |
 | `notPorted` | — (not a port) | 1 | 0 |  |
 
