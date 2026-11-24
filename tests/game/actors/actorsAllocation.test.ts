@@ -9,7 +9,9 @@
 //
 // How (as tests/engine/render/allocation.test.ts): after a full collection, JSC's `heapCapacity`
 // grows with every block the allocator takes and only shrinks at the next collection, so it counts
-// what a window of frames allocated. The quietest of three windows of 2 000 frames must be 0.
+// what a window of frames allocated. The quietest of five windows of 2 000 frames must be 0: an
+// allocation on the frame path shows in every window, while work left running by other test
+// files (timers, promises) can land in one or two of them when the whole suite runs.
 import { expect, test } from 'bun:test'
 import { heapStats } from 'bun:jsc'
 import * as SpriteSheet from '../../../src/engine/anim/spriteSheet'
@@ -212,7 +214,7 @@ test('a frame of actors allocates nothing', async () => {
 
   for (let f = 0; f < 2400; f++) frame(f) // warm up: JIT, both phases, both wing styles
   const windows: number[] = []
-  for (let w = 0; w < 3; w++) {
+  for (let w = 0; w < 5; w++) {
     Bun.gc(true)
     const before = heapStats().heapCapacity
     for (let i = 0; i < 2000; i++) frame(2400 + w * 2000 + i)
