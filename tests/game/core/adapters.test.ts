@@ -13,9 +13,9 @@ import * as AudioMix from '../../../src/game/config/audioMix'
 import type * as Wings from '../../../src/game/prizes/wings'
 import { installStorage } from '../../engine/audio/fakeAudio'
 
-// The mixer reads its remembered switches from Prefs, which probes for localStorage once and keeps a
-// memory fallback for good if there is none, hiding the fake storage the audio tests install later
-// in the same run: install one first.
+// Until the project-wide test preload installs a Map-backed localStorage before any module loads,
+// install one here before Prefs is first used (Prefs keeps a memory fallback for good if it finds
+// none, which would hide the audio tests' own fake). Remove this line once tests/preload.ts lands.
 installStorage()
 
 describe('audio adapters', () => {

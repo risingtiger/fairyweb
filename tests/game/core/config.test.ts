@@ -13,8 +13,9 @@ import * as Controls from '../../../src/game/config/controls'
 import * as PhonicsSettings from '../../../src/game/config/phonicsSettings'
 import { installStorage } from '../../engine/audio/fakeAudio'
 
-// Prefs probes for localStorage once and keeps a memory fallback for good if there is none, which
-// would hide the fake storage the audio tests install later in the same run: install one first.
+// Until the project-wide test preload installs a Map-backed localStorage before any module loads,
+// install one here before Prefs is first used (Prefs keeps a memory fallback for good if it finds
+// none, which would hide the audio tests' own fake). Remove this line once tests/preload.ts lands.
 installStorage()
 
 describe('Controls (ActorsTests)', () => {
