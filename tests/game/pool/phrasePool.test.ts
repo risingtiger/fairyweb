@@ -31,6 +31,19 @@ const phraseById = (id: string): Phrase.Phrase => {
   if (p === null) throw new Error(`no phrase ${id}`)
   return p
 }
+/** An in-memory localStorage for Prefs, installed before Prefs first looks (it probes once: finding
+ *  none, it would keep to a session map for the whole test run, and the engine's audio tests, which
+ *  install their own storage later, would no longer reach theirs). */
+function installStorage(): void {
+  const store = new Map<string, string>()
+  ;(globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+    removeItem: (key: string) => void store.delete(key),
+  }
+}
+if (!('localStorage' in globalThis)) installStorage()
+
 const sightsEqual = (a: readonly SkySight.SkySight[], b: readonly SkySight.SkySight[]) =>
   a.length === b.length && a.every((s, i) => SkySight.equals(s, b[i]))
 
