@@ -1,9 +1,7 @@
 // Port of FairyWings/Game/Pool/PhrasePool.swift (PhraseChoice)
-// SKELETON: signatures only
 
-import { notPorted } from '../notPorted'
 import type * as MarkedSentence from '../reading/markedSentence'
-import type * as Phrase from './phrase'
+import * as Phrase from './phrase'
 import type * as SkySight from './skySight'
 
 /** A phrase as one challenge reads it: the word order, its words and the pieces missing from them
@@ -18,30 +16,30 @@ export type PhraseChoice = {
 
 /** The memberwise init. */
 export function create(
-  _phrase: Phrase.Phrase, _variant: number, _words: readonly string[], _pieces: readonly MarkedSentence.GapPiece[],
+  phrase: Phrase.Phrase, variant: number, words: readonly string[], pieces: readonly MarkedSentence.GapPiece[],
 ): PhraseChoice {
-  return notPorted('PhraseChoice.create')
+  return { phrase, variant, words, pieces }
 }
 
 /** "A Tub With A Duck". */
-export function text(_c: PhraseChoice): string {
-  return notPorted('PhraseChoice.text')
+export function text(c: PhraseChoice): string {
+  return c.words.join(' ')
 }
 
 /** This word order's id ("a-tub-with-a-duck"): the sentence id the HUD and the reading use. */
-export function id(_c: PhraseChoice): string {
-  return notPorted('PhraseChoice.id')
+export function id(c: PhraseChoice): string {
+  return Phrase.slug(text(c))
 }
 
-export function sight(_c: PhraseChoice): SkySight.SkySight {
-  return notPorted('PhraseChoice.sight')
+export function sight(c: PhraseChoice): SkySight.SkySight {
+  return c.phrase.picture
 }
 
 /** Near misses: the first `count` of them. */
-export function decoys(_c: PhraseChoice, _count = 2): SkySight.SkySight[] {
-  return notPorted('PhraseChoice.decoys')
+export function decoys(c: PhraseChoice, count = 2): SkySight.SkySight[] {
+  return c.phrase.decoys.slice(0, count)
 }
 
-export function hint(_c: PhraseChoice): string {
-  return notPorted('PhraseChoice.hint')
+export function hint(c: PhraseChoice): string {
+  return c.phrase.hint
 }

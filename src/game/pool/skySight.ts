@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/Pool/Picture.swift (SkySight)
-// SKELETON: signatures only
 
 // The picture a reading phrase describes, or a near miss of it (one part different): what every
 // level shows for her to find once she has read the phrase — a thing in the meadow's field, on a
@@ -11,10 +10,9 @@
 // (`move`).
 
 import * as Color from '../../engine/render/color'
-import { notPorted } from '../notPorted'
-import type * as ThingLook from '../reading/thingLook'
-import type * as Figure from './figure'
-import type * as Picture from './picture'
+import * as ThingLook from '../reading/thingLook'
+import * as Figure from './figure'
+import * as Picture from './picture'
 
 /** Who sits on a log or in a tub or a box. */
 export type Critter = 'frog' | 'duck' | 'fox'
@@ -67,27 +65,68 @@ export const yellow = Color.rgb(255, 214, 60)
 
 /** The memberwise init. Load time. */
 export function create(
-  _kind: Kind, _tint: Color.Color | null = null, _partner = true, _move: Picture.Motion = 'still',
+  kind: Kind, tint: Color.Color | null = null, partner = true, move: Picture.Motion = 'still',
 ): SkySight {
-  return notPorted('SkySight.create')
+  return { kind, tint, partner, move }
 }
 
 /** A toy (Level 1's). */
-export function toy(_look: ThingLook.ThingLook): SkySight {
-  return notPorted('SkySight.toy')
+export function toy(look: ThingLook.ThingLook): SkySight {
+  return create({ kind: 'toy', look })
 }
 
 /** One thing, maybe doing something. */
-export function one(_f: Figure.Figure, _move: Picture.Motion = 'still'): SkySight {
-  return notPorted('SkySight.one')
+export function one(f: Figure.Figure, move: Picture.Motion = 'still'): SkySight {
+  return create({ kind: 'one', figure: f }, null, true, move)
 }
 
 /** Two things, the first maybe doing something; `partner` false leaves the second out. */
-export function two(_a: Figure.Figure, _r: Picture.Relation, _b: Figure.Figure, _move: Picture.Motion = 'still', _partner = true): SkySight {
-  return notPorted('SkySight.two')
+export function two(a: Figure.Figure, r: Picture.Relation, b: Figure.Figure, move: Picture.Motion = 'still', partner = true): SkySight {
+  return create({ kind: 'two', first: a, relation: r, second: b }, null, partner, move)
 }
 
 /** How many parts it differs from `other` in (a whole other thing counts as one). */
-export function differences(_sight: SkySight, _other: SkySight): number {
-  return notPorted('SkySight.differences')
+export function differences(sight: SkySight, other: SkySight): number {
+  const moves = sight.move === other.move ? 0 : 1
+  const a = sight.kind
+  const b = other.kind
+  if (a.kind === 'toy' && b.kind === 'toy') return Picture.differences(a.look, b.look)
+  if (a.kind === 'one' && b.kind === 'one') return Figure.differences(a.figure, b.figure) + moves
+  if (a.kind === 'two' && b.kind === 'two') {
+    const second = sight.partner && other.partner
+      ? Figure.differences(a.second, b.second)
+      : (sight.partner === other.partner ? 0 : 1)
+    return Figure.differences(a.first, b.first) + (a.relation === b.relation ? 0 : 1) + second + moves
+  }
+  if (!kindEquals(a, b)) return 1
+  return (tintEquals(sight.tint, other.tint) ? 0 : 1) + (sight.partner === other.partner ? 0 : 1) + moves
+}
+
+/** The Swift `Equatable` equality (`==`): the same kind, tint, partner and move. */
+export function equals(sight: SkySight, other: SkySight): boolean {
+  return kindEquals(sight.kind, other.kind) && tintEquals(sight.tint, other.tint) && sight.partner === other.partner
+    && sight.move === other.move
+}
+
+/** `Kind`'s synthesized `==`: the same case with equal payloads. */
+function kindEquals(a: Kind, b: Kind): boolean {
+  switch (a.kind) {
+    case 'seated':
+      return b.kind === 'seated' && a.critter === b.critter && a.seat === b.seat
+    case 'toy':
+      return b.kind === 'toy' && ThingLook.equals(a.look, b.look)
+    case 'one':
+      return b.kind === 'one' && Figure.equals(a.figure, b.figure)
+    case 'two':
+      return b.kind === 'two' && Figure.equals(a.first, b.first) && a.relation === b.relation
+        && Figure.equals(a.second, b.second)
+    default:
+      return a.kind === b.kind
+  }
+}
+
+/** `Color?`'s `==`: both none, or the same four components. */
+function tintEquals(a: Color.Color | null, b: Color.Color | null): boolean {
+  if (a === null || b === null) return a === b
+  return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a
 }

@@ -1,7 +1,6 @@
 // Port of FairyWings/Game/Pool/Phrases.swift (Phrase)
-// SKELETON: signatures only
 
-import { notPorted } from '../notPorted'
+import * as SentenceSign from '../reading/sentenceSign'
 import type * as SkySight from './skySight'
 
 /** One phrase of the reading pool, shared by every level: its word orders, the picture it describes
@@ -30,18 +29,32 @@ export type Phrase = {
 
 /** `id` is `slug(variants[0])`; `hint` null is `variants[0]` lower-cased. Load time. */
 export function create(
-  _difficulty: number, _picture: SkySight.SkySight, _decoys: readonly SkySight.SkySight[], _variants: readonly string[],
-  _hint: string | null = null,
+  difficulty: number, picture: SkySight.SkySight, decoys: readonly SkySight.SkySight[], variants: readonly string[],
+  hint: string | null = null,
 ): Phrase {
-  return notPorted('Phrase.create')
+  return { id: slug(variants[0]), variants, picture, decoys, difficulty, hint: hint ?? variants[0].toLowerCase() }
 }
 
 /** Word order `n`'s words (the first for one that isn't there). */
-export function words(_phrase: Phrase, _n: number): string[] {
-  return notPorted('Phrase.words')
+export function words(phrase: Phrase, n: number): string[] {
+  return splitWords(n >= 0 && n < phrase.variants.length ? phrase.variants[n] : phrase.variants[0])
 }
 
 /** "A Duck In A Tub" → "a-duck-in-a-tub" (punctuation dropped). */
-export function slug(_text: string): string {
-  return notPorted('Phrase.slug')
+export function slug(text: string): string {
+  return splitWords(text).map((w) => letters(w).toLowerCase()).join('-')
+}
+
+/** Swift's `split(separator: " ")`: the words between spaces, empty ones dropped. */
+function splitWords(text: string): string[] {
+  return text.split(' ').filter((w) => w !== '')
+}
+
+/** `WordPick.letters(of:)`: `word` without the punctuation the sign draws but doesn't read
+ *  (`SentenceSign.Tuning.marks`).
+ *  NOTE: the same filter as `WordPick.letters`, written here rather than called: the pool's phrases
+ *  are made when this module loads, and WordPick reads the pool (its `vocabulary`), so calling it
+ *  would make an import cycle read at load. */
+function letters(word: string): string {
+  return Array.from(word).filter((c) => !SentenceSign.Tuning.marks.has(c)).join('')
 }
