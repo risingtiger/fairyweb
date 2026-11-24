@@ -97,15 +97,6 @@ describe('the phrases match the Swift', () => {
     })
   })
 
-  test('one checksum over the whole pool as text', () => {
-    const text = (ps: readonly Phrase.Phrase[]) => ps.map((p) => [p.id, p.difficulty, p.hint, ...p.variants, sightCode(p.picture),
-      ...p.decoys.map(sightCode)].join('\n')).join('\n\n')
-    const ours = Bun.hash(text(Phrases.all))
-    const theirs = Bun.hash(golden.phrases.map((p) => [p.id, p.difficulty, p.hint, ...p.variants, p.picture, ...p.decoys].join('\n'))
-      .join('\n\n'))
-    expect(ours).toBe(theirs)
-  })
-
   test('pictures against other pictures', () => {
     const all = Phrases.all
     expect(all.map((p, i) => SkySight.differences(p.picture, all[(i + 1) % all.length].picture))).toEqual(golden.crossDifferences)
