@@ -144,8 +144,8 @@ export function setSounds(s: PhraseSettings, sounds: ReadonlySet<string> | null)
 // MARK: Per phrase
 
 export function entry(s: PhraseSettings, id: string): Entry {
-  const e = s.entries.get(id)
-  return e === undefined ? makeEntry() : { ...e }
+  const e = s.entries.get(id) ?? null
+  return e === null ? makeEntry() : { ...e }
 }
 
 /** How likely `id` is to come up: −10 (hardly ever) … 0 (as likely as any) … 10 (often). */
@@ -267,11 +267,15 @@ function loadEntries(): Map<string, Entry> | null {
  *  number. */
 function decodeEntry(value: unknown): Entry | null {
   if (value === null || typeof value !== 'object') return null
-  const v = value as { weight?: unknown; difficulty?: unknown; used?: unknown }
+  const v = value as EntryFile
+  const difficulty = v.difficulty ?? null
   if (!Number.isInteger(v.weight) || typeof v.used !== 'boolean') return null
-  if (v.difficulty !== undefined && v.difficulty !== null && !Number.isInteger(v.difficulty)) return null
-  return { weight: v.weight as number, difficulty: (v.difficulty as number | null | undefined) ?? null, used: v.used }
+  if (difficulty !== null && !Number.isInteger(difficulty)) return null
+  return { weight: v.weight as number, difficulty: difficulty as number | null, used: v.used }
 }
+
+/** A kept entry's JSON as it may be (a key left out, or the wrong type). */
+type EntryFile = { weight?: unknown; difficulty?: unknown; used?: unknown }
 
 /** The kept sounds (Swift's `stringArray(forKey:)`: null unless an array of strings). */
 function loadSounds(): string[] | null {

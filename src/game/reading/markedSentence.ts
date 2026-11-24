@@ -73,8 +73,8 @@ export function runs(m: MarkedSentence): Run[] {
     const letters = Array.from(word)
     let i = 0
     while (i < letters.length) {
-      const p = m.pieces.find((q) => q.word === w && q.first === i)
-      if (p === undefined) {
+      const p = m.pieces.find((q) => q.word === w && q.first === i) ?? null
+      if (p === null) {
         plain += letters[i]
         i += 1
         continue
