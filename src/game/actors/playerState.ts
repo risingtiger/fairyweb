@@ -1,6 +1,4 @@
 // Port of FairyWings/Game/Actors/Player.swift (PlayerState)
-// SKELETON: signatures only
-import { notPorted } from '../notPorted'
 
 /** What she's doing (spec 4.3). The string is for the stats overlay (Swift's raw value). */
 export type PlayerState =
@@ -9,6 +7,5 @@ export type PlayerState =
 
 /** The one-shot moves (wand wave, catch, spell). */
 export function isMove(state: PlayerState): boolean {
-  void state
-  return notPorted('PlayerState.isMove')
+  return state === 'attack' || state === 'capture' || state === 'cast'
 }

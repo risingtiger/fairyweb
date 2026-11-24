@@ -1,10 +1,8 @@
 // Port of FairyWings/Game/Prizes/WingStyle.swift
-// SKELETON: signatures only
 // (the styles are data, ported in full)
 // `FlightAbility`, declared in WingStyle.swift, has members of its own: prizes/flightAbility.ts.
 import type { Vec2 } from '../../engine/core/math'
 import * as Color from '../../engine/render/color'
-import { notPorted } from '../notPorted'
 import * as FlightAbility from './flightAbility'
 
 /**
@@ -79,6 +77,6 @@ export const all: readonly WingStyle[] = [purple, rainbow]
 
 /** A style by id, or null. */
 export function named(id: string): WingStyle | null {
-  void id
-  return notPorted('WingStyle.named')
+  for (const s of all) if (s.id === id) return s
+  return null
 }

@@ -1,6 +1,4 @@
 // Port of FairyWings/Game/Actors/Sidekick.swift (StarFace)
-// SKELETON: signatures only
-import { notPorted } from '../notPorted'
 
 /**
  * Twinkle's expressions: the frames of the star sheet (spec 3.5), in its reading order. Numbered
@@ -17,6 +15,9 @@ export const allStarFaces: readonly StarFace[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 
 
 /** Frame name in `star.json` (each face's own name). */
 export function frameName(face: StarFace): string {
-  void face
-  return notPorted('StarFace.frameName')
+  return FRAME_NAMES[face]
 }
+
+const FRAME_NAMES: readonly string[] = [
+  'idle', 'happy', 'curious', 'float', 'floatBack', 'front', 'twinkle', 'dash', 'cheer', 'spin', 'ouch', 'sleep',
+]
