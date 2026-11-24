@@ -179,6 +179,10 @@ func callJSON(_ c: Call) -> [Any] {
                 reader.update(aim: ReadAlong.Aim(x: Float(cmd[1] as! Double), y: Float(cmd[2] as! Double), pressed: cmd[3] as! Bool,
                                                  pressX: Float(cmd[4] as! Double), pressY: Float(cmd[5] as! Double),
                                                  pressAt: cmd[6] as! Double))
+            case "high":
+                let y = sign.lastLineY + 2.5 * sign.letterHeight + Float(cmd[1] as! Double)
+                reader.update(aim: ReadAlong.Aim(x: 100, y: y, pressed: cmd[2] as! Bool, pressX: 100, pressY: y,
+                                                 pressAt: cmd[3] as! Double))
             case "tick": sign.update(dt: dt, viewWidth: 1440)
             default: fatalError("unknown op \(op)")
             }

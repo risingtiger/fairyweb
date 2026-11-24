@@ -6,6 +6,7 @@
 //   ['lerp', from, to, u, pressed, pressLetter, pressDx, pressDy, pressAt]: u of the way between slots,
 //      0.03 H right and 0.2 H below
 //   ['sky', x, y, pressed, pressX, pressY, pressAt]: screen units
+//   ['high', dy, pressed, pressAt]: x 100, y = the last line's middle + 2.5 H + dy (the wand's threshold)
 export type Command = (string | number | boolean)[]
 
 export function readScript(): Command[] {
@@ -42,6 +43,10 @@ export function readScript(): Command[] {
   tap(1)
   tap(3)
   s.push(['tick'], ['confirm'], ['confirm'])
+  // One press sliding B → i → B → g: going back to the B pops nothing (`n > reached`), the g ends it.
+  serial += 1
+  for (const n of [1, 2, 1, 3]) s.push(['aim', n, 0.03, 0.2, true, 1, 0.03, 0.2, serial])
+  s.push(['none'])
   // Swipes: from the second letter, from the sky below, the right one, back and forth, again.
   swipe(1, 3, 2, 0.2)
   swipe(1, 3, 1, 2.5)
@@ -71,6 +76,8 @@ export function readScript(): Command[] {
   serial += 1
   s.push(['sky', 100, -500, false, 100, -500, serial], ['sky', 100, 400, false, 100, -500, serial])
   s.push(['sky', 100, 400, true, 100, -500, serial], ['none'])
+  // Just above and just below the wand's threshold (y < lastLineY + 2.5 H), not pressed.
+  s.push(['high', -1, false, serial], ['high', 1, false, serial], ['high', -1, false, serial], ['none'])
   for (let i = 0; i < 30; i++) s.push(['tick'])
   s.push(['stop'], ['confirmWord'], ['begin', 9, 7], ['confirm'])
   return s

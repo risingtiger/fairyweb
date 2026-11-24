@@ -168,6 +168,10 @@ test('the read-along follows the scripted finger exactly as the Swift', () => {
       aim.pressY = q.y + (cmd[7] as number) * H
       aim.pressAt = cmd[8] as number
       ReadAlong.update(reader, aim)
+    } else if (op === 'high') {
+      const y = sign.lastLineY + 2.5 * sign.letterHeight + (cmd[1] as number)
+      Object.assign(aim, { x: 100, y, pressed: cmd[2], pressX: 100, pressY: y, pressAt: cmd[3] })
+      ReadAlong.update(reader, aim)
     } else if (op === 'sky') {
       Object.assign(aim, { x: cmd[1], y: cmd[2], pressed: cmd[3], pressX: cmd[4], pressY: cmd[5], pressAt: cmd[6] })
       ReadAlong.update(reader, aim)
