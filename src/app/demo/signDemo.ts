@@ -31,9 +31,10 @@ const Tuning = {
   /** The meadow camera at rest (Meadow.swift `restY`), x about where she meets the elf. */
   cameraX: 420,
   cameraY: -335,
-  /** The toss leaves from about where Twinkle floats, screen units, this long after the start, s. */
-  tossX: -330,
-  tossY: 120,
+  /** The toss leaves from where the iOS sparkle arc starts (screenshot meadow/07), screen units, this
+   *  long after the start, s. */
+  tossX: -60,
+  tossY: 130,
   tossAt: 0.6,
   /** The next word begins this long after one is read, s (ReadingQuest's 0.2). */
   nextWordAfter: 0.2,
