@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**184 modules, 2096 exported members, 1427 `notPorted` bodies left** (167 modules still marked `// SKELETON`).
+**184 modules, 2096 exported members, 1355 `notPorted` bodies left** (164 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -19,7 +19,7 @@ fails while this page is stale). The conventions every module follows are checke
 | config | 3 | 33 | 8 |
 | adapters | 8 | 46 | 39 |
 | quest | 5 | 135 | 102 |
-| reading | 17 | 256 | 202 |
+| reading | 17 | 256 | 130 |
 | pool | 13 | 151 | 95 |
 | fx | 9 | 106 | 72 |
 | climb | 27 | 247 | 163 |
@@ -199,14 +199,14 @@ What modules read from other game modules while they load (top-level code; every
 | `reading/clueField` | Game/Reading/ClueThings.swift (ClueField) | 11 | 9 | fx/effects, pool/phraseChoice, pool/skySightArt |
 | `reading/clueThing` | Game/Reading/ClueThings.swift (ClueThing) | 34 | 25 | pool/skySight, pool/skySightArt |
 | `reading/gapRules` | Game/Reading/MarkedSentence.swift (GapRules) | 5 | 3 |  |
-| `reading/gapSentence` | Game/Reading/GapSentence.swift | 28 | 25 |  |
+| `reading/gapSentence` | Game/Reading/GapSentence.swift | 28 | 0 |  |
 | `reading/markedSentence` | Game/Reading/MarkedSentence.swift | 8 | 5 |  |
 | `reading/meadowArt` | Game/Reading/MeadowArt.swift | 8 | 4 | assets, clouds/skyFrame |
 | `reading/orbGlyphs` | Game/Reading/OrbLetter.swift (OrbGlyphs) | 2 | 1 |  |
 | `reading/orbLetter` | Game/Reading/OrbLetter.swift | 16 | 13 |  |
-| `reading/phonicsChallenge` | Game/Reading/PhonicsChallenge.swift | 23 | 19 | fx/wandStream |
+| `reading/phonicsChallenge` | Game/Reading/PhonicsChallenge.swift | 23 | 0 | **clouds/skyDepth**, **fx/wandStream** |
 | `reading/readAlong` | Game/Reading/ReadAlong.swift | 15 | 11 | config/phonicsSettings |
-| `reading/readingTurn` | Game/Reading/ReadingTurn.swift | 33 | 28 | climbReading/clueProtocols, climbReading/readingCast, config/phonicsSettings, fx/starOrbs, fx/wandStream, pool/phraseChoice, quest/story |
+| `reading/readingTurn` | Game/Reading/ReadingTurn.swift | 33 | 0 | **actors/player**, **actors/sidekick**, **actors/starFace**, climbReading/clueProtocols, **climbReading/readingCast**, **config/controls**, **config/phonicsSettings**, **fx/effects**, **fx/starOrbs**, **fx/wandStream**, **pool/phraseChoice**, **quest/readingQuest**, quest/story |
 | `reading/sentenceSign` | Game/Reading/SentenceSign.swift | 44 | 41 |  |
 | `reading/sentences` | Game/Reading/Sentences.swift | 4 | 2 |  |
 | `reading/thingColor` | Game/Reading/Sentences.swift (ThingColor) | 4 | 2 |  |
