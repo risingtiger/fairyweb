@@ -1,14 +1,24 @@
 // Port of FairyWings/App/PlayScene.swift
-// SKELETON: signatures only
 import type * as FrameDriver from '../engine/core/frameDriver'
-import type * as GameLoop from '../engine/core/gameLoop'
-import type * as InputSystem from '../engine/input/inputSystem'
+import * as GameLoop from '../engine/core/gameLoop'
+import * as RenderScale from '../engine/core/renderScale'
+import * as MusicPlayer from '../engine/audio/musicPlayer'
+import * as VoiceQueue from '../engine/audio/voiceQueue'
+import * as InputState from '../engine/input/inputState'
+import * as InputSystem from '../engine/input/inputSystem'
+import * as Pointer from '../engine/input/pointer'
+import * as TouchController from '../engine/input/touchController'
 import type * as Quads from '../engine/render/quads'
-import type * as Game from '../game/game'
-import type * as GameAudio from '../game/gameAudio'
-import { notPorted } from '../game/notPorted'
-import type * as HudModel from '../hud/hudModel'
+import * as CloudsStory from '../game/clouds/cloudsStory'
+import * as Controls from '../game/config/controls'
+import * as Game from '../game/game'
+import * as GameAudio from '../game/gameAudio'
+import * as PictureGallery from '../game/pool/pictureGallery'
+import * as LevelExit from '../game/world/levelExit'
+import * as HudModel from '../hud/hudModel'
+import * as Autopilots from './autopilots'
 import type * as LaunchOptions from './launchOptions'
+import type * as StoryAutopilot from './storyAutopilot'
 
 /** Tunables. */
 export const Tuning = {
@@ -50,21 +60,58 @@ export type PlayScene = {
   readonly options: LaunchOptions.LaunchOptions
   /** The driver running it (its stats feed the overlay); set by the boot code. */
   driver: FrameDriver.FrameDriver | null
-  // + private state (the autopilot, the frame's dt, the step clock, the stats clock, the pad's
-  //   switches, the queued level)
+  /**
+   * The render-scale governor (web only, no Swift counterpart): fed every frame and copied into
+   * the renderer before it draws, paused while the next level loads (`GameHost`), reset when a
+   * level takes over. Null: the renderer's scale is left alone (tests). Set by the boot code
+   * (`GameHostView.makeUIView`).
+   */
+  renderScale: RenderScale.RenderScale | null
+  // Private.
+  autopilot: StoryAutopilot.LevelAutopilot | null
+  frameDt: number
+  /**
+   * The simulated clock at the last step (the clock the stories queue voice lines with, so the
+   * voice judges a line's wait on it too: the wall clock runs on while the loop drops time).
+   */
+  stepNow: number
+  statsClock: number
+  wingsButtonShown: boolean
+  padEnabled: boolean
+  /** Makes the next level's game once it's loaded (null: none waiting). */
+  nextLevel: (() => Game.Game) | null
+  /** The waiting level takes over at the next frame, wherever this one is (the grown-up skipped to it). */
+  nextLevelNow: boolean
+  /** This step's reading aims: the finger's and the autopilot's (scratch). */
+  readonly fingerAim: Pointer.PointerAim
+  readonly pilotAim: Pointer.PointerAim
+  /** The stats overlay's numbers (scratch) and the drawable size's text, kept until it changes. */
+  readonly stats: HudModel.HudStats
+  resolutionWidth: number
+  resolutionHeight: number
+  record: FrameDriver.GameScene | null
 }
 
 /**
  * The scene for `game`: makes the input system (`Controls`' layout, keys and gamepad), the
  * autopilot when `options.autopilot`, keeps the pad with a controller when `options.touchPad`.
  *
- * Defaults: driver null.
+ * Defaults: driver null; renderScale null.
  */
 export function create(
   game: Game.Game, hud: HudModel.HudModel, audio: GameAudio.GameAudio | null, options: LaunchOptions.LaunchOptions,
 ): PlayScene {
-  void [game, hud, audio, options]
-  return notPorted('PlayScene.init')
+  const input = InputSystem.create(Controls.ACTION_COUNT, Controls.touchLayout, Controls.keys, Controls.gamepad)
+  const scene: PlayScene = {
+    game, input, hud, audio, options, driver: null, renderScale: null,
+    autopilot: options.autopilot ? Autopilots.make(game.level, options.beatPause) : null,
+    frameDt: GameLoop.dt, stepNow: 0, statsClock: 0, wingsButtonShown: false, padEnabled: true, nextLevel: null,
+    nextLevelNow: false, fingerAim: Pointer.createPointerAim(), pilotAim: Pointer.createPointerAim(),
+    stats: HudModel.createHudStats(), resolutionWidth: -1, resolutionHeight: -1, record: null,
+  }
+  if (options.touchPad) input.touch.hidesWhenGamepadConnected = false
+  hud.touch = options.touchPad || !input.gamepad.isConnected
+  return scene
 }
 
 // Moving on
@@ -76,8 +123,8 @@ export function create(
  * sits before `make`: pass it.
  */
 export function queueNextLevel(scene: PlayScene, now = false, make: () => Game.Game): void {
-  void [scene, now, make]
-  return notPorted('PlayScene.queueNextLevel')
+  scene.nextLevel = make
+  scene.nextLevelNow = now
 }
 
 /**
@@ -85,28 +132,80 @@ export function queueNextLevel(scene: PlayScene, now = false, make: () => Game.G
  * enough, or the story has faded the scene right out (the finale).
  */
 export function readyToMoveOn(scene: PlayScene): boolean {
-  void scene
-  return notPorted('PlayScene.readyToMoveOn')
+  // (Swift evaluates `gone` first; the result is the same, and nothing is asked of the level
+  // while nothing waits.)
+  if (scene.nextLevel === null) return false
+  if (scene.nextLevelNow) return true
+  return gone(scene.game) && (scene.autopilot === null || scene.autopilot.finished())
+}
+
+/** She has floated between worlds long enough, or the story has faded or whited the scene right out. */
+function gone(game: Game.Game): boolean {
+  const exit = game.exit
+  return (LevelExit.inBetween(exit) && exit.stateTime >= Tuning.floatBeforeNext) || game.story.ending() >= 1
+    || (game.outcome !== null && game.story.whiteout() >= 1)
+}
+
+/**
+ * Swaps in the queued level if it's time: the HUD's per-level state is reset first (the new
+ * game patches it as it's made), then the autopilot starts over for its story and the render
+ * scale governs afresh.
+ */
+function moveOnIfReady(scene: PlayScene): void {
+  const make = scene.nextLevel
+  if (make === null || !readyToMoveOn(scene)) return
+  scene.nextLevel = null
+  if (scene.nextLevelNow) {
+    // Whatever was being said in the level left behind stops.
+    scene.nextLevelNow = false
+    if (scene.audio !== null) VoiceQueue.skip(scene.audio.voice)
+  }
+  HudModel.resetForNewLevel(scene.hud)
+  const next = make()
+  console.log(`[level] ${scene.game.level.id} → ${next.level.id}`)
+  scene.game = next
+  scene.autopilot = scene.options.autopilot ? Autopilots.make(next.level, scene.options.beatPause) : null
+  if (scene.renderScale !== null) {
+    RenderScale.reset(scene.renderScale)
+    RenderScale.setPaused(scene.renderScale, false)
+  }
 }
 
 // GameScene
 
 /** Polls input (`InputSystem.beginFrame` at `loop.frameStart`), the keyboard toggles, and moves on if ready. */
 export function frameBegan(scene: PlayScene, loop: GameLoop.GameLoop, frameDt: number): void {
-  void [scene, loop, frameDt]
-  return notPorted('PlayScene.frameBegan')
+  scene.frameDt = frameDt
+  InputSystem.beginFrame(scene.input, loop.frameStart, frameDt)
+  handleToggles(scene, performance.now() / 1000)
+  moveOnIfReady(scene)
+  // The render scale for this frame, before `Quads.beginFrame` sizes the canvas (web only).
+  if (scene.renderScale !== null && scene.driver !== null) {
+    scene.driver.renderer.renderScale = RenderScale.update(scene.renderScale, frameDt)
+  }
 }
 
 /** One step: the reading aim (or the autopilot's), `?skipTalk`, then `Game.step`. */
 export function step(scene: PlayScene, dt: number, now: number): void {
-  void [scene, dt, now]
-  return notPorted('PlayScene.step')
+  scene.stepNow = now
+  const game = scene.game
+  let aim: Pointer.PointerAim | null =
+    Pointer.takeAim(scene.input.pointer, Game.viewWidth(game), 1080, scene.fingerAim) ? scene.fingerAim : null
+  const autopilot = scene.autopilot
+  if (autopilot !== null) {
+    if (autopilot.holding(dt)) return
+    if (autopilot.drive(game, scene.input.state, dt, now, scene.pilotAim)) aim = scene.pilotAim
+  }
+  const story = game.story
+  if (scene.options.skipTalk && story.talking() && story.phaseTime() >= Tuning.skipTalkAfter) skipTalk(scene)
+  Game.step(game, dt, now, scene.input.state, aim)
 }
 
 /** The game, the `?pictures` gallery if asked for, then the touch pad. */
 export function render(scene: PlayScene, r: Quads.Quads, alpha: number): void {
-  void [scene, r, alpha]
-  return notPorted('PlayScene.render')
+  Game.render(scene.game, r, alpha)
+  if (scene.options.pictures) PictureGallery.draw(r, scene.stepNow, scene.options.picturesPage, scene.game.pictureArt)
+  TouchController.draw(scene.input.touch, r)
 }
 
 /**
@@ -116,20 +215,101 @@ export function render(scene: PlayScene, r: Quads.Quads, alpha: number): void {
  * `Tuning.statsEvery`.
  */
 export function frameEnded(scene: PlayScene): void {
-  void scene
-  return notPorted('PlayScene.frameEnded')
+  const game = scene.game
+  const input = scene.input
+  const hud = scene.hud
+  InputSystem.endFrame(input)
+  const now = performance.now() / 1000
+  const audio = scene.audio
+  if (audio !== null) {
+    MusicPlayer.play(audio.music, game.story.musicSet() ?? game.level.musicSet)
+    MusicPlayer.setHushed(audio.music, game.story.musicHushed())
+    GameAudio.update(audio, scene.frameDt, scene.stepNow)
+  }
+  Game.syncHud(game)
+
+  // The pad fades away while she reads; its Wings button appears once she owns wings.
+  const enabled = Game.padShown(game)
+  if (enabled !== scene.padEnabled) {
+    scene.padEnabled = enabled
+    TouchController.setEnabled(input.touch, enabled)
+  }
+  // In the clouds the stick shows its six ways (the diagonals pick the next cloud).
+  const directions = CloudsStory.fromStory(game.story) !== null
+  if (input.touch.showsDirections !== directions) input.touch.showsDirections = directions
+  const owns = game.wings.owned.length > 0
+  if (owns !== scene.wingsButtonShown) {
+    scene.wingsButtonShown = owns
+    TouchController.setButtonVisible(input.touch, Controls.Button.wings, owns)
+  }
+  const touch = scene.options.touchPad || !input.gamepad.isConnected
+  if (hud.touch !== touch) hud.touch = touch
+
+  const driver = scene.driver
+  if (driver === null) return
+  fillDrawable(driver)
+  if (hud.showDebug && now - scene.statsClock >= Tuning.statsEvery) {
+    scene.statsClock = now
+    showStats(scene, driver.stats)
+  }
+}
+
+/** The renderer's drawable size and render scale into the driver's stats (the driver never writes them). */
+function fillDrawable(driver: FrameDriver.FrameDriver): void {
+  const r = driver.renderer
+  const s = driver.stats
+  s.drawableWidth = r.drawableWidth
+  s.drawableHeight = r.drawableHeight
+  s.renderScale = r.renderScale
+}
+
+/** The stats overlay's numbers (the resolution text is remade only when the size changes). */
+function showStats(scene: PlayScene, s: FrameDriver.FrameStats): void {
+  const game = scene.game
+  const out = scene.stats
+  out.fps = s.fps
+  out.cpuMs = s.cpuMilliseconds
+  out.quads = s.quads
+  out.draws = s.draws
+  out.particles = game.effects.particles.count
+  out.renderScale = s.renderScale
+  if (s.drawableWidth !== scene.resolutionWidth || s.drawableHeight !== scene.resolutionHeight) {
+    scene.resolutionWidth = s.drawableWidth
+    scene.resolutionHeight = s.drawableHeight
+    out.resolution = `${s.drawableWidth}×${s.drawableHeight}`
+  }
+  out.playerState = game.player.state
+  out.playerX = game.player.x
+  out.playerHeight = 0 - game.player.y
+  HudModel.setStats(scene.hud, out)
 }
 
 /** The scene as the frame driver's `GameScene` (the conformance). Load time. */
 export function gameScene(scene: PlayScene): FrameDriver.GameScene {
-  void scene
-  return notPorted('PlayScene.gameScene')
+  if (scene.record !== null) return scene.record
+  scene.record = {
+    frameBegan: (loop, frameDt) => frameBegan(scene, loop, frameDt),
+    step: (dt, now) => step(scene, dt, now),
+    render: (r, alpha) => render(scene, r, alpha),
+    frameEnded: () => frameEnded(scene),
+  }
+  return scene.record
 }
 
 // Controls outside the game (spec 6.1, 6.5)
 
+function handleToggles(scene: PlayScene, now: number): void {
+  const state = scene.input.state
+  const hud = scene.hud
+  const buffer = Controls.Buffer.toggle
+  if (InputState.take(state, Controls.Action.mute, now, buffer)) HudModel.setSound(hud, hud.muted)
+  if (InputState.take(state, Controls.Action.music, now, buffer) && !hud.muted) HudModel.setMusic(hud, hud.musicOff)
+  if (InputState.take(state, Controls.Action.debug, now, buffer)) HudModel.setStatsShown(hud, !hud.showDebug)
+  if (InputState.take(state, Controls.Action.help, now, buffer)) HudModel.toggleHelp(hud)
+  if (InputState.take(state, Controls.Action.skip, now, buffer)) skipTalk(scene)
+}
+
 /** Enter or the HUD's button: whoever is talking stops (the story cuts the voice off too). */
 export function skipTalk(scene: PlayScene): void {
-  void scene
-  return notPorted('PlayScene.skipTalk')
+  scene.game.story.skipTalk()
 }

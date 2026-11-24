@@ -1,6 +1,7 @@
 // Port of FairyWings/App/GameHostView.swift
-// SKELETON: signatures only
-import { notPorted } from '../game/notPorted'
+import * as FrameDriver from '../engine/core/frameDriver'
+import * as RenderScale from '../engine/core/renderScale'
+import * as Surface from '../engine/input/surface'
 import type * as GameHost from './gameHost'
 
 /**
@@ -14,8 +15,7 @@ export type GameHostView = {
 
 /** Swift's memberwise `GameHostView(host:)`. Load time. */
 export function create(host: GameHost.GameHost): GameHostView {
-  void host
-  return notPorted('GameHostView.init')
+  return { host }
 }
 
 /**
@@ -24,6 +24,13 @@ export function create(host: GameHost.GameHost): GameHostView {
  * scene's input system (`Surface.attach`). Swift `makeUIView(context:)`. Load time.
  */
 export function makeUIView(view: GameHostView, canvas: HTMLCanvasElement): void {
-  void [view, canvas]
-  return notPorted('GameHostView.makeUIView')
+  const host = view.host
+  const scene = host.scene
+  const driver = host.driver
+  if (scene === null || driver === null) throw new Error('GameHostView is only shown once the game is loaded.')
+  const options = host.options
+  scene.renderScale = RenderScale.create(options.renderScalePinned ? options.renderScale : null)
+  driver.renderer.renderScale = scene.renderScale.scale
+  FrameDriver.start(driver)
+  Surface.attach(canvas, scene.input)
 }
