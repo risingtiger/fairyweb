@@ -2,8 +2,9 @@
 
 // Level 1's painted things (docs/objects/prompt.md; `scripts/assets/process_objects.py` makes the
 // atlas): the toy bodies in every shape and colour, the add-ons the game lays over them (face,
-// tooth, spots, top hat, chick, dish, bench) and the floating islands. Null — and the meadow draws
-// its shader stand-ins — until the atlas is in the bundle with every frame.
+// tooth, spots, top hat, chick, dish, bench) and the floating islands. Null until the atlas is in
+// the bundle with every frame; then a clue toy draws only its shadow and halo (Swift's shader
+// stand-ins are not ported: the atlas ships with every frame).
 
 import type { Vec2 } from '../../engine/core/math'
 import type * as Texture from '../../engine/render/texture'

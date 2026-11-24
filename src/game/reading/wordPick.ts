@@ -11,13 +11,11 @@
 // picks follow from the sentence's id, so the same sentence always asks the same way. Event time.
 
 import * as Rng from '../../engine/core/rng'
-// `sentenceSign` first: the pool's phrases call `letters` while they load (`Phrase.slug`), and it
-// reads `SentenceSign.Tuning`, which must be there by then whichever module loads first.
-import * as SentenceSign from './sentenceSign'
-import * as GapRules from './gapRules'
-import type * as MarkedSentence from './markedSentence'
 import * as ClimbSentences from '../climbReading/climbSentences'
 import * as Phrases from '../pool/phrases'
+import * as GapRules from './gapRules'
+import type * as MarkedSentence from './markedSentence'
+import * as SentenceSign from './sentenceSign'
 
 /** What she's asked: the missing word's index, and the three words to choose from, shuffled (the
  *  right one, as the sentence writes it without its punctuation, among them). */

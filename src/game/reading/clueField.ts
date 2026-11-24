@@ -85,7 +85,8 @@ export type ClueField = {
   targetIndex: number
   /** Effects for poofs, stomps, zaps and bursts (optional, so tests can run without). */
   readonly effects: Effects.Effects | null
-  /** The painted toys and the reading pool's other pictures (null: drawn from shader shapes). */
+  /** The painted toys and the reading pool's other pictures. Null: a toy draws only its shadow and halo
+   *  (Swift's shader stand-ins are not ported), a picture SkySights' own way. */
   readonly art: MeadowArt.MeadowArt | null
   readonly sightArt: SkySightArt.SkySightArt | null
 
