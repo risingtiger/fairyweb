@@ -30,30 +30,32 @@ export type Seat = 'log' | 'tub' | 'box'
  *  - `two`: two things: `first` `relation` `second` ("a cow on a box": cow, on, box). Without its
  *    partner the first is on its own. */
 export type Kind =
-  | { kind: 'flowerAndBug' }
-  | { kind: 'dotOnLeaf' }
-  | { kind: 'dotOnHat' }
-  | { kind: 'owlInHat' }
-  | { kind: 'sheepInHat' }
-  | { kind: 'shipAndSheep' }
-  | { kind: 'shipAndBug' }
-  | { kind: 'ladybug' }
-  | { kind: 'pigInHat' }
-  | { kind: 'seated'; critter: Critter; seat: Seat }
-  | { kind: 'toy'; look: ThingLook.ThingLook }
-  | { kind: 'one'; figure: Figure.Figure }
-  | { kind: 'two'; first: Figure.Figure; relation: Picture.Relation; second: Figure.Figure }
+  | { readonly kind: 'flowerAndBug' }
+  | { readonly kind: 'dotOnLeaf' }
+  | { readonly kind: 'dotOnHat' }
+  | { readonly kind: 'owlInHat' }
+  | { readonly kind: 'sheepInHat' }
+  | { readonly kind: 'shipAndSheep' }
+  | { readonly kind: 'shipAndBug' }
+  | { readonly kind: 'ladybug' }
+  | { readonly kind: 'pigInHat' }
+  | { readonly kind: 'seated'; readonly critter: Critter; readonly seat: Seat }
+  | { readonly kind: 'toy'; readonly look: ThingLook.ThingLook }
+  | { readonly kind: 'one'; readonly figure: Figure.Figure }
+  | {
+    readonly kind: 'two'; readonly first: Figure.Figure; readonly relation: Picture.Relation; readonly second: Figure.Figure
+  }
 
 export type SkySight = {
-  kind: Kind
+  readonly kind: Kind
   /** Its colour where a sentence names one: the flower's petals, the dot, the ship, the ladybug's
    *  dots (null: none of it — no dot, no dots). `one` and `two` colour their figures. */
-  tint: Color.Color | null
+  readonly tint: Color.Color | null
   /** Its second thing is there: the flower's bug, the owl's hat, the ship's sheep, the pig's hat,
    *  the seat's animal, a `two`'s second figure. */
-  partner: boolean
+  readonly partner: boolean
   /** What it's doing (the first figure of a `two`; a toy moves as its look says). */
-  move: Picture.Motion
+  readonly move: Picture.Motion
 }
 
 export const red = Color.rgb(232, 46, 60)

@@ -3,7 +3,8 @@
 // The pool: every reading phrase every level can use. Level 2's last stop ("Zip Up To The Top",
 // `ClimbSentences.finals`) and the finale's "Yes"/"No" aren't in it: they belong where they are.
 // (`Phrase` is its own module, `pool/phrase.ts`.) The tables are made when the module loads, from
-// this package's own modules only.
+// this package's own modules only (a phrase's id, which reads the sign's punctuation, is worked out
+// when first read), and frozen: Swift handed out copies of these values, so nothing may change one.
 
 import * as Sentences from '../reading/sentences'
 import * as ThingColor from '../reading/thingColor'
@@ -359,14 +360,29 @@ export const newestOnes: readonly Phrase.Phrase[] = [
 ]
 
 /** Every phrase, in this order. */
-export const all: readonly Phrase.Phrase[] = [...toys, ...perches, ...sights, ...newOnes, ...newerOnes, ...newestOnes]
+export const all: readonly Phrase.Phrase[] = deepFreeze([
+  ...toys, ...perches, ...sights, ...newOnes, ...newerOnes, ...newestOnes,
+])
 
-/** The phrases by id (the first of two with one id: Swift's `uniquingKeysWith: { a, _ in a }`). */
-const byId: ReadonlyMap<string, Phrase.Phrase> = indexById(all)
+/** The phrases by id (the first of two with one id: Swift's `uniquingKeysWith: { a, _ in a }`),
+ *  made on first use. */
+let byId: ReadonlyMap<string, Phrase.Phrase> | null = null
 
 /** The phrase with this id, or null (the first of two with one id). */
 export function phrase(id: string): Phrase.Phrase | null {
+  byId ??= indexById(all)
   return byId.get(id) ?? null
+}
+
+/** `value` and everything in it frozen (data properties only: a phrase's `id` is worked out on
+ *  first read). The tables share their records (a decoy may be another phrase's picture). */
+function deepFreeze<T>(value: T): T {
+  if (value === null || typeof value !== 'object' || Object.isFrozen(value)) return value
+  Object.freeze(value)
+  for (const d of Object.values(Object.getOwnPropertyDescriptors(value))) {
+    if ('value' in d) deepFreeze(d.value)
+  }
+  return value
 }
 
 function indexById(phrases: readonly Phrase.Phrase[]): Map<string, Phrase.Phrase> {

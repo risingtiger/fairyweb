@@ -27,12 +27,21 @@ export type Phrase = {
   readonly hint: string
 }
 
-/** `id` is `slug(variants[0])`; `hint` null is `variants[0]` lower-cased. Load time. */
+/** `id` is `slug(variants[0])`; `hint` null is `variants[0]` lower-cased. Load time.
+ *  The id is worked out when first read (then kept): `slug` reads `SentenceSign.Tuning.marks`, and
+ *  the pool's tables are made while `phrases.ts` loads, which must read no other package. */
 export function create(
   difficulty: number, picture: SkySight.SkySight, decoys: readonly SkySight.SkySight[], variants: readonly string[],
   hint: string | null = null,
 ): Phrase {
-  return { id: slug(variants[0]), variants, picture, decoys, difficulty, hint: hint ?? variants[0].toLowerCase() }
+  let id: string | null = null
+  return {
+    get id(): string {
+      id ??= slug(variants[0])
+      return id
+    },
+    variants, picture, decoys, difficulty, hint: hint ?? variants[0].toLowerCase(),
+  }
 }
 
 /** Word order `n`'s words (the first for one that isn't there). */

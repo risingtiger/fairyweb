@@ -8,25 +8,25 @@ import * as ThingShape from './thingShape'
 /** Everything that makes one clue thing look the way it does (spec 7.1 "A look"). A Swift value
  *  type: never share one record where Swift copied (`withShape` & co. make new ones). */
 export type ThingLook = {
-  shape: ThingShape.ThingShape
-  color: ThingColor.ThingColor
+  readonly shape: ThingShape.ThingShape
+  readonly color: ThingColor.ThingColor
   /** 270 units across instead of 150. */
-  big: boolean
-  move: Sentences.ThingMove
+  readonly big: boolean
+  readonly move: Sentences.ThingMove
   /** Floating 400 units up: out of reach from the grass, she jumps to catch it. */
-  high: boolean
-  sparkles: boolean
-  dots: boolean
-  hat: boolean
-  grin: boolean
+  readonly high: boolean
+  readonly sparkles: boolean
+  readonly dots: boolean
+  readonly hat: boolean
+  readonly grin: boolean
   /** One big front tooth. */
-  tooth: boolean
+  readonly tooth: boolean
   /** A little yellow chick sitting on top. */
-  chick: boolean
+  readonly chick: boolean
   /** Sitting in a dish. */
-  dish: boolean
+  readonly dish: boolean
   /** Sitting on a bench on the grass. */
-  bench: boolean
+  readonly bench: boolean
 }
 
 /** What `create` takes besides the shape and colour: the flags and `move` it changes. Load time. */

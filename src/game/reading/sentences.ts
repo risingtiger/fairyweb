@@ -75,8 +75,9 @@ function pushOtherMoves(out: ThingLook.ThingLook[], target: ThingLook.ThingLook)
   }
 }
 
-/** Decoy i (from 0) repainted 3 (i + 1) places along from the target's colour (each is its own
- *  record, so it is changed in place as Swift changes its copy). */
+/** Decoy i (from 0) repainted 3 (i + 1) places along from the target's colour. */
 function repaint(decoys: ThingLook.ThingLook[], color: ThingColor.ThingColor): void {
-  for (let i = 0; i < decoys.length; i++) decoys[i].color = ThingColor.stepped(color, 3 * (i + 1))
+  for (let i = 0; i < decoys.length; i++) {
+    decoys[i] = ThingLook.withColor(decoys[i], ThingColor.stepped(color, 3 * (i + 1)))
+  }
 }

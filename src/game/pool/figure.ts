@@ -8,9 +8,9 @@ export type Size = 'small' | 'normal' | 'big'
 /** One of the things a picture is made of, in a colour (null: as painted) and a size. A Swift value
  *  type; pictures share figures read only. */
 export type Figure = {
-  thing: Picture.Thing
-  tint: ThingColor.ThingColor | null
-  size: Size
+  readonly thing: Picture.Thing
+  readonly tint: ThingColor.ThingColor | null
+  readonly size: Size
 }
 
 export function create(thing: Picture.Thing, tint: ThingColor.ThingColor | null = null, size: Size = 'normal'): Figure {
