@@ -1,11 +1,9 @@
 // Port of FairyWings/Game/ClimbReading/ClueProtocols.swift (ReadingCast)
-// SKELETON: signatures only
 import type * as Player from '../actors/player'
 import type * as Sidekick from '../actors/sidekick'
 import type * as AudioMix from '../config/audioMix'
 import type * as Effects from '../fx/effects'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
-import { notPorted } from '../notPorted'
 
 /**
  * The people and things a reading stop directs (every level's reading uses it: `ReadingTurn`, the
@@ -25,15 +23,16 @@ export type ReadingCast = {
 
 /** Load time. */
 export function create(
-  _player: Player.Player,
-  _star: Sidekick.Sidekick,
-  _effects: Effects.Effects,
-  _sound: SpectacleProtocols.SoundPlayer | null,
+  player: Player.Player,
+  star: Sidekick.Sidekick,
+  effects: Effects.Effects,
+  sound: SpectacleProtocols.SoundPlayer | null,
 ): ReadingCast {
-  return notPorted('ReadingCast.create')
+  return { player, star, effects, sound }
 }
 
 /** Plays a sound effect (nothing when there is no sound). Event time. */
-export function play(_cast: ReadingCast, _name: AudioMix.SoundName, _volume = 1, _rate = 1): void {
-  return notPorted('ReadingCast.play')
+export function play(cast: ReadingCast, name: AudioMix.SoundName, volume = 1, rate = 1): void {
+  // The Swift passes `name.rawValue`: SoundName's raw values are its case names, as ours are.
+  cast.sound?.play(name, volume, rate)
 }

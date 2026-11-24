@@ -13,6 +13,7 @@
 import type * as PerchLook from '../climb/perchLook'
 import type * as ClimbSentence from './climbSentence'
 import type * as ClimbStop from './climbStop'
+import type * as MarkedSentence from '../reading/markedSentence'
 import { notPorted } from '../notPorted'
 
 /** Stops 0…4 (DESIGN's stops 1…5), in the order she reaches them. Shared: never edit. */
@@ -47,13 +48,39 @@ export const stops: readonly ClimbStop.ClimbStop[] = [
   { looks: [] },
 ]
 
+/** The final lines' hint, for the grown-up. */
+const FINAL_HINT = "fly up to Pip's wings"
+
 /**
- * The last stop's lines, Level 2's own (never in the reading pool): one at random each climb.
- * SKELETON: data not ported — four `ClimbSentence.createFinal(marked, hint)`, all with the hint
- * "fly up to Pip's wings": "Fly [U]p And G[e]t The W[ing]s", "Z[i]p [U]p To The T[o]p",
- * "Fl[a]p [U]p To The W[ing]s", "R[u]sh Up And Gr[a]b The W[ing]s" (in that order).
+ * A final line as Swift's `ClimbSentence(final:hint:)` makes it from its marked text (`MarkedSentence`:
+ * the text, its words and pieces; the id `Phrase.slug(text)`), spelt out here so the list is plain
+ * data: a module never reads another while it loads (`tests/game/imports.test.ts`), and both makers
+ * are other modules. `tests/game/climbReading/climbSentences.test.ts` checks each against
+ * `MarkedSentence.create(marked)` and `Phrase.slug`. Load time.
  */
-export const finals: readonly ClimbSentence.ClimbSentence[] = []
+function finalLine(
+  id: string, text: string, pieces: readonly MarkedSentence.GapPiece[],
+): ClimbSentence.ClimbSentence {
+  return {
+    id, text, words: text.split(' '), pieces, hint: FINAL_HINT, looks: [], pictures: [], target: null, namedColor: null,
+  }
+}
+
+/** The last stop's lines, Level 2's own (never in the reading pool): one at random each climb. */
+export const finals: readonly ClimbSentence.ClimbSentence[] = [
+  // "Fly [U]p And G[e]t The W[ing]s"
+  finalLine('fly-up-and-get-the-wings', 'Fly Up And Get The Wings',
+    [{ word: 1, first: 0, text: 'U' }, { word: 3, first: 1, text: 'e' }, { word: 5, first: 1, text: 'ing' }]),
+  // "Z[i]p [U]p To The T[o]p"
+  finalLine('zip-up-to-the-top', 'Zip Up To The Top',
+    [{ word: 0, first: 1, text: 'i' }, { word: 1, first: 0, text: 'U' }, { word: 4, first: 1, text: 'o' }]),
+  // "Fl[a]p [U]p To The W[ing]s"
+  finalLine('flap-up-to-the-wings', 'Flap Up To The Wings',
+    [{ word: 0, first: 2, text: 'a' }, { word: 1, first: 0, text: 'U' }, { word: 4, first: 1, text: 'ing' }]),
+  // "R[u]sh Up And Gr[a]b The W[ing]s"
+  finalLine('rush-up-and-grab-the-wings', 'Rush Up And Grab The Wings',
+    [{ word: 0, first: 1, text: 'u' }, { word: 3, first: 2, text: 'a' }, { word: 5, first: 1, text: 'ing' }]),
+]
 
 /**
  * Per fork (every stop but the final one), the candidates' looks (one set: the pictures, not the
