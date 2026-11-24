@@ -3,7 +3,7 @@
 import * as SpriteSheet from '../../engine/anim/spriteSheet'
 import { closed } from '../../engine/core/closedRange'
 import * as Damped from '../../engine/core/damped'
-import { clamp, lerp } from '../../engine/core/math'
+import { clamp, f32, f32Sub, lerp } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import * as Spring from '../../engine/core/spring'
 import * as Color from '../../engine/render/color'
@@ -173,10 +173,7 @@ export function reacting(star: Sidekick): boolean {
   return star.reaction !== null
 }
 
-// Swift keeps it in 32-bit `Float`s; a reaction's countdown runs whole numbers of 1/120 s steps
-// (0.5 s is 60), which end on one side of 0 in `Float` and on the other in doubles, so it counts in
-// 32 bits to end on the same step as on iOS (see Player.step).
-const f32 = Math.fround
+// Timers count in 32 bits (docs/PORTING.md §5): `reactionLeft` (a 0.5 s reaction is 60 steps).
 
 /** One step: follow her on springs, pick the expression, shed trail sparkles. */
 export function update(star: Sidekick, dt: number, player: Player.Player): void {
@@ -218,7 +215,7 @@ export function update(star: Sidekick, dt: number, player: Player.Player): void 
 }
 
 function countDownReaction(star: Sidekick, dt: number): void {
-  star.reactionLeft = f32(star.reactionLeft - f32(dt))
+  star.reactionLeft = f32Sub(star.reactionLeft, dt)
   if (star.reactionLeft > 0) return
   const n = star.nextReaction
   if (n === null) {

@@ -4,7 +4,7 @@
 import * as Animator from '../../engine/anim/animator'
 import type * as SpriteSheet from '../../engine/anim/spriteSheet'
 import { closed } from '../../engine/core/closedRange'
-import { approach, clamp, lerp } from '../../engine/core/math'
+import { approach, clamp, f32, f32Add, f32Sub, lerp, smooth } from '../../engine/core/math'
 import type { Vec2 } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import * as Span from '../../engine/core/span'
@@ -269,11 +269,8 @@ export function createSheets(
   return create(x, facing, terrain, ElfRig.createSheets(idle, moves), idle, moves)
 }
 
-// Swift keeps him in 32-bit `Float`s. His clocks and countdowns (`time` for the greeting's 5 s,
-// the pose blend, the wave, the lead's waits) run whole numbers of 1/120 s steps, which land on
-// one side of their limit in `Float` and on the other in doubles; they count in 32 bits, against
-// the `Float` values of their limits, to end on the same step as on iOS (see Player.step).
-const f32 = Math.fround
+// Timers count in 32 bits (docs/PORTING.md §5): `time` (and `greetStart`, set from it: the
+// greeting's 5 s), `sinceChange` (the pose blend), `waveLeft` and `leadTime`.
 
 /** Sets `greeting` (the Swift `didSet`: turning it on restarts the 5 s wave). */
 export function setGreeting(npc: Npc, on: boolean): void {
@@ -485,7 +482,7 @@ export function startLead(npc: Npc): void {
  * (0.36 of it). Returns what happened this step, or null.
  */
 export function lead(npc: Npc, player: Player.Player, goal: number, dt: number, viewWidth: number): LeadEvent | null {
-  npc.leadTime = f32(npc.leadTime + f32(dt))
+  npc.leadTime = f32Add(npc.leadTime, dt)
   const ahead = npc.x - player.x
   const far = Tuning.leadFar * viewWidth
   // A gap only holds him up while she has yet to cross it (she's behind him); if she has
@@ -636,13 +633,12 @@ function beginStep(npc: Npc): void {
  */
 export function update(npc: Npc, dt: number): void {
   beginStep(npc)
-  const dt32 = f32(dt)
-  npc.time = f32(npc.time + dt32)
-  npc.sinceChange = f32(npc.sinceChange + dt32)
+  npc.time = f32Add(npc.time, dt)
+  npc.sinceChange = f32Add(npc.sinceChange, dt)
   if (!npc.moving) npc.vx = 0
   npc.moving = false
   npc.talkAmount = approach(npc.talkAmount, npc.talking ? 1 : 0, Tuning.talkEase * dt)
-  npc.waveLeft = Math.max(0, f32(npc.waveLeft - dt32))
+  npc.waveLeft = Math.max(0, f32Sub(npc.waveLeft, dt))
 
   if (npc.leaping) {
     stepLeap(npc, dt)
@@ -722,7 +718,7 @@ function updateHeldPose(npc: Npc, dt: number, startedWaiting: boolean): void {
 }
 
 function wantsWave(npc: Npc): boolean {
-  return (npc.greeting && f32(npc.time - npc.greetStart) < Tuning.greetFor) || npc.waveLeft > 0
+  return (npc.greeting && f32(npc.time - npc.greetStart) < f32(Tuning.greetFor)) || npc.waveLeft > 0
 }
 
 /** She has done nothing for long enough that he's waiting on her (the book may come out). */
@@ -808,7 +804,7 @@ export function drawShadow(npc: Npc, r: Quads.Quads, alpha: number): void {
 
 /** What `draw` lays down now (see `Layers`), into `out`. Frame path. */
 export function layers(npc: Npc, out: Layers): Layers {
-  const e = npc.fadeTime > 0 ? smooth32(Math.min(1, f32(npc.sinceChange / f32(npc.fadeTime)))) : 1
+  const e = npc.fadeTime > 0 ? smooth(Math.min(1, npc.sinceChange / npc.fadeTime)) : 1
   const old = npc.oldShowing
   out.topOpacity = 1
   if (!(e < 1) || old === null) {
@@ -819,11 +815,6 @@ export function layers(npc: Npc, out: Layers): Layers {
   out.under = old
   out.underOpacity = 1 - e
   return out
-}
-
-/** `smooth` in 32-bit steps (Swift's `Float`): whether the blend has ended (`e < 1`) matches iOS. */
-function smooth32(t: number): number {
-  return f32(f32(t * t) * f32(3 - 2 * t))
 }
 
 /** Scratch for `draw`. */

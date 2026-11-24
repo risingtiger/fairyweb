@@ -1,6 +1,6 @@
 // Port of FairyWings/Game/Prizes/WingCharm.swift
 import * as Damped from '../../engine/core/damped'
-import { approach, lerp, sat, TAU } from '../../engine/core/math'
+import { approach, f32, f32Add, lerp, sat, TAU } from '../../engine/core/math'
 import * as Color from '../../engine/render/color'
 import * as Quads from '../../engine/render/quads'
 import { Blend, Shape } from '../../engine/render/shape'
@@ -185,19 +185,16 @@ export function update(charm: WingCharm, dt: number, player: Player.Player | nul
   if (player !== null && touching(charm, player)) collect(charm)
 }
 
-// Swift keeps it in 32-bit `Float`s; flying away hides after exactly 480 steps, which ends on one
-// side of 4 s in `Float` and on the other in doubles, so that clock counts in 32 bits to hide on
-// the same step as on iOS (see Player.step).
-const f32 = Math.fround
+// Timers count in 32 bits (docs/PORTING.md §5): `awayTime` (it hides on step 480 on iOS, 481 in doubles).
 
 /** Flying away: flutters toward its hiding place, excited, and hides after 4 s. */
 function stepAway(charm: WingCharm, dt: number): void {
-  charm.awayTime = f32(charm.awayTime + f32(dt))
+  charm.awayTime = f32Add(charm.awayTime, dt)
   charm.x = Damped.follow(charm.dx, charm.awayX + Math.sin(5 * charm.awayTime) * Tuning.awayFlutter,
     Tuning.awaySmoothingX, dt)
   charm.y = Damped.follow(charm.dy, charm.awayY, Tuning.awaySmoothingY, dt)
   charm.excite = Math.min(Tuning.awayMaxExcite, charm.awayTime)
-  if (charm.awayTime < Tuning.awayHideAfter) return
+  if (charm.awayTime < f32(Tuning.awayHideAfter)) return
   charm.hidden = true
   charm.flying = false
 }

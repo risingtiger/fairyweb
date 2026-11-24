@@ -5,7 +5,7 @@ import * as Animator from '../../engine/anim/animator'
 import * as SpriteSheet from '../../engine/anim/spriteSheet'
 import { closed } from '../../engine/core/closedRange'
 import * as Damped from '../../engine/core/damped'
-import { approach, clamp, lerp } from '../../engine/core/math'
+import { approach, clamp, f32, f32Add, f32Sub, lerp } from '../../engine/core/math'
 import type { Vec2 } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import * as Spring from '../../engine/core/spring'
@@ -420,14 +420,13 @@ export function reset(player: Player, x: number, y: number, facing: number): voi
 
 // Step (spec 4.2)
 
-// Swift keeps her in 32-bit `Float`s. The timers that end on a whole number of 1/120 s steps
-// (3 s of flight is 360 steps, a hurt 72, a catch 60, idle 960) land on one side of their
-// comparison in `Float` and on the other in doubles, ending a step apart from iOS. So these
-// timers (stateTime, idleTime, flightLeft, coyote, invulnerable) count in 32 bits, against the
-// `Float` values of their limits, and end on the same step as on iOS; so does her horizontal
-// speed (see `stepHorizontal`). The rest (position, vertical speed, squash, lean) stays in
-// doubles: tests/game/actors/golden.test.ts measures how close that keeps her to the Swift.
-const f32 = Math.fround
+// Timers count in 32 bits (docs/PORTING.md §5): stateTime, idleTime, flightLeft, coyote and
+// invulnerable, and her horizontal speed under a constant acceleration (`approach32`). On iOS
+// 3 s of flight lasts 360 steps (361 in doubles), a hurt settles on step 73 (72), the catch fires
+// on step 12 (13) and ends on 61 (60), and Twinkle falls asleep on her idle step 961 (960); a knock
+// on flat ground slows from 420 to exactly the walk threshold (12) on the step the hurt ends, which
+// settles to idle in `Float` and to walk in doubles. Coyote time (13 steps) and invulnerability
+// (193 steps) end on the same step either way; they count in 32 bits because the rule says so.
 
 /** Scratch records for the frame path. */
 const carried: Vec2 = { x: 0, y: 0 }
@@ -436,13 +435,12 @@ const tip: Vec2 = { x: 0, y: 0 }
 
 /** One fixed step (`now` the sim clock, seconds). `input` may be null (no controls at all, e.g. tests of physics alone). */
 export function step(player: Player, dt: number, now: number, input: InputState.InputState | null, terrain: Terrain.Terrain): void {
-  const dt32 = f32(dt)
   // 1. Remember, advance timers.
   player.prevX = player.x
   player.prevY = player.y
   player.time += dt
-  player.stateTime = f32(player.stateTime + dt32)
-  player.invulnerable = Math.max(0, f32(player.invulnerable - dt32))
+  player.stateTime = f32Add(player.stateTime, dt)
+  player.invulnerable = Math.max(0, f32Sub(player.invulnerable, dt))
 
   // 2. The flight tank (and a fresh take-off once she stands on something).
   stepFlightTank(player)
@@ -469,7 +467,7 @@ export function step(player: Player, dt: number, now: number, input: InputState.
   if (anyInput || player.pointTarget !== null) {
     player.idleTime = 0
   } else {
-    player.idleTime = f32(player.idleTime + dt32)
+    player.idleTime = f32Add(player.idleTime, dt)
   }
 
   // 6. One-shot moves.
@@ -484,7 +482,7 @@ export function step(player: Player, dt: number, now: number, input: InputState.
   if (player.grounded) {
     player.coyote = f32(Tuning.coyoteTime)
   } else {
-    player.coyote = f32(player.coyote - dt32)
+    player.coyote = f32Sub(player.coyote, dt)
   }
   if (input !== null && free) takeJump(player, now, input, rooted)
 
@@ -499,7 +497,7 @@ export function step(player: Player, dt: number, now: number, input: InputState.
     player.flying = false
     player.flightSpent = true
   }
-  if (player.flying && player.flight !== null && player.flight.duration !== null) burnFlight(player, dt32)
+  if (player.flying && player.flight !== null && player.flight.duration !== null) burnFlight(player, dt)
 
   // 11. Vertical: climbing (lift fading under the ceilings), or diving with the stick down.
   stepVertical(player, dt)
@@ -601,14 +599,21 @@ function stepHorizontal(player: Player, dt: number, rooted: boolean): void {
       : player.axis * (player.running ? Tuning.runSpeed : Tuning.walkSpeed)
     accel = groundOrAirAccel(player, target)
   }
-  // In 32 bits, as her timers: a knock on flat ground slows from 420 to exactly the walk threshold
-  // (12) on the step the hurt ends, which settles to idle in `Float` and to walk in doubles.
-  player.vx = f32(approach(player.vx, target, f32(accel * f32(dt))))
+  player.vx = approach32(player.vx, target, accel, dt)
   if (!rooted && player.axis !== 0) player.facing = player.axis > 0 ? 1 : -1
   const p = player.pointTarget
   if (player.state === 'point' && p !== null && Math.abs(p - player.x) > Tuning.pointFaceDistance) {
     player.facing = p > player.x ? 1 : -1
   }
+}
+
+/**
+ * Swift's `approach(vx, target, accel * dt)` in `Float`: a constant-rate ramp whose crossing of
+ * the walk threshold changes her state (see the 32-bit note above). `accel × dt` is a `Float`
+ * product, so dt is rounded before multiplying; `f32Add`/`f32Sub` only cover a rate of 1.
+ */
+function approach32(v: number, target: number, accel: number, dt: number): number {
+  return f32(approach(v, target, f32(accel * f32(dt))))
 }
 
 /** The horizontal acceleration when not flying: hurt, slowing, turning, speeding up, or in the air. */
@@ -646,8 +651,8 @@ function takeJump(player: Player, now: number, input: InputState.InputState, roo
 }
 
 /** Step 10: limited wings run down; empty, she drops (tired). */
-function burnFlight(player: Player, dt32: number): void {
-  player.flightLeft = f32(player.flightLeft - dt32)
+function burnFlight(player: Player, dt: number): void {
+  player.flightLeft = f32Sub(player.flightLeft, dt)
   if (player.flightLeft > 0) return
   player.flightLeft = 0
   player.flying = false
