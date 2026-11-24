@@ -19,6 +19,8 @@
 // For measurements it puts `hudDemo` on `window`: `bench(n)` times `Hud.update` with an unchanged
 // model and counts the DOM mutations it made; `veilCost(seconds)` measures frame times over a
 // full-screen animated canvas with the veils off, the ending at 0.5 and 1, and the whiteout at 1.
+// `bench=veil` (and `seconds=`) runs `veilCost` at once and writes its result into
+// `<pre id="bench">`, for a headless browser to read.
 // Allowed to allocate (it is a tool, not the frame path).
 import * as Bundle from '../../engine/core/bundle'
 import * as Rng from '../../engine/core/rng'
@@ -209,6 +211,14 @@ export async function run(root: HTMLElement): Promise<void> {
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
+  if (params.get('bench') === 'veil') {
+    setTimeout(async () => {
+      const pre = document.createElement('pre')
+      pre.id = 'bench'
+      pre.textContent = JSON.stringify({ dpr: devicePixelRatio, size: [innerWidth, innerHeight], ...(await veilCost(hud, Number(params.get('seconds') ?? 3))) })
+      document.body.appendChild(pre)
+    }, 1000)
+  }
   Object.assign(window, { hudDemo: { model: () => model, hud: () => hud, show, bench: () => bench(hud), veilCost: (s: number) => veilCost(hud, s) } })
 }
 
