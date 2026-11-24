@@ -1,8 +1,6 @@
 // Port of FairyWings/HUD/HudModel.swift
-// SKELETON: signatures only
 // `SentenceOption`, declared in HudModel.swift, has members of its own: hud/sentenceOption.ts.
 import * as PhonicsSettings from '../game/config/phonicsSettings'
-import { notPorted } from '../game/notPorted'
 import * as PhraseSettings from '../game/pool/phraseSettings'
 import type * as SentenceOption from './sentenceOption'
 
@@ -214,32 +212,85 @@ export function create(
   phonics: PhonicsSettings.PhonicsSettings = PhonicsSettings.create(),
   pool: PhraseSettings.PhraseSettings = PhraseSettings.create(),
 ): HudModel {
-  void [phonics, pool]
-  return notPorted('HudModel.init')
+  return {
+    status: { kind: 'loading' },
+    showHelp: false,
+    showDebug: false,
+    showGrownUps: false,
+    phonics,
+    pool,
+    showPhrases: false,
+    showSounds: false,
+    levelReadingMode: 'wholeSentence',
+    stats: createHudStats(),
+    wingBadgeFrame: { x: 0, y: 0, width: 0, height: 0 },
+    screenSize: { width: 0, height: 0 },
+    wingName: '',
+    wingsWorn: false,
+    flight: -1,
+    stars: 0,
+    starGoal: 0,
+    orbs: -1,
+    muted: false,
+    musicOff: false,
+    hintSentences: [],
+    sentenceId: '',
+    sentenceLocked: false,
+    canSkipReading: true,
+    levels: [],
+    levelId: '',
+    touch: true,
+    spellWord: null,
+    spellLetter: 0,
+    caption: null,
+    captionWho: null,
+    talking: false,
+    isPortrait: false,
+    ending: 0,
+    whiteout: 0,
+    onOk: nothing,
+    onNo: nothing,
+    onSound: nothing,
+    onMusic: nothing,
+    onSkip: nothing,
+    onSkipReading: nothing,
+    onStats: nothing,
+    onLevel: nothingFor,
+  }
+}
+
+function nothing(): void {}
+
+function nothingFor(_id: string): void {}
+
+/** The fields only the setters below may write (they are `readonly` everywhere else). */
+type Counts = { stars: number; starGoal: number; stats: HudStats }
+
+function counts(hud: HudModel): Counts {
+  return hud as Counts
 }
 
 /** Sets `stars`, clamped to 0…`starGoal` (the Swift setter). */
 export function setStars(hud: HudModel, value: number): void {
-  void [hud, value]
-  return notPorted('HudModel.setStars')
+  counts(hud).stars = Math.min(Math.max(0, value), hud.starGoal)
 }
 
 /** Sets `starGoal` (at least 0), lowering `stars` to it if needed (the Swift setter). */
 export function setStarGoal(hud: HudModel, value: number): void {
-  void [hud, value]
-  return notPorted('HudModel.setStarGoal')
+  const c = counts(hud)
+  c.starGoal = Math.max(0, value)
+  c.stars = Math.min(c.stars, c.starGoal)
 }
 
 /** The way the reading challenges go now: the grown-up's pick, else the level's own. */
 export function readingMode(hud: HudModel): PhonicsSettings.ReadingMode {
-  void hud
-  return notPorted('HudModel.readingMode')
+  return PhonicsSettings.modeLevelDefault(hud.phonics, hud.levelReadingMode)
 }
 
 /** The sentence up now, if the id matches one of `hintSentences`. */
 export function selectedSentence(hud: HudModel): SentenceOption.SentenceOption | null {
-  void hud
-  return notPorted('HudModel.selectedSentence')
+  for (const sentence of hud.hintSentences) if (sentence.id === hud.sentenceId) return sentence
+  return null
 }
 
 // Things the game calls
@@ -250,8 +301,22 @@ export function selectedSentence(hud: HudModel): SentenceOption.SentenceOption |
  * a new model starts. The settings, the open panels, the stats and the sentence list stay.
  */
 export function resetForNewLevel(hud: HudModel): void {
-  void hud
-  return notPorted('HudModel.resetForNewLevel')
+  hud.ending = 0
+  hud.whiteout = 0
+  hud.orbs = -1
+  setStarGoal(hud, 0)
+  setStars(hud, 0)
+  hud.sentenceId = ''
+  hud.sentenceLocked = false
+  hud.canSkipReading = true
+  hud.talking = false
+  hud.spellWord = null
+  hud.spellLetter = 0
+  hud.caption = null
+  hud.captionWho = null
+  hud.wingName = ''
+  hud.wingsWorn = false
+  hud.flight = -1
 }
 
 /**
@@ -259,8 +324,14 @@ export function resetForNewLevel(hud: HudModel): void {
  * when it shows or hides, or lands exactly on 0 or 1). Call it every frame while she flies.
  */
 export function setFlight(hud: HudModel, value: number): void {
-  void [hud, value]
-  return notPorted('HudModel.setFlight')
+  if (value < 0) {
+    if (hud.flight >= 0) hud.flight = -1
+    return
+  }
+  const next = Math.min(value, 1)
+  // Always land exactly on empty and full, however small the last step was.
+  const atEnd = (next === 0 || next === 1) && next !== hud.flight
+  if (hud.flight < 0 || atEnd || Math.abs(next - hud.flight) > flightStep) hud.flight = next
 }
 
 /**
@@ -268,8 +339,25 @@ export function setFlight(hud: HudModel, value: number): void {
  * `value`'s fields into `stats` (never keeps the record: the caller may reuse it).
  */
 export function setStats(hud: HudModel, value: HudStats): void {
-  void [hud, value]
-  return notPorted('HudModel.setStats')
+  if (sameStats(hud.stats, value)) return
+  const s = counts(hud).stats
+  s.fps = value.fps
+  s.cpuMs = value.cpuMs
+  s.quads = value.quads
+  s.draws = value.draws
+  s.particles = value.particles
+  s.renderScale = value.renderScale
+  s.resolution = value.resolution
+  s.playerState = value.playerState
+  s.playerX = value.playerX
+  s.playerHeight = value.playerHeight
+}
+
+/** Swift's synthesised `HudStats ==`. */
+function sameStats(a: HudStats, b: HudStats): boolean {
+  return a.fps === b.fps && a.cpuMs === b.cpuMs && a.quads === b.quads && a.draws === b.draws
+    && a.particles === b.particles && a.renderScale === b.renderScale && a.resolution === b.resolution
+    && a.playerState === b.playerState && a.playerX === b.playerX && a.playerHeight === b.playerHeight
 }
 
 // Things the HUD's controls call
@@ -279,20 +367,21 @@ export function setStats(hud: HudModel, value: HudStats): void {
  * playing now, which starts over). Does nothing for an id that isn't in `levels`.
  */
 export function goToLevel(hud: HudModel, id: string): void {
-  void [hud, id]
-  return notPorted('HudModel.goToLevel')
+  if (!hud.levels.some((level) => level.id === id)) return
+  hud.levelId = id
+  hud.onLevel(id)
 }
 
 /** Opens or closes the "Reading challenge phrases" table (the sounds list closes). */
 export function togglePhrases(hud: HudModel): void {
-  void hud
-  return notPorted('HudModel.togglePhrases')
+  hud.showPhrases = !hud.showPhrases
+  if (hud.showPhrases) hud.showSounds = false
 }
 
 /** Opens or closes the "Select phonics sounds" list (the phrase table closes). */
 export function toggleSounds(hud: HudModel): void {
-  void hud
-  return notPorted('HudModel.toggleSounds')
+  hud.showSounds = !hud.showSounds
+  if (hud.showSounds) hud.showPhrases = false
 }
 
 /**
@@ -300,60 +389,58 @@ export function toggleSounds(hud: HudModel): void {
  * challenge under way starts over that way at once.
  */
 export function pickReadingMode(hud: HudModel, mode: PhonicsSettings.ReadingMode): void {
-  void [hud, mode]
-  return notPorted('HudModel.pickReadingMode')
+  if (hud.phonics.mode === mode) return
+  PhonicsSettings.setMode(hud.phonics, mode)
 }
 
 /** The grown-up confirmed what she said ("ok"). */
 export function grownUpOk(hud: HudModel): void {
-  void hud
-  return notPorted('HudModel.grownUpOk')
+  hud.onOk()
 }
 
 /** The grown-up said what she drew isn't right. */
 export function grownUpNo(hud: HudModel): void {
-  void hud
-  return notPorted('HudModel.grownUpNo')
+  hud.onNo()
 }
 
 /** The Sound switch: on means not muted. Swift `setSound(on:)`. */
 export function setSound(hud: HudModel, on: boolean): void {
-  void [hud, on]
-  return notPorted('HudModel.setSound')
+  if (hud.muted !== on) return
+  hud.muted = !on
+  hud.onSound()
 }
 
 /** The Music switch: on means music plays (when sound is on). Swift `setMusic(on:)`. */
 export function setMusic(hud: HudModel, on: boolean): void {
-  void [hud, on]
-  return notPorted('HudModel.setMusic')
+  if (hud.musicOff !== on) return
+  hud.musicOff = !on
+  hud.onMusic()
 }
 
 /** The Stats switch. */
 export function setStatsShown(hud: HudModel, on: boolean): void {
-  void [hud, on]
-  return notPorted('HudModel.setStatsShown')
+  if (hud.showDebug === on) return
+  hud.showDebug = on
+  hud.onStats()
 }
 
 /** "Skip talking". */
 export function skipTalking(hud: HudModel): void {
-  void hud
-  return notPorted('HudModel.skipTalking')
+  hud.onSkip()
 }
 
 /** "Skip the reading": as if she had read the whole sentence. Does nothing once she has. */
 export function skipReading(hud: HudModel): void {
-  void hud
-  return notPorted('HudModel.skipReading')
+  if (!hud.canSkipReading) return
+  hud.onSkipReading()
 }
 
 /** Opens or closes the controls help panel. */
 export function toggleHelp(hud: HudModel): void {
-  void hud
-  return notPorted('HudModel.toggleHelp')
+  hud.showHelp = !hud.showHelp
 }
 
 /** Opens or closes the grown-ups panel. */
 export function toggleGrownUps(hud: HudModel): void {
-  void hud
-  return notPorted('HudModel.toggleGrownUps')
+  hud.showGrownUps = !hud.showGrownUps
 }
