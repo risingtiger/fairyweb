@@ -38,6 +38,22 @@ export function approach(v: number, target: number, maxDelta: number): number {
   return Math.max(v - maxDelta, target)
 }
 
+/**
+ * Swift `Float` timers (docs/PORTING.md §5 "Timers count in 32 bits"): a timer is accumulated in
+ * 32 bits and compared with `f32(limit)`, so it crosses its limit on the same step as on iOS.
+ */
+export const f32 = Math.fround
+
+/** t + dt as Swift's `Float` adds them (dt is rounded too: `Float(1/120)`). */
+export function f32Add(t: number, dt: number): number {
+  return Math.fround(t + Math.fround(dt))
+}
+
+/** t − dt as Swift's `Float` subtracts them. */
+export function f32Sub(t: number, dt: number): number {
+  return Math.fround(t - Math.fround(dt))
+}
+
 /** Fractional part, always 0..<1. */
 export function fract(x: number): number {
   return x - Math.floor(x)
