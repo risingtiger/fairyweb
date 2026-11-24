@@ -8,6 +8,10 @@ func d(_ f: Float) -> Double { Double(f) }
 func col(_ c: Color) -> [Double] { [d(c.r), d(c.g), d(c.b), d(c.a)] }
 
 func callJSON(_ c: Call) -> [Any] {
+    if c.kind == "image" {
+        return [c.paint ? "paint" : "image", d(c.x), d(c.y), d(c.w), d(c.h), col(c.color), [d(c.uv.x), d(c.uv.y), d(c.uv.z), d(c.uv.w)],
+                d(c.param), d(c.rotation)]
+    }
     if c.kind == "orb" {
         return ["orb", d(c.x), d(c.y), d(c.w), col(c.color), col(c.core), d(c.coreRatio), d(c.param), Int(c.blend.rawValue)]
     }
@@ -209,8 +213,126 @@ func callJSON(_ c: Call) -> [Any] {
         out["wordPick"] = ["vocabulary": WordPick.vocabulary, "picks": picks]
     }
 
+    out["clue"] = try clueScenarios(input["clue"] as! [String: Any])
+
     let data = try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys])
     try data.write(to: URL(fileURLWithPath: args[2]))
+}
+
+// MARK: - The clue things (ClueThings.swift with the real MeadowArt and CloudsArt)
+
+func look(_ j: [String: Any]) -> ThingLook {
+    var l = ThingLook(shape: ThingShape.allCases.first { "\($0)" == j["shape"] as! String }!,
+                      color: ThingColor.allCases.first { "\($0)" == j["color"] as! String }!)
+    l.move = ThingMove.allCases.first { "\($0)" == (j["move"] as? String ?? "still") }!
+    l.big = j["big"] as? Bool ?? false
+    l.high = j["high"] as? Bool ?? false
+    l.sparkles = j["sparkles"] as? Bool ?? false
+    l.dots = j["dots"] as? Bool ?? false
+    l.hat = j["hat"] as? Bool ?? false
+    l.grin = j["grin"] as? Bool ?? false
+    l.tooth = j["tooth"] as? Bool ?? false
+    l.chick = j["chick"] as? Bool ?? false
+    l.dish = j["dish"] as? Bool ?? false
+    l.bench = j["bench"] as? Bool ?? false
+    return l
+}
+
+func lookJSON(_ l: ThingLook) -> [String: Any] {
+    ["shape": "\(l.shape)", "color": "\(l.color)", "move": "\(l.move)", "big": l.big, "high": l.high, "sparkles": l.sparkles,
+     "dots": l.dots, "hat": l.hat, "grin": l.grin, "tooth": l.tooth, "chick": l.chick, "dish": l.dish, "bench": l.bench]
+}
+
+func sightLook(_ s: SkySight) -> ThingLook {
+    if case let .toy(l) = s.kind { return l }
+    fatalError("not a toy")
+}
+
+@MainActor func thingState(_ t: ClueThing) -> [Any] {
+    ["\(t.state)", d(t.stateTime), d(t.time), d(t.homeX), d(t.x), d(t.centreY), d(t.halfWidth), t.isActive, t.isOpened,
+     d(t.squash.value), d(t.size), d(t.hover), d(t.hopHeight)]
+}
+
+@MainActor func clueScenarios(_ input: [String: Any]) throws -> [String: Any] {
+    let dt = Float(1.0 / 120.0)
+    var out: [String: Any] = [:]
+    // The phrases' layouts (every toy phrase of the pool: its look and whether its words name the colour).
+    var layouts: [[String: Any]] = []
+    for p in input["phrases"] as! [[String: Any]] {
+        let target = look(p["look"] as! [String: Any])
+        let decoys = Sentences.nearMisses(of: target, namesColor: p["namesColor"] as! Bool).map(SkySight.toy)
+        let f = ClueField()
+        f.start(PhraseChoice(phrase: Phrase(picture: .toy(target), decoys: decoys)), fromX: 600)
+        layouts.append(["decoys": decoys.map { lookJSON(sightLook($0)) }, "targetIndex": f.targetIndex,
+                        "things": f.things.map { [d($0.homeX), d($0.phase), $0.isTarget, lookJSON(sightLook($0.sight))] as [Any] }])
+    }
+    out["layouts"] = layouts
+
+    // Phrase 0's field, step by step: catches, recycling, the reach check.
+    do {
+        let p = (input["phrases"] as! [[String: Any]])[0]
+        let target = look(p["look"] as! [String: Any])
+        let decoys = Sentences.nearMisses(of: target, namesColor: p["namesColor"] as! Bool).map(SkySight.toy)
+        let effects = Effects()
+        let f = ClueField(effects: effects)
+        f.start(PhraseChoice(phrase: Phrase(picture: .toy(target), decoys: decoys)), fromX: 600)
+        var steps: [[Any]] = []
+        for step in 1...720 {
+            var wall: Float = -10_000
+            if step == 100 { f.catchWrong(f.things[0], playerX: f.things[0].x - 130) }
+            if step == 160 { f.bop(f.things[1]) }
+            if step >= 300 && step < 400 { wall = f.things[f.targetIndex].homeX - 60 }
+            if step == 420 { f.catchRight(f.target!) }
+            f.update(dt: dt, wallX: wall)
+            if step == 600 { f.burst(f.target!) }
+            if step % 20 == 0 || step == 184 || step == 185 || step == 588 || step == 589 {
+                let q = f.inFront(x: f.things[2].x - 130, y: 0, facing: 1).map { t in f.things.firstIndex { $0 === t }! } ?? -1
+                steps.append([step, f.things.map(thingState), q, effects.events.count])
+            }
+        }
+        out["field"] = ["steps": steps, "events": effects.events]
+    }
+
+    // Each look drawn in each state, painted from the real meadow-things atlas.
+    do {
+        let json = try Data(contentsOf: URL(fileURLWithPath: input["atlasJson"] as! String))
+        let size = input["atlasSize"] as! [Int]
+        let art = MeadowArt(Atlas(texture: Texture(width: size[0], height: size[1]), json: json))!
+        let r = QuadRenderer()
+        var draws: [[String: Any]] = []
+        for (k, j) in (input["drawLooks"] as! [[String: Any]]).enumerated() {
+            let t = ClueThing(sight: .toy(look(j)), x: 300, phase: Float(k) * 0.77)
+            var frames: [[Any]] = []
+            for step in 1...260 {
+                if step == 80 { t.nope() }
+                if step == 120 { t.bonk() }
+                if step == 180 { t.open() }
+                t.update(dt: dt)
+                if [30, 61, 90, 130, 200, 250].contains(step) {
+                    r.calls = []
+                    t.draw(r, dtBack: 0.25 * dt, art: art)
+                    frames.append([step, thingState(t), r.calls.map(callJSON)])
+                }
+            }
+            draws.append(["look": lookJSON(look(j)), "frames": frames])
+        }
+        out["draws"] = draws
+        // The bench alone, and SkyFrame.mirrored, MeadowArt.markPoint and CloudsArt.skyFrame/atlasPart.
+        r.calls = []
+        ClueThing.drawBench(r, art, x: 40, groundY: 0, seatTop: -90, width: 300, alpha: 0.7)
+        let hat = art.hat, m = hat.mirrored
+        r.skyFrame(art.texture, hat, x: 10, y: 20, scale: 0.5, fromRow: 30, rotation: 0.2, flash: 0.1)
+        r.atlasPart(art.texture, m, x: -50, y: 70, width: 120, height: 90, rotation: -0.4, color: .rgba(255, 255, 255, 0.5), flash: 0.3)
+        r.atlasPart(art.texture, art.body(.star, .pink), x: 5, y: 6, width: 200, rotation: 1.1, color: .rgba(255, 255, 255, 0.8),
+                    paint: .rgba(200, 40, 90, 0.9), lightness: 0.7)
+        let mp = art.bench.markPoint(x: 3, y: 4, width: 150, height: 120, rotation: 0.3)
+        let mp2 = art.hat.markPoint(x: 3, y: 4, width: 150)
+        out["parts"] = ["calls": r.calls.map(callJSON), "markPoints": [[d(mp.x), d(mp.y)], [d(mp2.x), d(mp2.y)]],
+                        "mirrored": [d(m.uv.x), d(m.uv.y), d(m.uv.z), d(m.uv.w), d(m.anchor.x), d(m.anchor.y),
+                                     m.mark.map { [d($0.x), d($0.y)] } ?? NSNull()],
+                        "islands": art.islands.map { [d($0.uv.x), d($0.uv.y), d($0.anchor.x), d($0.anchor.y), d($0.span.x), d($0.span.y)] }]
+    }
+    return out
 }
 
 MainActor.assumeIsolated { try! run() }

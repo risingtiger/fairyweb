@@ -5,8 +5,8 @@
 // and 1920 wide and two second signs; the orb count of every sentence of the reading pool; 600 steps
 // of a toss with every event (focus, lit, said, touch, excite, celebrate, highlight, blank, reveal,
 // party, hide); and the read-along over a scripted finger. What the sign draws and the word picks
-// are compared in their own process (golden.isolated.ts: they need a recording renderer and the
-// pool, stubbed there).
+// are compared in their own processes (golden.isolated.ts, clueGolden.isolated.ts: they need a
+// recording renderer and stand-ins for other packages' bodies).
 import { expect, test } from 'bun:test'
 import { lerp } from '../../../src/engine/core/math'
 import * as AABB from '../../../src/engine/physics/aabb'
@@ -209,4 +209,16 @@ test('the drawing and the word picks match the Swift (own process: recording ren
   for (const line of out.split('\n')) if (line.startsWith('[golden]')) console.log(line)
   expect(code).toBe(0)
   expect(out).toContain('2 pass')
+}, 60_000)
+
+test('the clue things match the Swift: layouts, the field over time, every look drawn (own process)', async () => {
+  const proc = Bun.spawn(['bun', 'test', './tests/game/reading/clueGolden.isolated.ts'], {
+    cwd: `${import.meta.dir}/../../..`, stdout: 'pipe', stderr: 'pipe',
+  })
+  const code = await proc.exited
+  const out = (await new Response(proc.stdout).text()) + (await new Response(proc.stderr).text())
+  if (code !== 0) console.log(out)
+  for (const line of out.split('\n')) if (line.startsWith('[golden]')) console.log(line)
+  expect(code).toBe(0)
+  expect(out).toContain('4 pass')
 }, 60_000)

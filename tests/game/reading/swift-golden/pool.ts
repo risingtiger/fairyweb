@@ -9,3 +9,20 @@ export function poolSentences(swift: string): string[] {
   }
   return out
 }
+
+/** The toy phrases (`toy(difficulty, L(shape: .ball, color: .pink, big: true), "A Big Pink Ball", …)`), in
+ *  the pool's order: each look (as ThingLook's fields) and whether its first word order names the
+ *  colour (Phrases.swift's `named`, which picks the near misses). */
+export function toyPhrases(swift: string): { look: Record<string, string | boolean>; namesColor: boolean; text: string }[] {
+  const out: { look: Record<string, string | boolean>; namesColor: boolean; text: string }[] = []
+  for (const m of swift.matchAll(/toy\(\d+, L\(([^)]*)\),\s*"([^"]+)"/g)) {
+    const look: Record<string, string | boolean> = {}
+    for (const part of m[1].split(',')) {
+      const [key, value] = part.split(':').map((s) => s.trim())
+      look[key] = value.startsWith('.') ? value.slice(1) : value === 'true'
+    }
+    const color = look.color as string
+    out.push({ look, namesColor: m[2].split(' ').some((w) => w.toLowerCase() === color), text: m[2] })
+  }
+  return out
+}
