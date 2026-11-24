@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**184 modules, 2096 exported members, 1427 `notPorted` bodies left** (167 modules still marked `// SKELETON`).
+**184 modules, 2096 exported members, 1318 `notPorted` bodies left** (159 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -19,7 +19,7 @@ fails while this page is stale). The conventions every module follows are checke
 | config | 3 | 33 | 8 |
 | adapters | 8 | 46 | 39 |
 | quest | 5 | 135 | 102 |
-| reading | 17 | 256 | 202 |
+| reading | 17 | 256 | 93 |
 | pool | 13 | 151 | 95 |
 | fx | 9 | 106 | 72 |
 | climb | 27 | 247 | 163 |
@@ -87,6 +87,7 @@ Each is marked by a `NOTE` (or a "Not ported" comment) where it would have been:
 ### Import cycles and reads at load
 
 - Cycle: `quest/climbStory` ↔ `world/tree`.
+- Cycle: `reading/clueField` ↔ `reading/clueThing`.
 
 What modules read from other game modules while they load (top-level code; everything else runs inside functions). None of these is a read inside an import cycle, and every module loads first in a fresh process (tests/game/imports.test.ts):
 
@@ -196,23 +197,23 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `reading/clueField` | Game/Reading/ClueThings.swift (ClueField) | 11 | 9 | fx/effects, pool/phraseChoice, pool/skySightArt |
-| `reading/clueThing` | Game/Reading/ClueThings.swift (ClueThing) | 34 | 25 | pool/skySight, pool/skySightArt |
+| `reading/clueField` | Game/Reading/ClueThings.swift (ClueField) | 11 | 0 | **fx/effects**, **pool/phraseChoice**, **pool/skySight**, pool/skySightArt |
+| `reading/clueThing` | Game/Reading/ClueThings.swift (ClueThing) | 34 | 0 | **clouds/cloudsArt**, clouds/skyFrame, **fx/effects**, pool/skySight, pool/skySightArt, **pool/skySights**, **pool/skySightsFigures** |
 | `reading/gapRules` | Game/Reading/MarkedSentence.swift (GapRules) | 5 | 3 |  |
 | `reading/gapSentence` | Game/Reading/GapSentence.swift | 28 | 25 |  |
 | `reading/markedSentence` | Game/Reading/MarkedSentence.swift | 8 | 5 |  |
-| `reading/meadowArt` | Game/Reading/MeadowArt.swift | 8 | 4 | assets, clouds/skyFrame |
-| `reading/orbGlyphs` | Game/Reading/OrbLetter.swift (OrbGlyphs) | 2 | 1 |  |
-| `reading/orbLetter` | Game/Reading/OrbLetter.swift | 16 | 13 |  |
+| `reading/meadowArt` | Game/Reading/MeadowArt.swift | 8 | 0 | assets, **clouds/skyAtlas**, clouds/skyFrame |
+| `reading/orbGlyphs` | Game/Reading/OrbLetter.swift (OrbGlyphs) | 2 | 0 |  |
+| `reading/orbLetter` | Game/Reading/OrbLetter.swift | 16 | 0 |  |
 | `reading/phonicsChallenge` | Game/Reading/PhonicsChallenge.swift | 23 | 19 | fx/wandStream |
-| `reading/readAlong` | Game/Reading/ReadAlong.swift | 15 | 11 | config/phonicsSettings |
+| `reading/readAlong` | Game/Reading/ReadAlong.swift | 15 | 0 | **config/phonicsSettings** |
 | `reading/readingTurn` | Game/Reading/ReadingTurn.swift | 33 | 28 | climbReading/clueProtocols, climbReading/readingCast, config/phonicsSettings, fx/starOrbs, fx/wandStream, pool/phraseChoice, quest/story |
-| `reading/sentenceSign` | Game/Reading/SentenceSign.swift | 44 | 41 |  |
+| `reading/sentenceSign` | Game/Reading/SentenceSign.swift | 44 | 0 |  |
 | `reading/sentences` | Game/Reading/Sentences.swift | 4 | 2 |  |
 | `reading/thingColor` | Game/Reading/Sentences.swift (ThingColor) | 4 | 2 |  |
 | `reading/thingLook` | Game/Reading/Sentences.swift (ThingLook) | 10 | 8 |  |
 | `reading/thingShape` | Game/Reading/Sentences.swift (ThingShape) | 3 | 1 |  |
-| `reading/wordPick` | Game/Reading/WordPick.swift | 8 | 5 |  |
+| `reading/wordPick` | Game/Reading/WordPick.swift | 8 | 0 | **climbReading/climbSentences**, **pool/phrases** |
 
 ### pool: the phrases and their pictures
 

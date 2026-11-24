@@ -27,8 +27,8 @@ const cache = new Map<string, OrbLetter.OrbGlyph>()
 /** The layout for the one-character string `c`, or null for characters the font has no glyph for.
  *  Cached: the same record every time (load time on first use; a lookup after). */
 export function layout(c: string): OrbLetter.OrbGlyph | null {
-  const hit = cache.get(c)
-  if (hit !== undefined) return hit
+  const hit = cache.get(c) ?? null
+  if (hit !== null) return hit
   const glyph = StrokeFont.glyph(StrokeFont.shared, c)
   if (glyph === null) return null
   const points = StrokeFont.points(StrokeFont.shared, c, Tuning.spacing)
