@@ -67,7 +67,13 @@ function compact(v: unknown, digits: number): unknown {
   }
   return v
 }
-await Bun.write(join(out, 'golden.json'), `${JSON.stringify(compact(await Bun.file(join(work, 'golden.json')).json(), 7))}\n`)
+const goldenValues = compact(await Bun.file(join(work, 'golden.json')).json(), 7) as Record<string, unknown>
+// `GapRules.trickyWords` as the source lists it (a Swift `Set` keeps no order; the run gives it sorted).
+const marked = await Bun.file(join(game, 'Game/Reading/MarkedSentence.swift')).text()
+const tricky = /static let trickyWords: Set<String> = \[([^\]]*)\]/.exec(marked)
+if (tricky === null) throw new Error('MarkedSentence.swift changed shape: update generate.ts')
+goldenValues.trickyWordsSource = [...tricky[1].matchAll(/"([^"]*)"/g)].map((m) => m[1])
+await Bun.write(join(out, 'golden.json'), `${JSON.stringify(goldenValues)}\n`)
 await Bun.write(join(out, 'draw-golden.json'), `${JSON.stringify(compact(await Bun.file(join(work, 'draw.json')).json(), 7))}\n`)
 console.log(`wrote tests/game/pool/golden.json and draw-golden.json (atlas ${tw}×${th})`)
 

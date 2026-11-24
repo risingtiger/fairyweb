@@ -42,7 +42,7 @@ struct Call {
                    lightness: Float = 0.8) {
         let p = paint ?? Color(rgba: SIMD4(-1, -1, -1, -1))
         calls.append(Call(kind: "atlasPart", values: [f.uv.x, f.uv.y, f.uv.z, f.uv.w, x, y, width, height ?? -1, rotation,
-                                                      color.rgba.w, flash, p.rgba.x, p.rgba.y, p.rgba.z, p.rgba.w, lightness]))
+                                                      color.rgba.x, color.rgba.y, color.rgba.z, color.rgba.w, flash, p.rgba.x, p.rgba.y, p.rgba.z, p.rgba.w, lightness]))
     }
 }
 

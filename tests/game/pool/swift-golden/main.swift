@@ -109,6 +109,8 @@ func choiceJSON(_ c: PhraseChoice) -> String { "\(c.phrase.id)|\(c.variant)|\(pi
                 "problems": GapRules.problems(with: m), "problems3": GapRules.problems(with: m, maxLetters: 3)]
     }
     out["alwaysOneSound"] = GapRules.alwaysOneSound
+    // The words read on sight (a `Set`: sorted here; generate.ts adds the order the source lists them in).
+    out["trickyWords"] = GapRules.trickyWords.sorted()
 
     // MARK: Picking
     var picks: [String: [String]] = [:]

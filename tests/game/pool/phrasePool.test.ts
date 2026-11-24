@@ -610,6 +610,19 @@ describe('the grown-up\'s settings', () => {
     expect(PhraseSettings.create(true).entries.size).toBe(0)
   })
 
+  test('kept under the iOS UserDefaults keys', () => {
+    expect(PhraseSettings.Key).toEqual({
+      entries: 'pool.entries', from: 'pool.difficultyFrom', to: 'pool.difficultyTo', sounds: 'pool.sounds',
+    })
+    const s = PhraseSettings.create(true, 1)
+    PhraseSettings.setWeight(s, 3, 'a-big-pink-ball')
+    PhraseSettings.setDifficulty(s, 4, 7)
+    PhraseSettings.setSound(s, 'ee', false)
+    expect(Prefs.json('pool.entries')).toEqual({ 'a-big-pink-ball': { weight: 3, used: true } })
+    expect([Prefs.number('pool.difficultyFrom'), Prefs.number('pool.difficultyTo')]).toEqual([4, 7])
+    expect((Prefs.json('pool.sounds') as string[]).includes('ee')).toBe(false)
+  })
+
   test('weights and difficulties stay in their ranges', () => {
     const s = PhraseSettings.create(false, 1)
     PhraseSettings.setWeight(s, 50, 'a-big-pink-ball')

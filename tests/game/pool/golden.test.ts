@@ -40,6 +40,8 @@ type Golden = {
   marked: { in: string; words: string[]; pieces: string; text: string; letters: string; runs: string[][];
     problems: string[]; problems3: string[] }[]
   alwaysOneSound: string[]
+  trickyWords: string[]
+  trickyWordsSource: string[]
   picks: Record<string, string[]>
   shapes: { layout: number[]; stackedLayout: number[]; extent: number[]; hang: number[]; stackedHang: number[] }[]
   things: Record<string, number[]>
@@ -173,6 +175,12 @@ describe('the words match the Swift', () => {
         problems: GapRules.problems(m), problems3: GapRules.problems(m, 3) }).toEqual(g)
     }
     expect(GapRules.alwaysOneSound()).toEqual(golden.alwaysOneSound)
+  })
+
+  test('the words read on sight: all 22, in the order MarkedSentence.swift lists them', () => {
+    expect([...GapRules.trickyWords]).toEqual(golden.trickyWordsSource)
+    expect([...GapRules.trickyWords].sort()).toEqual(golden.trickyWords)
+    expect(GapRules.trickyWords.size).toBe(22)
   })
 })
 

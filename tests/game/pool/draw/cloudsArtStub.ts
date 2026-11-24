@@ -12,5 +12,6 @@ export function atlasPart(
   rotation = 0, color: Color.Color, alpha = 1, flash = 0, paint: Color.Color | null = null, paintAlpha = 1, lightness = 0.8,
 ): void {
   const p = paint === null ? [-1, -1, -1, -1] : [paint.r, paint.g, paint.b, paint.a * paintAlpha]
-  calls.push(['atlasPart', f.u0, f.v0, f.u1, f.v1, x, y, width, height ?? -1, rotation, color.a * alpha, flash, ...p, lightness])
+  calls.push(['atlasPart', f.u0, f.v0, f.u1, f.v1, x, y, width, height ?? -1, rotation, color.r, color.g, color.b,
+    color.a * alpha, flash, ...p, lightness])
 }
