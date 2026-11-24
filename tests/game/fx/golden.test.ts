@@ -286,11 +286,20 @@ describe('the port draws what the Swift draws', () => {
       door.glare = f.glare
       expectFrame(`door aura ${k}`, f.aura, (q) => OrbDoor.drawAura(door, q, 600, -900, 0.5))
       // Headless there is no painted art: the Swift's three atlas parts are compared in
-      // fx.test.ts once CloudsArt.atlasPart is ported; everything else must match as it is.
+      // doorPainted.isolated.ts (below); everything else must match as it is.
       expectFrame(`door ${k}`, f.door.filter((c) => c[0] !== 4), (q) => OrbDoor.draw(door, q, 600, -900, 0.5))
       expect(f.door.filter((c) => c[0] === 4).length).toBe(3)
     })
   })
+
+  test('door: the painted leaves and frame (in a process of their own: it mocks CloudsArt)', () => {
+    const run = Bun.spawnSync(['bun', 'test', './tests/game/fx/doorPainted.isolated.ts'], {
+      cwd: `${import.meta.dir}/../../..`, stdout: 'pipe', stderr: 'pipe',
+    })
+    const log = run.stderr.toString()
+    expect(log).toContain(' 1 pass')
+    expect(run.exitCode).toBe(0)
+  }, 30_000)
 
   test('worst difference seen', () => {
     console.log(`[fx golden] worst difference from the Swift (× (10 + |value|)): ${worstSeen.toExponential(2)}`)
