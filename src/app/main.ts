@@ -12,6 +12,7 @@ async function boot(): Promise<void> {
     await demo.start(canvas, hud, params)
     return
   }
+  if (params.get('demo') === 'pictures') return (await import('./demo/picturesDemo')).run(canvas)
   hud.textContent = 'Fairy Wings: the game is on its way. (?demo=render shows the renderer.)'
 }
 
