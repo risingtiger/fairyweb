@@ -60,7 +60,8 @@ test('meadow-things has every toy body, add-on and its three islands in order', 
   for (const n of ['toy-ball-pink', 'toy-fish-orange', 'toy-face', 'top-hat', 'chick-2', 'dish-front', 'bench']) {
     expect(SkyAtlas.frame(sky, n)).not.toBeNull()
   }
-  expect(SkyAtlas.frames(sky, 'island-')).toEqual(['island-1', 'island-2', 'island-3'].map((n) => SkyAtlas.frame(sky, n)))
+  const islands = ['island-1', 'island-2', 'island-3'].map((n) => SkyAtlas.frame(sky, n))
+  expect(SkyAtlas.frames(sky, 'island-') as (SkyFrame.SkyFrame | null)[]).toEqual(islands)
   const bench = SkyAtlas.frame(sky, 'bench')
   expect(bench?.hasMark).toBe(true) // the top of the seat, above its feet
   expect((bench?.anchor.y ?? 0) > (bench?.mark.y ?? 0)).toBe(true)
