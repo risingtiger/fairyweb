@@ -97,6 +97,8 @@ test('the toss and every event, step by step, as the Swift', () => {
   for (let step = 1; step <= 600; step++) {
     applyEvent(sign, step)
     SentenceSign.update(sign, dt, golden.input.dynamicsWidth)
+    // Every step: the same number of particles alive (ages and lives in 32 bits, as Swift's).
+    expect(`step ${step} particles ${sign.particles.count}`).toBe(`step ${step} particles ${golden.particleCounts[step - 1]}`)
     const g = golden.dynamics[next]
     if (g === undefined || g.step !== step) continue
     next += 1

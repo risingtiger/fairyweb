@@ -96,6 +96,7 @@ func callJSON(_ c: Call) -> [Any] {
         let r = QuadRenderer()
         r.screenWidth = width
         var frames: [[String: Any]] = []
+        var counts: [Int] = []
         let record = Set(input["recordSteps"] as! [Int])
         let draws = Set(input["drawSteps"] as! [Int])
         for step in 1...600 {
@@ -116,6 +117,7 @@ func callJSON(_ c: Call) -> [Any] {
             default: break
             }
             sign.update(dt: dt, viewWidth: width)
+            counts.append(sign.particles.count)
             if record.contains(step) {
                 var f: [String: Any] = ["step": step, "presence": d(sign.presence), "time": d(sign.time),
                                         "particles": sign.particles.count, "letters": letterState(sign),
@@ -133,6 +135,7 @@ func callJSON(_ c: Call) -> [Any] {
             }
         }
         out["dynamics"] = frames
+        out["particleCounts"] = counts
     }
 
     // MARK: The read-along over a scripted finger

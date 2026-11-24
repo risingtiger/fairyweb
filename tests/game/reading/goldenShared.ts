@@ -22,6 +22,8 @@ export type Golden = {
     tallest: number[]
   }[]
   orbCounts: number[]
+  /** The sign's particle count after every step of the toss scenario. */
+  particleCounts: number[]
   dynamics: {
     step: number; presence: number; time: number; particles: number; letters: number[][]; settled: boolean
     visible: boolean; backdrop?: number; calls?: (string | number | number[])[][]; glowLayers?: number

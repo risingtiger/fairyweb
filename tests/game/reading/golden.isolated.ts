@@ -46,47 +46,32 @@ mock.module('../../../src/game/climbReading/climbSentences', () => ({
     .map((text) => ({ text })),
 }))
 
-function sameCall(got: Call, want: Call, tolerance: number, what: string): void {
+/** The largest differences seen: [positions and sizes, colours, params and turns]. */
+const worst = { letters: [0, 0, 0], particles: [0, 0, 0] }
+
+function sameCall(got: Call, want: Call, tolerance: number, what: string, seen = worst.letters): void {
   expect(`${what} kind ${got[0]}`).toBe(`${what} kind ${want[0]}`)
   for (let i = 1; i < want.length; i++) {
     const g = got[i]
     const w = want[i]
     if (Array.isArray(w) && Array.isArray(g)) {
-      for (let k = 0; k < w.length; k++) nearAbs(g[k], w[k], k < 3 ? 1e-4 : 2e-3, `${what} [${i}][${k}]`)
+      for (let k = 0; k < w.length; k++) {
+        nearAbs(g[k], w[k], k < 3 ? 1e-4 : 2e-3, `${what} [${i}][${k}]`)
+        seen[1] = Math.max(seen[1], Math.abs(g[k] - w[k]))
+      }
     } else if (typeof w === 'number' && typeof g === 'number') {
-      // The blend exactly; the rest within `tolerance` (positions, sizes: 0.02 units, the twinkles following the
-      // drawing clock, which stays in doubles by docs/PORTING.md §5), or 1e-4 (params, turns, ratios).
+      // The blend exactly; the rest within `tolerance` (positions and sizes: 0.02 units for the sign's own
+      // calls, measured 1.5e-2, all of it from the sign's drawing clock `time`, a phase that only feeds
+      // sin/cos and so stays in doubles by docs/PORTING.md §5 — summed in 32 bits it would be 7.6e-4;
+      // 5e-3 for particles, measured 2.1e-3), or 1e-4 (params, turns, ratios).
       const blend = want[0] === 'orb' ? i === 8 : i === 6
       const fine = want[0] === 'orb' ? i >= 6 : i >= 7
       nearAbs(g, w, blend ? 0 : fine ? 1e-4 : tolerance, `${what} [${i}]`)
+      if (!blend) seen[fine ? 2 : 0] = Math.max(seen[fine ? 2 : 0], Math.abs(g - w))
     } else {
       expect(`${what} [${i}] ${g}`).toBe(`${what} [${i}] ${w}`)
     }
   }
-}
-
-/** How many of `want`'s particle calls have no match in `got` (each of ours matched once). */
-function matchParticles(got: Call[], want: Call[]): number {
-  const used = new Uint8Array(got.length)
-  let missing = 0
-  for (const w of want) {
-    let found = -1
-    for (let i = 0; i < got.length && found < 0; i++) {
-      if (used[i] === 0 && sameParticle(got[i], w)) found = i
-    }
-    if (found < 0) missing += 1
-    else used[found] = 1
-  }
-  return missing
-}
-
-function sameParticle(a: Call, b: Call): boolean {
-  if (a[0] !== b[0] || a[6] !== b[6]) return false
-  const ca = a[5] as number[]
-  const cb = b[5] as number[]
-  for (let k = 0; k < 4; k++) if (Math.abs(ca[k] - cb[k]) > 2e-3) return false
-  const near = (i: number, tol: number): boolean => Math.abs((a[i] as number) - (b[i] as number)) <= tol
-  return near(1, 0.02) && near(2, 0.02) && near(3, 0.01) && near(4, 0.01)
 }
 
 test('the sign draws what the Swift draws, call by call', () => {
@@ -114,16 +99,16 @@ test('the sign draws what the Swift draws, call by call', () => {
     expect(`step ${step} letters ${own - backdrop}`).toBe(`step ${step} letters ${g.calls.length - g.particles - g.backdrop}`)
     for (let i = 0; i < own; i++) sameCall(calls[i], g.calls[i], 0.02, `step ${step} call ${i}`)
     compared += own
-    // Same particles: the pool's swap-remove order could differ if one died a step apart, so they
-    // are matched as a set — each of the Swift's to one of ours of the same shape, blend and colour
-    // within 0.02 units and 0.01 in size — and every one must match in every frame.
+    // The same particles in the same order: their ages and lives count in 32 bits as Swift's, so none
+    // dies on another step and the pool's swap-remove order is the Swift's.
     expect(`step ${step} particles ${sign.particles.count}`).toBe(`step ${step} particles ${g.particles}`)
-    expect(matchParticles(calls.slice(own), g.calls.slice(g.calls.length - g.particles))).toBe(0)
+    for (let i = own; i < calls.length; i++) sameCall(calls[i], g.calls[i], 5e-3, `step ${step} particle ${i - own}`, worst.particles)
     particleFrames += 1
   }
   expect(glowLayers).toBeGreaterThan(0)
-  console.log(`[golden] sign drawing: ${compared} backdrop and letter calls match the Swift; every particle matched in ` +
-    `all ${particleFrames} drawn frames`)
+  console.log(`[golden] sign drawing: ${compared} backdrop and letter calls match the Swift; every particle matched in order in ` +
+    `all ${particleFrames} drawn frames; largest differences: letters ${worst.letters.map((v) => v.toExponential(1))}, ` +
+    `particles ${worst.particles.map((v) => v.toExponential(1))} (units, colour, params/turns)`)
 })
 
 test('the word picks are the Swift\'s, sentence by sentence', () => {
