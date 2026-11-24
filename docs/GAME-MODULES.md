@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**184 modules, 2096 exported members, 1427 `notPorted` bodies left** (167 modules still marked `// SKELETON`).
+**184 modules, 2096 exported members, 1338 `notPorted` bodies left** (154 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -18,7 +18,7 @@ fails while this page is stale). The conventions every module follows are checke
 | prizes | 4 | 41 | 26 |
 | config | 3 | 33 | 8 |
 | adapters | 8 | 46 | 39 |
-| quest | 5 | 135 | 102 |
+| quest | 5 | 135 | 45 |
 | reading | 17 | 256 | 202 |
 | pool | 13 | 151 | 95 |
 | fx | 9 | 106 | 72 |
@@ -27,7 +27,7 @@ fails while this page is stale). The conventions every module follows are checke
 | clouds | 22 | 258 | 165 |
 | battle | 20 | 341 | 228 |
 | hud | 2 | 34 | 25 |
-| app | 17 | 79 | 50 |
+| app | 17 | 79 | 18 |
 
 ### Swift files with no module
 
@@ -87,6 +87,7 @@ Each is marked by a `NOTE` (or a "Not ported" comment) where it would have been:
 ### Import cycles and reads at load
 
 - Cycle: `quest/climbStory` ↔ `world/tree`.
+- Cycle: `quest/readingQuest` ↔ `quest/voiceCues`.
 
 What modules read from other game modules while they load (top-level code; everything else runs inside functions). None of these is a read inside an import cycle, and every module loads first in a fresh process (tests/game/imports.test.ts):
 
@@ -108,6 +109,7 @@ What modules read from other game modules while they load (top-level code; every
 - `quest/readingQuest`: `reading/sentenceSign.Tuning`, `config/audioMix.Voice`, `fx/party.Tuning`, `actors/npc.Tuning`
 - `world/clouds`: `prizes/flightAbility.create()`
 - `world/tree`: `climb/climbLayout.Tuning`, `climb/perchMetrics.of()`
+- `app/storyAutopilot`: `config/controls.Action`
 
 ### core: the game, its assets and audio
 
@@ -187,10 +189,10 @@ What modules read from other game modules while they load (top-level code; every
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
 | `quest/climbStory` | Game/Quest/ClimbStory.swift | 51 | 45 | actors/npc, **actors/player**, actors/sidekick, adapters/ceremonyKeepsake, climb/climbCamera, climb/climbCourse, climb/climbEvents, climb/climbLayout, **climb/climbPlayfield**, climb/perch, climb/perchLook, climb/pipWings, climb/treeBackdrop, climbReading/climbReading, climbReading/clueChallenge, climbReading/clueProtocols, fx/effects, fx/spectacleProtocols, fx/starOrbs, game, pool/skySight, reading/readingTurn, world/level, world/levelExit, **world/tree** |
-| `quest/finaleStory` | Game/Quest/FinaleStory.swift | 21 | 16 | actors/npc, actors/player, actors/sidekick, climb/pipWings, climb/treeBackdrop, fx/effects, fx/party, fx/spectacleProtocols, game, prizes/wings, reading/sentenceSign, world/level |
-| `quest/readingQuest` | Game/Quest/ReadingQuest.swift | 42 | 31 | **actors/npc**, actors/player, actors/sidekick, climbReading/clueProtocols, **config/audioMix**, fx/effects, **fx/party**, fx/spectacleProtocols, fx/starOrbs, fx/wandStream, game, pool/phraseChoice, pool/skySightArt, prizes/wingCharm, reading/clueField, reading/meadowArt, reading/readAlong, reading/readingTurn, **reading/sentenceSign**, world/leftWall, world/levelExit, world/obstacleCourse |
-| `quest/story` | Game/Quest/Story.swift | 13 | 6 | actors/npc, actors/player, actors/sidekick, assets, config/phonicsSettings, fx/effects, fx/party, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, prizes/wingCharm, prizes/wings, reading/readingTurn, world/leftWall, world/level, world/levelExit, world/obstacleCourse |
-| `quest/voiceCues` | Game/Quest/VoiceCues.swift | 8 | 4 | actors/npc, **config/audioMix** |
+| `quest/finaleStory` | Game/Quest/FinaleStory.swift | 21 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **assets**, **climb/pipWings**, **climb/treeArt**, **climb/treeBackdrop**, **climb/treeSegments**, **clouds/cloudsArt**, **clouds/skyAtlas**, **config/audioMix**, **fx/effects**, **fx/party**, fx/spectacleProtocols, **game**, **prizes/wings**, **reading/sentenceSign**, world/level, **world/tree** |
+| `quest/readingQuest` | Game/Quest/ReadingQuest.swift | 42 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, climbReading/clueProtocols, **climbReading/readingCast**, **config/audioMix**, **config/phonicsSettings**, fx/effects, **fx/party**, fx/spectacleProtocols, fx/starOrbs, fx/wandStream, **game**, **pool/phraseChoice**, **pool/phrasePool**, **pool/phrases**, **pool/phraseSettings**, pool/skySightArt, **prizes/wingCharm**, **reading/clueField**, **reading/clueThing**, reading/meadowArt, reading/readAlong, **reading/readingTurn**, **reading/sentenceSign**, world/leftWall, **world/levelExit**, **world/obstacleCourse** |
+| `quest/story` | Game/Quest/Story.swift | 13 | 0 | actors/npc, actors/player, actors/sidekick, assets, config/phonicsSettings, fx/effects, fx/party, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, prizes/wingCharm, prizes/wings, reading/readingTurn, world/leftWall, world/level, world/levelExit, world/obstacleCourse |
+| `quest/voiceCues` | Game/Quest/VoiceCues.swift | 8 | 0 | **actors/npc**, **config/audioMix** |
 
 ### reading: the sentence, the letters, the turn
 
@@ -355,9 +357,9 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `app/autoFiller` | App/AutoFiller.swift | 4 | 2 | reading/readingTurn |
-| `app/autoReader` | App/AutoReader.swift | 4 | 2 | fx/wandStream, reading/readAlong, reading/sentenceSign |
-| `app/autopilots` | App/StoryAutopilot.swift (Autopilots) | 1 | 1 | world/level |
+| `app/autoFiller` | App/AutoFiller.swift | 4 | 0 | **reading/gapSentence**, **reading/phonicsChallenge**, reading/readingTurn |
+| `app/autoReader` | App/AutoReader.swift | 4 | 0 | fx/wandStream, **reading/readAlong**, **reading/sentenceSign** |
+| `app/autopilots` | App/StoryAutopilot.swift (Autopilots) | 1 | 0 | world/level |
 | `app/climbAutopilot` | App/ClimbAutopilot.swift | 8 | 6 | game |
 | `app/cloudsAutopilot` | App/CloudsAutopilot.swift | 8 | 6 | game |
 | `app/demo/audioDemo` | — (not a port) | 1 | 0 |  |
@@ -365,13 +367,13 @@ What modules read from other game modules while they load (top-level code; every
 | `app/demo/renderDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/selfTest` | — (not a port) | 4 | 0 |  |
 | `app/dragonsAutopilot` | App/DragonsAutopilot.swift | 8 | 6 | game |
-| `app/finaleAutopilot` | App/FinaleAutopilot.swift | 8 | 6 | game |
-| `app/gameHost` | App/GameHostView.swift (GameHost) | 4 | 3 | gameAudio, world/level, hud/hudModel |
-| `app/gameHostView` | App/GameHostView.swift | 3 | 2 |  |
-| `app/launchOptions` | App/LaunchOptions.swift | 3 | 1 |  |
-| `app/main` | — (not a port) | 0 | 0 |  |
-| `app/playScene` | App/PlayScene.swift | 11 | 9 | game, gameAudio, hud/hudModel |
-| `app/storyAutopilot` | App/StoryAutopilot.swift | 10 | 6 | game |
+| `app/finaleAutopilot` | App/FinaleAutopilot.swift | 8 | 0 | game, **quest/finaleStory**, **quest/story**, **reading/sentenceSign** |
+| `app/gameHost` | App/GameHostView.swift (GameHost) | 4 | 0 | **assets**, **battle/dragonStory**, **clouds/cloudsStory**, **config/phonicsSettings**, **game**, **gameAudio**, **pool/phrasePool**, **pool/phraseSettings**, quest/story, world/level, **world/levelRegistry**, **hud/hudModel** |
+| `app/gameHostView` | App/GameHostView.swift | 3 | 0 |  |
+| `app/launchOptions` | App/LaunchOptions.swift | 3 | 0 |  |
+| `app/main` | — (not a port) | 0 | 0 | **gameAudio**, hud/hudModel |
+| `app/playScene` | App/PlayScene.swift | 11 | 0 | **clouds/cloudsStory**, **config/controls**, **game**, **gameAudio**, **pool/pictureGallery**, **world/levelExit**, **hud/hudModel** |
+| `app/storyAutopilot` | App/StoryAutopilot.swift | 10 | 0 | **config/controls**, **game**, **quest/readingQuest**, **quest/story**, **reading/clueThing**, **world/floatingIsland**, **world/levelExit** |
 
 <!-- /generated:modules -->
 
