@@ -67,26 +67,32 @@ export function piecesFrom(pieces: readonly GapPiece[], grouped: boolean): GapPi
  *  grown-ups panel's list of sentences. */
 export function runs(m: MarkedSentence): Run[] {
   const out: Run[] = []
-  let plain = ''
+  const plain = { text: '' }
   m.words.forEach((word, w) => {
-    if (w > 0) plain += ' '
-    const letters = Array.from(word)
-    let i = 0
-    while (i < letters.length) {
-      const p = m.pieces.find((q) => q.word === w && q.first === i) ?? null
-      if (p === null) {
-        plain += letters[i]
-        i += 1
-        continue
-      }
-      if (plain !== '') out.push({ text: plain, missing: false })
-      plain = ''
-      out.push({ text: p.text, missing: true })
-      i += Array.from(p.text).length
-    }
+    if (w > 0) plain.text += ' '
+    wordRuns(m, w, word, plain, out)
   })
-  if (plain !== '') out.push({ text: plain, missing: false })
+  if (plain.text !== '') out.push({ text: plain.text, missing: false })
   return out
+}
+
+/** Word `w`'s runs: its letters added to the written text in hand (`plain`), each missing piece
+ *  closing that text off as a run and making one of its own. */
+function wordRuns(m: MarkedSentence, w: number, word: string, plain: { text: string }, out: Run[]): void {
+  const letters = Array.from(word)
+  let i = 0
+  while (i < letters.length) {
+    const p = m.pieces.find((q) => q.word === w && q.first === i) ?? null
+    if (p === null) {
+      plain.text += letters[i]
+      i += 1
+      continue
+    }
+    if (plain.text !== '') out.push({ text: plain.text, missing: false })
+    plain.text = ''
+    out.push({ text: p.text, missing: true })
+    i += Array.from(p.text).length
+  }
 }
 
 /** Swift's `text.split(separator: " ")`: the words between spaces, empty ones dropped. */

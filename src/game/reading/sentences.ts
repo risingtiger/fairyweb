@@ -33,11 +33,7 @@ export function nearMisses(target: ThingLook.ThingLook, namesColor: boolean): Th
     out.push(ThingLook.withColor(target, ThingColor.stepped(target.color, 2)))
     out.push(ThingLook.withColor(target, ThingColor.stepped(target.color, 4)))
   }
-  if (target.move !== 'still') {
-    for (const move of allThingMoves) {
-      if (move !== target.move) out.push(ThingLook.withMove(target, move))
-    }
-  }
+  if (target.move !== 'still') pushOtherMoves(out, target)
   if (target.big) out.push({ ...target, big: false })
   if (target.high) out.push({ ...target, high: false })
   if (target.sparkles) out.push({ ...target, sparkles: false })
@@ -70,6 +66,13 @@ export function describe(look: ThingLook.ThingLook): string {
   if (look.dish) parts.push('in a dish')
   if (look.bench) parts.push('on a bench')
   return parts.join(', ')
+}
+
+/** The target standing still and with each other movement. */
+function pushOtherMoves(out: ThingLook.ThingLook[], target: ThingLook.ThingLook): void {
+  for (const move of allThingMoves) {
+    if (move !== target.move) out.push(ThingLook.withMove(target, move))
+  }
 }
 
 /** Decoy i (from 0) repainted 3 (i + 1) places along from the target's colour (each is its own

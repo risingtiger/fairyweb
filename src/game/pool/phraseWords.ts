@@ -103,13 +103,16 @@ export const allSounds: readonly string[] = makeAllSounds()
 /** Every piece `words` could leave out, in reading order (a word's pieces may overlap). */
 export function candidates(words: readonly string[]): MarkedSentence.GapPiece[] {
   const out: MarkedSentence.GapPiece[] = []
-  words.forEach((word, w) => {
-    for (const s of sounds(word)) {
-      const end = s.first + s.text.length
-      if (end <= word.length) out.push({ word: w, first: s.first, text: word.slice(s.first, end) })
-    }
-  })
+  words.forEach((word, w) => wordCandidates(out, w, word))
   return out
+}
+
+/** Word `w`'s pieces, spelt as the word has them, appended to `out`. */
+function wordCandidates(out: MarkedSentence.GapPiece[], w: number, word: string): void {
+  for (const s of sounds(word)) {
+    const end = s.first + s.text.length
+    if (end <= word.length) out.push({ word: w, first: s.first, text: word.slice(s.first, end) })
+  }
 }
 
 /** The pieces `words` leaves out the fill-the-gaps way. `sounds` (lower case; null: any): only
@@ -166,12 +169,17 @@ function takeAny(
   shuffle(first, rng)
   shuffle(second, rng)
   const order = [...first, ...second]
-  for (let round = 0; round < 2; round++) {
-    for (const p of order) {
-      if (tray.chosen.length >= want || !fits(tray, p)) continue
-      const inWord = tray.chosen.filter((q) => q.word === p.word).length
-      if (inWord <= round) take(tray, p)
-    }
+  // One a word before a second from the same word.
+  for (let round = 0; round < 2; round++) takeRound(tray, order, want, round)
+}
+
+/** One pass of `takeAny` over `order`: each piece that fits, while fewer than `want` are taken,
+ *  if its word gives no more than `round` already. */
+function takeRound(tray: Tray, order: readonly MarkedSentence.GapPiece[], want: number, round: number): void {
+  for (const p of order) {
+    if (tray.chosen.length >= want || !fits(tray, p)) continue
+    const inWord = tray.chosen.filter((q) => q.word === p.word).length
+    if (inWord <= round) take(tray, p)
   }
 }
 
@@ -193,27 +201,36 @@ function shuffle<T>(a: T[], rng: Rng.Rng): void {
 
 function makeSoundCache(): Map<string, Sound[]> {
   const out = new Map<string, Sound[]>()
-  for (const [word, ways] of marks) {
-    const all: Sound[] = []
-    for (const way of ways) {
-      for (const p of MarkedSentence.create(way).pieces) {
-        const text = p.text.toLowerCase()
-        if (!all.some((s) => s.first === p.first && s.text === text)) all.push({ first: p.first, text })
-      }
-    }
-    out.set(word, all.sort((a, b) => a.first - b.first || a.text.length - b.text.length))
-  }
+  for (const [word, ways] of marks) out.set(word, wordSounds(ways))
   return out
+}
+
+/** One word's sounds, every way it's marked (no two the same), by first letter, then length. */
+function wordSounds(ways: readonly string[]): Sound[] {
+  const all: Sound[] = []
+  for (const way of ways) addSounds(all, way)
+  return all.sort((a, b) => a.first - b.first || a.text.length - b.text.length)
+}
+
+/** The pieces of one marked way not yet in `all`, appended in order (lower case). */
+function addSounds(all: Sound[], way: string): void {
+  for (const p of MarkedSentence.create(way).pieces) {
+    const text = p.text.toLowerCase()
+    if (!all.some((s) => s.first === p.first && s.text === text)) all.push({ first: p.first, text })
+  }
 }
 
 function makeAllSounds(): string[] {
   const set = new Set<string>()
   for (const ways of marks.values()) {
-    for (const way of ways) {
-      for (const p of MarkedSentence.create(way).pieces) set.add(p.text.toLowerCase())
-    }
+    for (const way of ways) addPieceTexts(set, way)
   }
   return [...set].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0))
+}
+
+/** The letters of each piece of one marked way, lower case, into `set`. */
+function addPieceTexts(set: Set<string>, way: string): void {
+  for (const p of MarkedSentence.create(way).pieces) set.add(p.text.toLowerCase())
 }
 
 /** Vowels first, then the other single letters, then the letter teams. */
