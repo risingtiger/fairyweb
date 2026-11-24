@@ -8,14 +8,14 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**184 modules, 2096 exported members, 1427 `notPorted` bodies left** (167 modules still marked `// SKELETON`).
+**184 modules, 2096 exported members, 1330 `notPorted` bodies left** (154 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
 | core | 4 | 60 | 50 |
 | world | 15 | 107 | 57 |
-| actors | 9 | 108 | 71 |
-| prizes | 4 | 41 | 26 |
+| actors | 9 | 108 | 0 |
+| prizes | 4 | 41 | 0 |
 | config | 3 | 33 | 8 |
 | adapters | 8 | 46 | 39 |
 | quest | 5 | 135 | 102 |
@@ -90,7 +90,8 @@ Each is marked by a `NOTE` (or a "Not ported" comment) where it would have been:
 
 What modules read from other game modules while they load (top-level code; everything else runs inside functions). None of these is a read inside an import cycle, and every module loads first in a fresh process (tests/game/imports.test.ts):
 
-- `actors/npc`: `actors/elfPose.ElfPose`
+- `actors/npc`: `actors/elfPose.ElfPose`, `actors/elfPose.allElfPoses`, `actors/elfMove.allElfMoves`
+- `actors/sidekick`: `actors/starFace.StarFace`
 - `assets`: `prizes/wingStyle.all`
 - `battle/battleArt`: `actors/npc.Tuning`
 - `battle/battleMagic`: `clouds/twinkleFairy.Tuning`
@@ -142,24 +143,24 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `actors/elfMove` | Game/Actors/Npc.swift (ElfMove) | 4 | 1 |  |
-| `actors/elfPose` | Game/Actors/Npc.swift (ElfPose) | 4 | 1 |  |
-| `actors/elfRig` | Game/Actors/Npc.swift (ElfRig) | 4 | 1 |  |
-| `actors/fairyRig` | Game/Actors/Player.swift (FairyRig) | 6 | 1 |  |
-| `actors/npc` | Game/Actors/Npc.swift | 35 | 29 |  |
-| `actors/player` | Game/Actors/Player.swift | 39 | 29 | prizes/flightAbility |
-| `actors/playerState` | Game/Actors/Player.swift (PlayerState) | 2 | 1 |  |
-| `actors/sidekick` | Game/Actors/Sidekick.swift | 10 | 7 |  |
-| `actors/starFace` | Game/Actors/Sidekick.swift (StarFace) | 4 | 1 |  |
+| `actors/elfMove` | Game/Actors/Npc.swift (ElfMove) | 4 | 0 |  |
+| `actors/elfPose` | Game/Actors/Npc.swift (ElfPose) | 4 | 0 |  |
+| `actors/elfRig` | Game/Actors/Npc.swift (ElfRig) | 4 | 0 |  |
+| `actors/fairyRig` | Game/Actors/Player.swift (FairyRig) | 6 | 0 |  |
+| `actors/npc` | Game/Actors/Npc.swift | 35 | 0 |  |
+| `actors/player` | Game/Actors/Player.swift | 39 | 0 | **config/controls**, **prizes/flightAbility** |
+| `actors/playerState` | Game/Actors/Player.swift (PlayerState) | 2 | 0 |  |
+| `actors/sidekick` | Game/Actors/Sidekick.swift | 10 | 0 |  |
+| `actors/starFace` | Game/Actors/Sidekick.swift (StarFace) | 4 | 0 |  |
 
 ### prizes: wings and charms
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `prizes/flightAbility` | Game/Prizes/WingStyle.swift (FlightAbility) | 5 | 2 |  |
-| `prizes/wingCharm` | Game/Prizes/WingCharm.swift | 11 | 9 | actors/player |
-| `prizes/wingStyle` | Game/Prizes/WingStyle.swift | 6 | 1 |  |
-| `prizes/wings` | Game/Prizes/Wings.swift | 19 | 14 | actors/player |
+| `prizes/flightAbility` | Game/Prizes/WingStyle.swift (FlightAbility) | 5 | 0 |  |
+| `prizes/wingCharm` | Game/Prizes/WingCharm.swift | 11 | 0 | actors/player |
+| `prizes/wingStyle` | Game/Prizes/WingStyle.swift | 6 | 0 |  |
+| `prizes/wings` | Game/Prizes/Wings.swift | 19 | 0 | **actors/player** |
 
 ### config: controls, the mix, phonics settings
 
