@@ -226,7 +226,7 @@ test.todo(`a word read cheers and earns its star; the next word begins 0.2 s lat
   expect(r.sounds).toContain('star')
   expect(StarOrbs.waiting(r.turn.starOrbs)).toBe(true) // its orb waits under the word
   expect(r.turn.stars).toBe(0)
-  r.step(ReadingQuest.Tuning.wordCheerFor)
+  r.step(ReadingQuest.Tuning.wordCheerFor + dt) // (24 steps of 1/120 add up to a hair under 0.2)
   expect(r.turn.phase).toBe('read')
   expect(r.turn.currentWord).toBe(1)
   r.step(ReadingQuest.Tuning.starRise)
