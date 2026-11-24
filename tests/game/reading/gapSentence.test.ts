@@ -1,18 +1,16 @@
 // Port of the GapSentence cases of FairyWingsTests/CloudsTests.swift (the caught pieces whooshing
 // off and back, dragging them into the gaps), plus state-machine checks of our own: the
-// pick-the-word way, the skip, filling from afar, the tray's layout, and a frame that allocates
-// nothing.
+// pick-the-word way, the skip, filling from afar, the tray's layout. (Its frames are measured in
+// turnAllocation.test.ts.)
 //
 // The sentence is a SentenceSign and the pieces are OrbLetters (the sign package); the ported cases
 // parse their sentence with MarkedSentence (the pool package). Until those bodies land the cases
 // are `test.todo`, each naming what it waits for.
 import { expect, test } from 'bun:test'
-import { heapStats } from 'bun:jsc'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
 import { lerp, type Vec2 } from '../../../src/engine/core/math'
 import * as InputState from '../../../src/engine/input/inputState'
 import type * as Pointer from '../../../src/engine/input/pointer'
-import * as Quads from '../../../src/engine/render/quads'
 import * as StrokeFont from '../../../src/engine/text/strokeFont'
 import * as Controls from '../../../src/game/config/controls'
 import * as GapSentence from '../../../src/game/reading/gapSentence'
@@ -375,31 +373,3 @@ test.todo(`pick the word: three words float up, nothing underlined; the right on
   driver(h).step(4)
   expect(GapSentence.wanted(h)).toBe('Yummy') // an out-of-range word is the last
 })
-
-// MARK: Frame cost (docs/PORTING.md §4)
-
-test.todo(`filling in (dragging, the tray bobbing) and reading it all allocate nothing (${NEEDS_SIGN})`, () => {
-  const r = Quads.create(null)
-  const d = filling()
-  const g = d.g
-  const from = right(g)
-  const aim: Pointer.PointerAim = { x: from.x, y: from.y, pressX: from.x, pressY: from.y, pressed: true, pressedAt: d.now + 0.001 }
-  const frame = (k: number): void => {
-    aim.x = from.x + 200 * Math.sin(k * 0.01)
-    aim.y = from.y + 300
-    d.step(dt, aim)
-    Quads.beginFrame(r)
-    GapSentence.draw(g, r, 0.5)
-    Quads.endFrame(r)
-  }
-  for (let k = 0; k < 300; k++) frame(k)
-  expect(GapSentence.isDragging(g)).toBe(true)
-  const windows: number[] = []
-  for (let w = 0; w < 3; w++) {
-    Bun.gc(true)
-    const before = heapStats().heapCapacity
-    for (let k = 0; k < 2000; k++) frame(k)
-    windows.push(heapStats().heapCapacity - before)
-  }
-  expect(Math.min(...windows)).toBe(0)
-}, 60_000)

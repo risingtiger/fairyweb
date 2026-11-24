@@ -1,17 +1,15 @@
 // Port of the PhonicsChallenge cases of FairyWingsTests/CloudsTests.swift ("Sounds and wings", the
 // grown-up's skip), plus state-machine checks of our own: the pieces' bookkeeping, catching from
-// afar, stopping, and a frame that allocates nothing.
+// afar, stopping. (Its frames are measured in turnAllocation.test.ts.)
 //
 // Every case runs the challenge, which draws its letters through OrbLetter/OrbGlyphs (the sign
 // package), streams through WandStream (fx) and places its sounds with SkyDepth.scale (clouds):
 // until those bodies land they are `test.todo`, each naming what it waits for.
 import { expect, test } from 'bun:test'
-import { heapStats } from 'bun:jsc'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
 import type { Vec2 } from '../../../src/engine/core/math'
 import * as InputState from '../../../src/engine/input/inputState'
 import type * as Pointer from '../../../src/engine/input/pointer'
-import * as Quads from '../../../src/engine/render/quads'
 import * as SkyDepth from '../../../src/game/clouds/skyDepth'
 import * as Controls from '../../../src/game/config/controls'
 import * as PhonicsChallenge from '../../../src/game/reading/phonicsChallenge'
@@ -316,41 +314,3 @@ test.todo(`skipping a sentence's pieces collects those to come and those in the 
   expect(ch.phase).toBe('finished')
   expect(ch.picked).toBe(-1)
 })
-
-// MARK: Frame cost (docs/PORTING.md §4)
-
-test.todo(`a running challenge's step and draw allocate nothing (${NEEDS})`, () => {
-  const r = Quads.create(null)
-  const ch = PhonicsChallenge.create()
-  PhonicsChallenge.startRound(ch, 2, 0)
-  const aim = press(0, -200, 0.5)
-  let now = 0
-  const frame = (): void => {
-    now += dt
-    aim.x = 100 * Math.sin(now)
-    PhonicsChallenge.update(ch, dt, now, aim, null, 200, 420)
-    Quads.beginFrame(r)
-    PhonicsChallenge.draw(ch, r, 0.5)
-    Quads.endFrame(r)
-  }
-  for (let k = 0; k < 900; k++) frame() // warm up, with sounds in the air
-  const t = { x: 0, y: 0 }
-  while (!PhonicsChallenge.tapCandidate(ch, t)) frame()
-  aim.pressX = t.x
-  aim.pressY = t.y
-  aim.pressedAt = now + dt // a new press: one sound picked (its ring, the stream's stop)
-  frame()
-  expect(PhonicsChallenge.hasPicked(ch)).toBe(true)
-  // A launch lays out letters (event time); measure the steps between two launches.
-  const windows: number[] = []
-  for (let w = 0; w < 3; w++) {
-    const sent = ch.sent
-    while (ch.sent === sent) frame()
-    for (let k = 0; k < 10; k++) frame()
-    Bun.gc(true)
-    const before = heapStats().heapCapacity
-    for (let k = 0; k < 250; k++) frame()
-    windows.push(heapStats().heapCapacity - before)
-  }
-  expect(Math.min(...windows)).toBe(0)
-}, 60_000)

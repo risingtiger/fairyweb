@@ -1,18 +1,16 @@
 // State-machine checks of ReadingTurn (FairyWings/Game/Reading/ReadingTurn.swift), one or more per
 // transition: prepare → toss → read ⇄ wordCheer → allRead → dissolve → done; the gaps way's fly →
 // rise → fill → readAll; picking the word; the grown-up's ✓, typed "ok", skip and confirmations
-// from afar; switching the way part way through; the side view; and a frame that allocates nothing.
+// from afar; switching the way part way through; the side view. (Its frames are measured in turnAllocation.test.ts.)
 // (The Swift suite drives the turn only through the level harnesses, StoryHarness and friends, whose
 // stories are other packages: ReadingModeTests.swift is ported in readingMode.test.ts.)
 //
 // The turn directs every other reading part, so until their bodies land each case is `test.todo`,
 // naming what it waits for.
 import { expect, test } from 'bun:test'
-import { heapStats } from 'bun:jsc'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
 import * as InputState from '../../../src/engine/input/inputState'
 import type * as Pointer from '../../../src/engine/input/pointer'
-import * as Quads from '../../../src/engine/render/quads'
 import * as Player from '../../../src/game/actors/player'
 import * as Sidekick from '../../../src/game/actors/sidekick'
 import type * as ClueProtocols from '../../../src/game/climbReading/clueProtocols'
@@ -563,40 +561,3 @@ test.todo(`its PhonicsEvents record is made once and is its flying letters' (${N
   e.phonicsMissed()
   expect(r.sounds).toEqual(['attack'])
 })
-
-// MARK: Frame cost (docs/PORTING.md §4)
-
-test.todo(`reading the whole sentence, and the gaps way's letters flying, allocate nothing (${NEEDS_GAPS})`, () => {
-  const q = Quads.create(null)
-  const measure = (r: Rig, aim: Pointer.PointerAim, frames: number): number => {
-    const frame = (k: number): void => {
-      aim.x = 300 * Math.sin(k * 0.01)
-      r.step(dt, aim)
-      Quads.beginFrame(q)
-      ReadingTurn.drawScreen(r.turn, q, 0.5)
-      Quads.endFrame(q)
-    }
-    for (let k = 0; k < 300; k++) frame(k)
-    const windows: number[] = []
-    for (let w = 0; w < 3; w++) {
-      Bun.gc(true)
-      const before = heapStats().heapCapacity
-      for (let k = 0; k < frames; k++) frame(k)
-      windows.push(heapStats().heapCapacity - before)
-    }
-    return Math.min(...windows)
-  }
-  // Reading a word, her finger moving below the sentence (the wand up, the stream flowing).
-  const whole = rig(false)
-  reading(whole)
-  expect(measure(whole, { x: 0, y: 200, pressX: 0, pressY: 200, pressed: true, pressedAt: whole.now + 0.001 }, 2000)).toBe(0)
-  expect(whole.turn.phase).toBe('read')
-  // The letters flying (a launch lays out letters, event time: windows between launches).
-  const gaps = rig(false)
-  ReadingTurn.setSettings(gaps.turn, settings('fillGaps'))
-  ReadingTurn.prepare(gaps.turn, 'a-big-pink-ball', WORDS, PIECES)
-  ReadingTurn.toss(gaps.turn, gaps.view)
-  gaps.step(0.5)
-  expect(measure(gaps, { x: 0, y: 400, pressX: 0, pressY: 400, pressed: false, pressedAt: 0 }, 200)).toBe(0)
-  expect(gaps.turn.phase).toBe('fly')
-}, 60_000)
