@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**185 modules, 2097 exported members, 1318 `notPorted` bodies left** (159 modules still marked `// SKELETON`).
+**185 modules, 2097 exported members, 1309 `notPorted` bodies left** (156 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -24,7 +24,7 @@ fails while this page is stale). The conventions every module follows are checke
 | fx | 9 | 106 | 72 |
 | climb | 27 | 247 | 163 |
 | climbReading | 9 | 94 | 74 |
-| clouds | 22 | 258 | 165 |
+| clouds | 22 | 258 | 156 |
 | battle | 20 | 341 | 228 |
 | hud | 2 | 34 | 25 |
 | app | 18 | 80 | 50 |
@@ -302,17 +302,17 @@ What modules read from other game modules while they load (top-level code; every
 | `clouds/castleVisit` | Game/Clouds/CastleVisit.swift | 18 | 13 | actors/npc, actors/player, actors/sidekick, assets, fx/effects, fx/spectacleProtocols, quest/voiceCues |
 | `clouds/cloudCourse` | Game/Clouds/CloudCourse.swift | 12 | 7 |  |
 | `clouds/cloudPip` | Game/Clouds/CloudPip.swift | 18 | 15 | actors/npc, **climb/pipWings** |
-| `clouds/cloudsArt` | Game/Clouds/CloudsArt.swift | 16 | 3 |  |
+| `clouds/cloudsArt` | Game/Clouds/CloudsArt.swift | 16 | 0 |  |
 | `clouds/cloudsStory` | Game/Clouds/CloudsStory.swift | 41 | 33 | actors/npc, actors/player, actors/sidekick, **config/audioMix**, config/phonicsSettings, fx/effects, fx/party, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, pool/skySight, prizes/wings, quest/story, quest/voiceCues, reading/gapSentence, reading/phonicsChallenge, reading/readingTurn, world/level |
 | `clouds/dragon` | Game/Clouds/Dragon.swift | 9 | 7 |  |
 | `clouds/freeFlight` | Game/Clouds/TwinkleFairy.swift (FreeFlight) | 3 | 2 |  |
 | `clouds/glide` | Game/Clouds/TwinkleFairy.swift (Glide) | 6 | 5 |  |
 | `clouds/hoverLoop` | Game/Clouds/TwinkleFairy.swift (HoverLoop) | 6 | 3 |  |
-| `clouds/skyAtlas` | Game/Clouds/CloudsArt.swift (SkyAtlas) | 5 | 3 | assets |
+| `clouds/skyAtlas` | Game/Clouds/CloudsArt.swift (SkyAtlas) | 5 | 0 | assets |
 | `clouds/skyCamera` | Game/Clouds/SkyDepth.swift (SkyCamera) | 11 | 9 |  |
 | `clouds/skyCritters` | Game/Clouds/SkyCritters.swift | 10 | 5 |  |
 | `clouds/skyDepth` | Game/Clouds/SkyDepth.swift | 3 | 2 |  |
-| `clouds/skyFrame` | Game/Clouds/CloudsArt.swift (SkyFrame) | 4 | 3 |  |
+| `clouds/skyFrame` | Game/Clouds/CloudsArt.swift (SkyFrame) | 4 | 0 |  |
 | `clouds/skyFrameView` | Game/Clouds/SkyDepth.swift (SkyFrameView) | 9 | 8 |  |
 | `clouds/skyScenery` | Game/Clouds/SkyScenery.swift | 13 | 8 | assets |
 | `clouds/steppingCloud` | Game/Clouds/CloudCourse.swift (SteppingCloud) | 6 | 5 |  |
