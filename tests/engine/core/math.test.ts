@@ -2,7 +2,7 @@
 // golden values from the Swift engine (tests/engine/core/golden.json, made by swift-golden/).
 import { describe, expect, test } from 'bun:test'
 import * as Damped from '../../../src/engine/core/damped'
-import { approach, clamp, fract, hslToRGB, lerp, sat, smooth, smoothstep, TAU } from '../../../src/engine/core/math'
+import { approach, clamp, f32, f32Add, f32Sub, fract, hslToRGB, lerp, sat, smooth, smoothstep, TAU } from '../../../src/engine/core/math'
 import * as Span from '../../../src/engine/core/span'
 import * as Spring from '../../../src/engine/core/spring'
 import golden from './golden.json'
@@ -94,5 +94,57 @@ describe('Span', () => {
     expect(Span.containsStrictly(s, 200)).toBe(true)
     expect(Span.containsStrictly(s, 100)).toBe(false)
     expect(Span.containsStrictly(s, 300)).toBe(false)
+  })
+})
+
+describe('timers count in 32 bits (PORTING §5)', () => {
+  /** Steps of 1/120 s until a timer counted up from 0 reaches `limit`, in 32 bits or in doubles. */
+  function stepsUp(limit: number, in32: boolean): number {
+    let t = 0
+    let n = 0
+    while (!(t >= (in32 ? f32(limit) : limit))) {
+      t = in32 ? f32Add(t, 1 / 120) : t + 1 / 120
+      n++
+    }
+    return n
+  }
+
+  /** Steps until a countdown from `start` is no longer above 0. */
+  function stepsDown(start: number, in32: boolean): number {
+    let t = in32 ? f32(start) : start
+    let n = 0
+    while (t > 0) {
+      t = in32 ? f32Sub(t, 1 / 120) : t - 1 / 120
+      n++
+    }
+    return n
+  }
+
+  test('3 s of flight is 360 steps in Float, 361 in doubles', () => {
+    expect(stepsUp(3, true)).toBe(360)
+    expect(stepsUp(3, false)).toBe(361)
+    expect(stepsDown(3, true)).toBe(360)
+    expect(stepsDown(3, false)).toBe(361)
+  })
+
+  test('a 0.2 s cheer is 24 steps in Float, 25 in doubles', () => {
+    expect(stepsUp(0.2, true)).toBe(24)
+    expect(stepsUp(0.2, false)).toBe(25)
+    expect(stepsDown(0.2, true)).toBe(24)
+    expect(stepsDown(0.2, false)).toBe(25)
+  })
+
+  test('f32Add and f32Sub round dt and the result as Swift Float arithmetic does', () => {
+    const dt = Math.fround(1 / 120)
+    expect(f32Add(0, 1 / 120)).toBe(dt)
+    expect(f32Add(1, 1 / 120)).toBe(Math.fround(1 + dt))
+    expect(f32Sub(1, 1 / 120)).toBe(Math.fround(1 - dt))
+    let t = 0
+    for (let i = 0; i < 120; i++) t = f32Add(t, 1 / 120)
+    expect(t).toBe(Math.fround(t)) // stays a 32-bit value
+    expect(t).not.toBe(1) // Float accumulation drifts from exact time: 0.99999940 after 120 steps
+    expect(t).toBe(0.9999994039535522)
+    expect(f32(0.2)).toBe(Math.fround(0.2))
+    expect(f32).toBe(Math.fround)
   })
 })

@@ -1,7 +1,7 @@
 // Port of FairyWings/Engine/FX/ParticlePool.swift
 import type { ClosedRange } from '../core/closedRange'
 import { closed } from '../core/closedRange'
-import { lerp, TAU, type Vec2 } from '../core/math'
+import { f32, f32Add, lerp, TAU, type Vec2 } from '../core/math'
 import * as Rng from '../core/rng'
 import * as Color from '../render/color'
 import * as Quads from '../render/quads'
@@ -102,8 +102,12 @@ export type ParticlePool = {
   readonly y: Float64Array
   readonly vx: Float64Array
   readonly vy: Float64Array
-  readonly age: Float64Array
-  readonly life: Float64Array
+  /**
+   * The age (a timer, PORTING §5) and the life it is compared with, Swift `Float`s: 32-bit storage
+   * holds exactly the values iOS has (and measured faster here than doubles rounded by hand).
+   */
+  readonly age: Float32Array
+  readonly life: Float32Array
   readonly size0: Float64Array
   readonly size1: Float64Array
   readonly fadeIn: Float64Array
@@ -193,7 +197,7 @@ export function create(capacity: number, seed = 1234): ParticlePool {
   const floats = (): Float64Array => new Float64Array(capacity)
   return {
     capacity, count: 0, rng: Rng.create(seed),
-    x: floats(), y: floats(), vx: floats(), vy: floats(), age: floats(), life: floats(),
+    x: floats(), y: floats(), vx: floats(), vy: floats(), age: new Float32Array(capacity), life: new Float32Array(capacity),
     size0: floats(), size1: floats(), fadeIn: floats(), fadeOut: floats(), gravity: floats(),
     drag: floats(), rotation: floats(), spin: floats(), stretch: floats(), param: floats(),
     shape: new Uint8Array(capacity).fill(Shape.sparkle),
@@ -217,7 +221,9 @@ export function emit(pool: ParticlePool, p: Particle): void {
   pool.vx[i] = p.vx
   pool.vy[i] = p.vy
   pool.age[i] = 0
-  pool.life[i] = Math.max(p.life, 0.0001)
+  // A particle's age is a timer (PORTING §5) and its life the limit it is compared with: both in
+  // 32 bits, as Swift's `Float`s, so it dies on the same step as on iOS.
+  pool.life[i] = Math.max(f32(p.life), f32(0.0001))
   pool.size0[i] = p.size0
   pool.size1[i] = p.size1
   pool.fadeIn[i] = p.fadeIn
@@ -266,7 +272,7 @@ export function spray(
     p.y = py + Rng.spread(rng, recipe.jitter.y)
     p.vx = Math.cos(angle) * speed
     p.vy = Math.sin(angle) * speed + recipe.rise
-    p.life = Rng.range(rng, recipe.life.lowerBound, recipe.life.upperBound)
+    p.life = rangeFloat(rng, recipe.life.lowerBound, recipe.life.upperBound)
     p.size0 = Rng.range(rng, recipe.size.lowerBound, recipe.size.upperBound)
     p.size1 = Rng.range(rng, recipe.end.lowerBound, recipe.end.upperBound)
     p.fadeIn = recipe.fadeIn
@@ -303,6 +309,16 @@ function pickColor(p: Particle, rng: Rng.Rng, recipe: Spray, palette: Color.Colo
   p.blend = recipe.blend
 }
 
+/**
+ * Swift's `rng.range(a, b)` = `a + (b − a) × next()` with every operation rounded to 32 bits: the
+ * life must be the very `Float` iOS draws, or a particle on a step boundary dies a step apart.
+ * Uses one random number, like `Rng.range`.
+ */
+function rangeFloat(rng: Rng.Rng, a: number, b: number): number {
+  const lo = f32(a)
+  return f32(lo + f32(f32(f32(b) - lo) * Rng.next(rng)))
+}
+
 /** One Ring particle growing from `size0` to `size1` over `life` (default fades). */
 export function ring(
   pool: ParticlePool, x: number, y: number, size0: number, size1: number, life: number, color: Color.Color,
@@ -335,12 +351,15 @@ export function glow(
   emit(pool, p)
 }
 
-/** One step: age, drag, gravity, move, spin; dead ones are swap-removed. */
+/**
+ * One step: age, drag, gravity, move, spin; dead ones are swap-removed. The age counts in 32 bits
+ * (`f32Add`, PORTING §5); everything else is doubles.
+ */
 export function update(pool: ParticlePool, dt: number): void {
   const { x, y, vx, vy, age, life, gravity, drag, rotation, spin } = pool
   let i = 0
   while (i < pool.count) {
-    age[i] += dt
+    age[i] = f32Add(age[i], dt)
     if (age[i] >= life[i]) {
       pool.count -= 1
       if (i !== pool.count) move(pool, pool.count, i)
