@@ -104,6 +104,38 @@ do {
     a.play(empty); rec(5)
     a.update(1); rec(1)
     out["animator"] = log
+
+    // Long runs at the game's step: 7 200 steps (60 s) per clip, rates held for 2 s each, one-shots
+    // restarted every 900 steps. `changes` holds, for every step where `frameChanged` is true, the
+    // steps since the previous one and the frame shown (minus 100), flattened; `finished` the steps
+    // where `isFinished` flipped; `checkpoints` [step, frame, index, isFinished, time] every 600 steps.
+    let combos: [(fps: Float, frames: Int, loop: Bool, rates: [Float])] = [
+        (8, 4, true, [1]), (12, 4, true, [1]), (10, 6, true, [1]), (24, 8, true, [1]), (7, 5, true, [1.1]),
+        (8, 4, true, [1.5]), (12, 4, true, [0.6, 1.6, 1.3, 0.75]), (9, 4, true, [0.6, 1, 1.45]),
+        (15, 3, false, [1]), (12, 1, false, [1]), (30, 30, false, [0.9]), (10, 5, false, [1.3, 0.7]),
+    ]
+    var runs: [[String: Any]] = []
+    for combo in combos {
+        let clip = Clip(name: "c", frames: (0..<combo.frames).map { $0 + 100 }, fps: combo.fps, loop: combo.loop)
+        var b = Animator(clip: clip)
+        var changes: [Int] = []
+        var finished: [Int] = []
+        var checkpoints: [[Double]] = []
+        var last = -1
+        var wasFinished = b.isFinished
+        for i in 0..<7200 {
+            b.rate = combo.rates[(i / 240) % combo.rates.count]
+            if !combo.loop && i % 900 == 899 { b.play(clip, restart: true) }
+            b.update(GameLoop.dt)
+            if b.frameChanged { changes.append(i - last); changes.append(b.frame - 100); last = i }
+            if b.isFinished != wasFinished { finished.append(i) }
+            wasFinished = b.isFinished
+            if i % 600 == 599 { checkpoints.append([Double(i), Double(b.frame), Double(b.index), b.isFinished ? 1 : 0, d(b.time)]) }
+        }
+        runs.append(["fps": d(combo.fps), "frames": combo.frames, "loop": combo.loop, "rates": combo.rates.map(d),
+                     "changes": changes, "finished": finished, "checkpoints": checkpoints])
+    }
+    out["animatorRuns"] = runs
 }
 
 // MARK: Particles
@@ -142,6 +174,17 @@ do {
     p.vx = 30; p.vy = -60; p.life = 2; p.gravity = 50; p.drag = 0.5; p.spin = 2; p.stretch = 0.02; p.shape = .star; p.param = 0.4
     p.color = .rgba(10, 20, 30, 0.9); p.blend = .additive; p.fadeIn = 0; p.fadeOut = 0
     pool.emit(p); counts.append(pool.count)
+    // Lives on step boundaries, where 32-bit and 64-bit ages die on different steps: a 0.25 s
+    // spray, and single particles living 0.1, 0.2 (24 steps in Float, 25 in doubles), 0.25 … 2 s.
+    let boundary = Spray(count: 12, shape: .disc, speed: 20...40, life: 0.25...0.25, size: 10...10, end: 10...10)
+    pool.spray(x: 50, y: 50, boundary); counts.append(pool.count)
+    for (k, life) in ([0.1, 0.2, 0.25, 0.3, 0.5, 1, 1.5, 2] as [Float]).enumerated() {
+        var q = ParticlePool.Particle(x: Float(k) * 10, y: -40)
+        q.life = life; q.vx = 5; q.shape = .box
+        pool.emit(q)
+    }
+    counts.append(pool.count)
+    var stepCounts: [Int] = []
     var snapshots: [[String: Any]] = []
     func snapshot(_ step: Int) {
         r.calls.removeAll()
@@ -153,11 +196,26 @@ do {
         snapshots.append(["step": step, "count": pool.count, "calls": calls])
     }
     snapshot(0)
-    for s in 1...150 {
+    for s in 1...250 {
         pool.update(1.0 / 120)
-        if [1, 5, 30, 60, 100, 150].contains(s) { snapshot(s) }
+        stepCounts.append(pool.count)
+        if s == 1 || s == 5 || s % 10 == 0 { snapshot(s) }
     }
-    out["particles"] = ["counts": counts, "snapshots": snapshots, "rngState": Double(pool.rng.state)]
+    // Each particle's life is the Float `rng.range` draws (the pool's arrays are private, so the
+    // same random sequence is replayed: per particle spread, speed, jitter x and y, life, size,
+    // end, spin, tilt, colour index).
+    let livesPool = ParticlePool(capacity: 64, seed: 99)
+    livesPool.spray(x: 0, y: 0, Spray(count: 40, life: 0.35...0.6))
+    var replay = Rng(seed: 99)
+    var lives: [Double] = []
+    for _ in 0..<40 {
+        for _ in 0..<4 { _ = replay.next() }
+        lives.append(d(replay.range(0.35, 0.6)))
+        for _ in 0..<4 { _ = replay.next() }
+        _ = replay.int(1)
+    }
+    precondition(replay.state == livesPool.rng.state, "the replay drew a different number of values")
+    out["particles"] = ["counts": counts, "stepCounts": stepCounts, "snapshots": snapshots, "rngState": Double(pool.rng.state), "lives": lives]
 }
 
 // MARK: Swarm
