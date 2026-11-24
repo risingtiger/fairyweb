@@ -23,11 +23,6 @@ async function boot(): Promise<void> {
   await startGame()
 }
 
-boot().catch((error: unknown) => {
-  showError(error)
-  throw error
-})
-
 // The HUD package's entry points (`src/hud/hud.ts`): `mount` builds the DOM HUD once over the
 // model, `update` patches it from the model once a frame.
 // NOTE: not on this branch yet; at the merge this line becomes `import * as Hud from '../hud/hud'`.
@@ -197,7 +192,11 @@ function showError(error: unknown): void {
     '<div class="fw-title">The game can\'t start</div><div class="fw-message"></div>' +
     '<div class="fw-hint">Tap to reload and try once more.</div></div>'
   layer.querySelector('.fw-message')!.textContent = message
-  layer.onclick = () => location.reload()
+  layer.onclick = null
+  // From the next task on: the tap that failed (the Play card's) must not reach it as it bubbles.
+  setTimeout(() => {
+    layer.onclick = () => location.reload()
+  }, 0)
 }
 
 function hideCard(): void {
@@ -232,3 +231,9 @@ function installStyle(): void {
 `
   document.head.append(style)
 }
+
+// Last, once every module-level binding above is made.
+boot().catch((error: unknown) => {
+  showError(error)
+  throw error
+})
