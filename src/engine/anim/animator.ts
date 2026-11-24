@@ -1,4 +1,5 @@
 // Port of FairyWings/Engine/Anim/Animator.swift
+import { f32, f32Add } from '../core/math'
 import type { Clip } from './spriteSheet'
 
 /**
@@ -8,11 +9,15 @@ import type { Clip } from './spriteSheet'
  * step mod frameCount; one-shot clips hold the last frame and report `isFinished` once the step
  * reaches the frame count. Playing the clip that is already playing doesn't restart it unless you
  * ask. Swift's is a value type: copy one with `copy`, never by assigning the record.
+ *
+ * The clip clock is a timer (docs/PORTING.md §5 "Timers count in 32 bits"): `time` and the step
+ * are computed in 32 bits exactly as Swift's `Float`s are, so frames change, `frameChanged` fires
+ * and one-shots finish on the same step as on iOS.
  */
 export type Animator = {
   /** The clip playing now. Read only (switch with `play`). */
   clip: Clip
-  /** Seconds into the clip (already scaled by the playback rate). Read only. */
+  /** Seconds into the clip (already scaled by the playback rate), a 32-bit value. Read only. */
   time: number
   /** Playback speed multiplier (1 = the clip's own fps). */
   rate: number
@@ -44,16 +49,16 @@ export function play(a: Animator, clip: Clip, restart = false): void {
   a.frameChanged = true
 }
 
-/** Advances by `dt` seconds × `rate`. */
+/** Advances by `dt` seconds × `rate` (Swift: `time += dt * rate`, every operand a `Float`). */
 export function update(a: Animator, dt: number): void {
   const before = step(a)
-  a.time += dt * a.rate
+  a.time = f32Add(a.time, f32(f32(dt) * f32(a.rate)))
   a.frameChanged = step(a) !== before
 }
 
-/** floor(t × fps). */
+/** floor(t × fps), the product in 32 bits as Swift's `Float` makes it. */
 export function step(a: Animator): number {
-  return Math.floor(a.time * a.clip.fps)
+  return Math.floor(f32(a.time * f32(a.clip.fps)))
 }
 
 /** Index within the clip's frame list of what's shown now. */
