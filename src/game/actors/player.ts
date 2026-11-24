@@ -424,8 +424,9 @@ export function reset(player: Player, x: number, y: number, facing: number): voi
 // (3 s of flight is 360 steps, a hurt 72, a catch 60, idle 960) land on one side of their
 // comparison in `Float` and on the other in doubles, ending a step apart from iOS. So these
 // timers (stateTime, idleTime, flightLeft, coyote, invulnerable) count in 32 bits, against the
-// `Float` values of their limits, and end on the same step as on iOS. Everything continuous
-// (position, speed, squash, lean) stays in doubles.
+// `Float` values of their limits, and end on the same step as on iOS; so does her horizontal
+// speed (see `stepHorizontal`). The rest (position, vertical speed, squash, lean) stays in
+// doubles: tests/game/actors/golden.test.ts measures how close that keeps her to the Swift.
 const f32 = Math.fround
 
 /** Scratch records for the frame path. */
