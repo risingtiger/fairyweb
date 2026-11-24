@@ -1,10 +1,9 @@
 // Port of FairyWings/App/LaunchOptions.swift
-// SKELETON: signatures only
 // The iOS launch arguments are URL query parameters here, under the same names:
 // `?level=tree&autopilot&skipTalk&renderScale=0.75`. A flag is on when the parameter is present
-// (any value); a valued option reads its value.
+// (any value); a valued option reads its value. `webgl` (the WebGL2 fallback) and `demo` (the
+// engine demos) are the web's own.
 import { closed } from '../engine/core/closedRange'
-import { notPorted } from '../game/notPorted'
 
 /** Smallest and largest render scale the knob accepts. */
 export const renderScaleRange = closed(0.5, 1)
@@ -52,6 +51,11 @@ export type LaunchOptions = {
   logFps: boolean
   /** Clamped to `renderScaleRange`; 1 when absent or not a number. */
   renderScale: number
+  /**
+   * `renderScale` was given (a number): it pins the scale. Without it the web's render-scale
+   * governor decides (`RenderScale`; iOS had no governor, so this has no Swift counterpart).
+   */
+  renderScalePinned: boolean
   noGlowLayer: boolean
   touchPad: boolean
   showGrownUps: boolean
@@ -66,6 +70,10 @@ export type LaunchOptions = {
   pictures: boolean
   picturesPage: number | null
   ending: boolean
+  /** `webgl`: the WebGL2 fallback even where WebGPU is available (web only). */
+  webgl: boolean
+  /** `demo=<name>`: an engine demo instead of the game (web only; `app/main.ts` routes it). */
+  demo: string | null
 }
 
 /**
@@ -74,6 +82,49 @@ export type LaunchOptions = {
  * the page's `location.search` is the default (tests pass their own string; '' gives every default).
  */
 export function create(search: string = location.search): LaunchOptions {
-  void search
-  return notPorted('LaunchOptions.init')
+  const params = new URLSearchParams(search)
+  const has = (name: string): boolean => params.has(name)
+  const autopilot = has('autopilot')
+  const scale = number(params.get('renderScale'))
+  const page = integer(params.get('picturesPage'))
+  return {
+    level: value(params.get('level')),
+    sentence: value(params.get('sentence')),
+    skipTalk: has('skipTalk'),
+    autopilot,
+    beatPause: autopilot && has('beatPause'),
+    logFps: has('fps'),
+    renderScale: scale === null ? 1 : Math.min(Math.max(scale, renderScaleRange.lowerBound), renderScaleRange.upperBound),
+    renderScalePinned: scale !== null,
+    noGlowLayer: has('noGlowLayer'),
+    touchPad: has('touchPad'),
+    showGrownUps: has('showGrownUps'),
+    showPhrases: has('showPhrases'),
+    showSounds: has('showSounds'),
+    showHelp: has('showHelp'),
+    showStats: has('showStats'),
+    pictures: has('pictures') || page !== null,
+    picturesPage: page === null ? null : page - 1,
+    ending: has('ending'),
+    webgl: has('webgl'),
+    demo: value(params.get('demo')),
+  }
+}
+
+/** A valued option's value: null when absent or empty (Swift: an argument with nothing after it). */
+function value(raw: string | null): string | null {
+  return raw === null || raw === '' ? null : raw
+}
+
+/** Swift `Double(_:)`: a number, or null for anything that isn't one. */
+function number(raw: string | null): number | null {
+  if (raw === null || raw.trim() !== raw || raw === '') return null
+  const n = Number(raw)
+  return Number.isNaN(n) ? null : n
+}
+
+/** Swift `Int(_:)`: an optionally signed run of digits, or null. */
+function integer(raw: string | null): number | null {
+  if (raw === null || !/^[+-]?\d+$/.test(raw)) return null
+  return Number(raw)
 }
