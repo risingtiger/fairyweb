@@ -11,6 +11,11 @@ import * as TouchController from '../../../src/engine/input/touchController'
 import * as AudioMix from '../../../src/game/config/audioMix'
 import * as Controls from '../../../src/game/config/controls'
 import * as PhonicsSettings from '../../../src/game/config/phonicsSettings'
+import { installStorage } from '../../engine/audio/fakeAudio'
+
+// Prefs probes for localStorage once and keeps a memory fallback for good if there is none, which
+// would hide the fake storage the audio tests install later in the same run: install one first.
+installStorage()
 
 describe('Controls (ActorsTests)', () => {
   test('the touch pad\'s buttons are reachable and hold their actions', () => {

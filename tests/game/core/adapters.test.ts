@@ -11,6 +11,12 @@ import * as SoundBankPlayer from '../../../src/game/adapters/soundBankPlayer'
 import * as TwinkleReactor from '../../../src/game/adapters/twinkleReactor'
 import * as AudioMix from '../../../src/game/config/audioMix'
 import type * as Wings from '../../../src/game/prizes/wings'
+import { installStorage } from '../../engine/audio/fakeAudio'
+
+// The mixer reads its remembered switches from Prefs, which probes for localStorage once and keeps a
+// memory fallback for good if there is none, hiding the fake storage the audio tests install later
+// in the same run: install one first.
+installStorage()
 
 describe('audio adapters', () => {
   test('the sound bank plays by spec name and ignores anything else', () => {
