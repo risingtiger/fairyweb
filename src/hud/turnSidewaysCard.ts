@@ -4,8 +4,10 @@
 // and out, 0.3 s delay, back and forth for ever; it runs only while the card shows).
 import * as Dom from './dom'
 
+export type TurnSidewaysCard = { readonly root: HTMLElement }
+
 /** The dimmed screen with its card. Static: `HudView` shows and hides it. */
-export function create(): HTMLElement {
+export function create(): TurnSidewaysCard {
   const root = Dom.el('div', 'hud-turn')
   root.setAttribute('role', 'alert')
   root.setAttribute('aria-label', 'Turn the screen sideways to play')
@@ -13,5 +15,5 @@ export function create(): HTMLElement {
   const frame = Dom.el('div', 'hud-turn-frame', card)
   Dom.el('div', 'hud-turn-ipad', frame)
   Dom.el('div', 'hud-turn-text', card, 'Turn the screen sideways to play')
-  return root
+  return { root }
 }

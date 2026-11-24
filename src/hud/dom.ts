@@ -21,7 +21,8 @@ export function button(className: string, parent: HTMLElement | null, action: ()
   node.tabIndex = -1
   // A mouse press would focus the button; keep the focus where it was.
   node.addEventListener('mousedown', preventDefault)
-  node.addEventListener('click', action)
+  // The action gets no arguments (not the event: an action may take optional ones).
+  node.addEventListener('click', () => action())
   return node
 }
 

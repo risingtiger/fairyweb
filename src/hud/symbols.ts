@@ -16,11 +16,11 @@ export type SymbolName =
  *  `pad`, the room a symbol image leaves each side of its ink, in em (measured on the iOS shots:
  *  about 0.1 em), and `frame`, the image's height when it is taller than the ink (a symbol's image
  *  is centred on the capitals, so one with ink low down stands taller in a row of text). */
-type Drawing = { box: string; width: number; height: number; body: string; pad?: number; frame?: number }
+type DrawingFields = { box: string; width: number; height: number; body: string; pad?: number; frame?: number }
 
 const STROKE = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"'
 
-const DRAWINGS: Record<SymbolName, Drawing> = {
+const DRAWINGS: Record<SymbolName, DrawingFields> = {
   'checkmark': { box: '0 0 100 94', width: 0.95, height: 0.9, body: `<path ${STROKE} stroke-width="13" d="M7 52 L35 84 L93 7"/>` },
   'xmark': { box: '0 0 100 100', width: 0.86, height: 0.86, body: `<path ${STROKE} stroke-width="12" d="M10 10 L90 90 M90 10 L10 90"/>` },
   'chevron.down': { box: '0 0 100 62', width: 0.885, height: 0.54, body: `<path ${STROKE} stroke-width="15" d="M8 8 L50 54 L92 8"/>` },

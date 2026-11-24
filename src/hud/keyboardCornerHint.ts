@@ -4,8 +4,10 @@
 import * as Dom from './dom'
 import * as HudStyle from './hudStyle'
 
+export type KeyboardCornerHint = { readonly root: HTMLElement }
+
 /** The hint's capsule. Static: built once, shown and hidden by `HudView`. */
-export function create(): HTMLElement {
+export function create(): KeyboardCornerHint {
   const root = Dom.el('div', 'hud-key-hint')
   root.setAttribute('role', 'img')
   root.setAttribute('aria-label', 'Keys: M sound on or off, N music on or off, backquote stats')
@@ -15,5 +17,5 @@ export function create(): HTMLElement {
     root.appendChild(HudStyle.createHudKeyCap(key))
     Dom.el('span', '', root, word)
   })
-  return root
+  return { root }
 }

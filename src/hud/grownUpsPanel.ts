@@ -40,14 +40,14 @@ export type GrownUpsPanel = {
   readonly nowReadingFind: HTMLElement
   readonly fromValue: HTMLElement
   readonly toValue: HTMLElement
-  readonly poolNote: HTMLElement
+  readonly poolNoteEl: HTMLElement
   readonly readingMode: SystemControls.Segmented
   readonly modeNote: HTMLElement
   readonly modeOwnNote: HTMLElement
   readonly outlines: SystemControls.Switch
   readonly outlinesNote: HTMLElement
   readonly okKeys: HTMLElement
-  readonly okNote: HTMLElement
+  readonly okNoteEl: HTMLElement
   readonly soundingOut: SystemControls.Segmented
   readonly soundingNote: HTMLElement
   readonly skipButton: HTMLButtonElement
@@ -67,8 +67,11 @@ export type GrownUpsPanel = {
   sentenceId: string | null
   difficultyFrom: number
   difficultyTo: number
-  sounds: ReadonlySet<string> | null | undefined
-  phonicsMode: PhonicsSettings.ReadingMode | null | undefined
+  sounds: ReadonlySet<string> | null
+  phonicsMode: PhonicsSettings.ReadingMode | null
+  /** The pool's line and the reading mode have been written once (their values may be null). */
+  poolShown: boolean
+  modeShown: boolean
   levelReadingMode: PhonicsSettings.ReadingMode | null
   outlineGaps: boolean | null
   groupSounds: boolean | null
@@ -153,7 +156,7 @@ export function create(model: HudModel.HudModel, actions: Hud.Actions, menu: Sys
   const okTitle = sectionTitle(okSection, 'checkmark.circle.fill', 'Your “ok”')
   const okKeys = Dom.el('span', 'hud-ok-keys hud-off', okTitle)
   okKeys.append(HudStyle.createHudKeyCap('O'), HudStyle.createHudKeyCap('K'))
-  const okNote = Dom.el('p', 'hud-ok-note', okSection)
+  const okNoteEl = Dom.el('p', 'hud-ok-note', okSection)
   note(okSection, okRules)
   SystemControls.divider(panel)
 
@@ -193,10 +196,10 @@ export function create(model: HudModel.HudModel, actions: Hud.Actions, menu: Sys
 
   return {
     root, pill, panel, levelTitle, levelField, nowReading, nowReadingText, nowReadingFind, fromValue, toValue,
-    poolNote: poolNoteEl, readingMode: readingModePicker, modeNote, modeOwnNote, outlines, outlinesNote, okKeys, okNote,
+    poolNoteEl, readingMode: readingModePicker, modeNote, modeOwnNote, outlines, outlinesNote, okKeys, okNoteEl,
     soundingOut, soundingNote, skipButton, skipNote, switches, soundOn, soundOff, sound, musicRow, music, stats,
     open: false, levels: null, levelId: null, hintSentences: null, sentenceId: null, difficultyFrom: NaN, difficultyTo: NaN,
-    sounds: undefined, phonicsMode: undefined, levelReadingMode: null, outlineGaps: null, groupSounds: null, touch: null,
+    sounds: null, phonicsMode: null, poolShown: false, modeShown: false, levelReadingMode: null, outlineGaps: null, groupSounds: null, touch: null,
     canSkipReading: null, meadow: null, muted: null, musicOff: null, showDebug: null,
   }
 }
@@ -264,16 +267,17 @@ function lookUp(list: readonly SentenceOption.SentenceOption[], id: string): Sen
 // MARK: The reading pool
 
 function updatePool(grown: GrownUpsPanel, pool: PhraseSettings.PhraseSettings, dirty: boolean): void {
-  const changed = dirty || pool.difficultyFrom !== grown.difficultyFrom || pool.difficultyTo !== grown.difficultyTo
-    || pool.sounds !== grown.sounds
+  const changed = dirty || !grown.poolShown || pool.difficultyFrom !== grown.difficultyFrom
+    || pool.difficultyTo !== grown.difficultyTo || pool.sounds !== grown.sounds
   if (!changed) return
+  grown.poolShown = true
   if (pool.difficultyFrom !== grown.difficultyFrom) grown.fromValue.textContent = String(pool.difficultyFrom)
   if (pool.difficultyTo !== grown.difficultyTo) grown.toValue.textContent = String(pool.difficultyTo)
   grown.difficultyFrom = pool.difficultyFrom
   grown.difficultyTo = pool.difficultyTo
   grown.sounds = pool.sounds
   const text = poolNote(pool)
-  if (grown.poolNote.textContent !== text) grown.poolNote.textContent = text
+  if (grown.poolNoteEl.textContent !== text) grown.poolNoteEl.textContent = text
 }
 
 export function poolNote(pool: PhraseSettings.PhraseSettings): string {
@@ -303,11 +307,13 @@ function numberMenu(parent: HTMLElement, label: string, menu: SystemControls.Men
 
 function updateReadingMode(grown: GrownUpsPanel, model: HudModel.HudModel): void {
   const okTouch = model.touch !== grown.touch
-  if (model.phonics.mode === grown.phonicsMode && model.levelReadingMode === grown.levelReadingMode && !okTouch) return
-  if (model.phonics.mode !== grown.phonicsMode) {
+  const same = grown.modeShown && model.phonics.mode === grown.phonicsMode && model.levelReadingMode === grown.levelReadingMode
+  if (same && !okTouch) return
+  if (!grown.modeShown || model.phonics.mode !== grown.phonicsMode) {
     Dom.flag(grown.modeOwnNote, 'is-set', model.phonics.mode !== null)
     grown.modeOwnNote.textContent = model.phonics.mode === null ? levelsOwnWayNote : switchNote
   }
+  grown.modeShown = true
   grown.phonicsMode = model.phonics.mode
   grown.levelReadingMode = model.levelReadingMode
   const mode = HudModel.readingMode(model)
@@ -315,7 +321,7 @@ function updateReadingMode(grown: GrownUpsPanel, model: HudModel.HudModel): void
   const text = noteFor(mode)
   if (grown.modeNote.textContent !== text) grown.modeNote.textContent = text
   const ok = okNote(mode, model.touch)
-  if (grown.okNote.textContent !== ok) grown.okNote.textContent = ok
+  if (grown.okNoteEl.textContent !== ok) grown.okNoteEl.textContent = ok
 }
 
 export const wholeSentenceNote = 'The whole sentence goes up. She taps each letter and says its sound, then swipes '

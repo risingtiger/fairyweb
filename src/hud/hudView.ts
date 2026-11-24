@@ -108,21 +108,21 @@ export function create(root: HTMLElement, model: HudModel.HudModel, actions: Hud
   const stats = StatsOverlay.create()
   stats.root.classList.add('hud-gone')
   topRight.append(skip.root, stats.root)
-  const keyHint = KeyboardCornerHint.create()
+  const keyHint = KeyboardCornerHint.create().root
   keyHint.classList.add('hud-gone')
   inGame.appendChild(keyHint)
 
   const poolSafe = Dom.el('div', 'hud-safe', root)
   const poolWindow = Dom.el('div', 'hud-pool-window hud-gone', poolSafe)
   const dim = Dom.el('div', 'hud-pool-dim', poolWindow)
-  dim.addEventListener('click', actions.closePoolWindow)
+  dim.addEventListener('click', () => actions.closePoolWindow())
   const phraseTable = PhrasePoolPanels.createPhraseTablePanel(actions)
   const sounds = PhrasePoolPanels.createPhonicsSoundsPanel(actions)
   poolWindow.append(phraseTable.root, sounds.root)
 
   const veil = EndingVeil.create()
   root.appendChild(veil.root)
-  const turn = TurnSidewaysCard.create()
+  const turn = TurnSidewaysCard.create().root
   turn.classList.add('hud-gone')
   root.appendChild(turn)
   // The menu draws over everything: move its layer to the end.
