@@ -104,6 +104,8 @@ record plus a `hasShow` flag, or `null` while unset and the kept record otherwis
 | `smoothstep(a, b, x)` | `smooth(sat((x − a)/(b − a)))`. |
 | `approach(v, target, maxDelta)` | Toward target by at most maxDelta, never past it. |
 | `fract(x)` | `x − floor(x)`, also for negatives. |
+| `f32(x)` | `Math.fround`: a value as Swift's `Float` holds it. Set a timer, or round the limit it is compared with. |
+| `f32Add(t, dt)` / `f32Sub(t, dt)` | `t ± dt` as Swift's `Float` computes it (`dt` rounded too). Accumulate timers with these. Frame path. |
 | `hslToRGB(h, s, l, out)` | Spec hsl (h in turns, wrapping) to rgb 0…1, into `out` `{ r, g, b }`. Frame path. |
 
 ### `core/span.ts` — `Span`
@@ -199,8 +201,8 @@ World position of a sheet point (px, py) drawn at (x, y) with scales (sx, sy) an
 |---|---|
 | `create(clip)` | Starts on a clip: `time` 0, `rate` 1, `flip` false. |
 | `play(a, clip, restart = false)` | Switch clips; an equal clip (every field, as Swift's `==`) doesn't restart unless asked. |
-| `update(a, dt)` | `time += dt × rate`; sets `frameChanged` when the shown step changed. |
-| `step(a)` | floor(time × fps). |
+| `update(a, dt)` | `time += dt × rate` in 32 bits, every operand and the product rounded as Swift's `Float`s; sets `frameChanged` when the shown step changed. |
+| `step(a)` | floor(time × fps), the product in 32 bits. |
 | `index(a)` | Index within the clip: looping `step % n`, one-shot `min(step, n − 1)`; 0 for an empty clip. |
 | `frame(a)` | Sheet frame to draw now; −1 if the clip is empty. |
 | `isFinished(a)` | One-shot clips: every frame has shown its full time. Looping: never. |
@@ -223,7 +225,7 @@ One pool per space: world effects (4 000), sentence sign (1 600, screen), wand s
 | `emit(pool, p)` | One fully specified `Particle` (its colour is copied). Dropped if full. Frame path. |
 | `ring(pool, x, y, size0, size1, life, color, thickness = 0.1, blend = Blend.alpha)` | One growing Ring particle. Frame path. |
 | `glow(pool, x, y, size0, size1, life, color, param = 0.5, blend = Blend.additive)` | One Glow particle. Frame path. |
-| `update(pool, dt)` | Age, die at life (swap-remove), drag (`keep = max(0, 1 − drag·dt)`), gravity (+ down), move, spin. Frame path. |
+| `update(pool, dt)` | Age (in 32 bits), die at life (swap-remove), drag (`keep = max(0, 1 − drag·dt)`), gravity (+ down), move, spin. Frame path. |
 | `draw(pool, r)` | Into the current view: **every alpha-blended particle, then every additive one**. fade = min(1, age/fadeIn, (1 − t)/fadeOut); size = lerp(size0, size1, t); streaks (`stretch` > 0) widen by speed × stretch and turn along the velocity. One `Quads.shape` per particle. Frame path. |
 | `clear(pool)` | Remove all. |
 | `makeSpray(fields = {})` | Swift's `Spray(…)`: the defaults below with the given fields changed; copies arrays and `jitter`. Load time. |
@@ -351,18 +353,21 @@ Multiply by the letter height (world units) and add the letter's anchor to draw.
 
 ## Differences from the iOS engine
 
-- **Numbers are doubles.** Swift's simulation runs in 32-bit `Float`s. Where a Swift `Float`
-  conversion decides a whole number the port rounds to 32 bits with `Math.fround` so the outcome
-  matches iOS: `Rng.int`, a spray's particle count (15 × 2.1 is 31.5 in doubles but 31.499998 in
-  `Float`: 31 particles, not 32; 25 × 0.58 gives 15, not 14),
-  and the stroke font's spacing. Elsewhere results agree to rounding noise; measured against the
-  Swift engine (see Tests), particles and terrain match to 2·10⁻⁴ or exactly, swarm positions after
-  360 steps to 0.006 world units. A particle whose life ends within float rounding of a step may die
-  one step earlier or later than on iOS, which changes the swap-remove order of the pool from then on.
-- **Animator frame boundaries.** `Animator.time` accumulates in doubles; Swift's `Float` time drifts
-  (5.6 ms after 60 s of one clip at 120 steps/s). So a frame change, `frameChanged` and
-  `isFinished` can land one step apart from iOS: measured over 60 s, 276 of 7 200 steps show a
-  different frame at 8 fps, 412 at 12 fps. Invisible, the same class as the particle deaths.
+- **Numbers are doubles, timers are 32-bit.** Swift's simulation runs in 32-bit `Float`s; the port
+  keeps doubles except where a `Float` decides something discrete, which it rounds to 32 bits so
+  the outcome is iOS's on the same step:
+  - **timers** (docs/PORTING.md §5 "Timers count in 32 bits"): an animation clip's clock
+    (`Animator.time` and the step product) and a particle's age with the life it is compared with
+    (stored in `Float32Array`; a spray's life is drawn with Swift's `Float` range arithmetic). Frames
+    change, `frameChanged`/`isFinished` fire and particles die on exactly the iOS step, so a pool's
+    swap-remove order and every quad's draw order are iOS's;
+  - whole numbers from a `Float`: `Rng.int`, a spray's particle count (15 × 2.1 is 31.5 in doubles
+    but 31.499998 in `Float`: 31 particles, not 32; 25 × 0.58 gives 15, not 14), the stroke font's
+    spacing.
+
+  Everything else (positions, velocities, sizes, colours, the swarm, springs) agrees to rounding
+  noise; measured against the Swift engine (see Tests), particle quads match to 3·10⁻⁵ in order,
+  terrain exactly, swarm positions after 360 steps to 0.006 world units.
 - **`GameLoop.dt` is 1/120 exactly**, not `Float(1/120)`.
 - **The frame driver** runs from `requestAnimationFrame` and takes a `Quads` record and an
   injectable `Host` instead of owning a Metal context. No GPU time (`gpuMilliseconds` is gone: the
@@ -394,7 +399,9 @@ Multiply by the letter height (world units) and add the letter's anchor to draw.
 `WorldTests`, `SmokeTests`, `ClimbTests` and `AllocationTests`, plus golden-value tests:
 `tests/engine/core/swift-golden/` compiles the real Swift engine files (read from the iOS
 checkout) with a recording renderer and runs fixed scenarios — RNG sequences, a frame-time script,
-an animator script, four sprays drawn over 150 steps, a 360-step swarm, every terrain query over a
+an animator script and 60 s runs of twelve clips at the game step (matched exactly), sprays,
+emitted particles and lives on step boundaries drawn over 250 steps (the count after every step
+exact, every quad in order), a 360-step swarm, every terrain query over a
 grid, every glyph — writing `tests/engine/*/golden.json`; the TypeScript is compared with them.
 Regenerate with `bun tests/engine/core/swift-golden/generate.ts` (needs Xcode's `swiftc`).
 `bun tests/engine/core/bench.ts` times the hot loops and checks they leave the heap untouched.
