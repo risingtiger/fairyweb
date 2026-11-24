@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**184 modules, 2096 exported members, 1427 `notPorted` bodies left** (167 modules still marked `// SKELETON`).
+**184 modules, 2096 exported members, 1355 `notPorted` bodies left** (158 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -21,7 +21,7 @@ fails while this page is stale). The conventions every module follows are checke
 | quest | 5 | 135 | 102 |
 | reading | 17 | 256 | 202 |
 | pool | 13 | 151 | 95 |
-| fx | 9 | 106 | 72 |
+| fx | 9 | 106 | 0 |
 | climb | 27 | 247 | 163 |
 | climbReading | 9 | 94 | 74 |
 | clouds | 22 | 258 | 165 |
@@ -236,15 +236,15 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `fx/betweenWorlds` | Game/FX/BetweenWorlds.swift | 6 | 4 |  |
-| `fx/ceremony` | Game/FX/Ceremony.swift | 16 | 12 |  |
-| `fx/effects` | Game/FX/Effects.swift | 33 | 27 |  |
-| `fx/objectArt` | Game/FX/ObjectArt.swift | 6 | 2 | assets, clouds/skyFrame |
-| `fx/orbDoor` | Game/FX/OrbDoor.swift | 8 | 4 |  |
-| `fx/party` | Game/FX/Party.swift | 8 | 6 |  |
-| `fx/spectacleProtocols` | Game/FX/SpectacleProtocols.swift | 8 | 1 |  |
-| `fx/starOrbs` | Game/FX/StarOrbs.swift | 15 | 12 |  |
-| `fx/wandStream` | Game/FX/WandStream.swift | 6 | 4 |  |
+| `fx/betweenWorlds` | Game/FX/BetweenWorlds.swift | 6 | 0 |  |
+| `fx/ceremony` | Game/FX/Ceremony.swift | 16 | 0 |  |
+| `fx/effects` | Game/FX/Effects.swift | 33 | 0 |  |
+| `fx/objectArt` | Game/FX/ObjectArt.swift | 6 | 0 | assets, **clouds/skyAtlas**, clouds/skyFrame |
+| `fx/orbDoor` | Game/FX/OrbDoor.swift | 8 | 0 | **clouds/cloudsArt**, clouds/skyFrame |
+| `fx/party` | Game/FX/Party.swift | 8 | 0 |  |
+| `fx/spectacleProtocols` | Game/FX/SpectacleProtocols.swift | 8 | 0 |  |
+| `fx/starOrbs` | Game/FX/StarOrbs.swift | 15 | 0 |  |
+| `fx/wandStream` | Game/FX/WandStream.swift | 6 | 0 | **reading/sentenceSign** |
 
 ### climb: Level 2
 

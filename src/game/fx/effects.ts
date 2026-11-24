@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/FX/Effects.swift
-// SKELETON: signatures only
 
 // The world's visual effects (spec 10.1–10.4, 10.13): one particle pool for every burst, puff and
 // sparkle in world space, the pollen motes that drift round the camera, the spell orbs, the dizzy
@@ -10,12 +9,13 @@
 // (the "effects" slot of the draw order). Nothing here allocates after `create`.
 
 import { closed } from '../../engine/core/closedRange'
+import { TAU } from '../../engine/core/math'
+import * as Rng from '../../engine/core/rng'
 import * as ParticlePool from '../../engine/fx/particlePool'
-import type * as Camera from '../../engine/render/camera'
+import * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
-import type * as Quads from '../../engine/render/quads'
+import * as Quads from '../../engine/render/quads'
 import { Blend, Shape } from '../../engine/render/shape'
-import { notPorted } from '../notPorted'
 
 /** Tunables. */
 export const Tuning = {
@@ -34,6 +34,9 @@ export const Tuning = {
   headHeight: 330,
 } as const
 
+/** A spell orb in flight (spec 10.13; the Swift's private struct `SpellOrb`), refilled in place. */
+type SpellOrb = { x: number; y: number; dir: number; age: number; seed: number; alive: boolean }
+
 export type Effects = {
   /** The world particle pool (draw it in the camera view). */
   readonly particles: ParticlePool.ParticlePool
@@ -41,155 +44,379 @@ export type Effects = {
   time: number
   /** Draw the pollen motes (on by default). */
   showsMotes: boolean
-  // + private state (the motes' arrays, the dizzy timer and head, the spell orbs, the rng)
+  // Private state.
+  /** Pollen motes (spec 10.4), structure of arrays, made once. */
+  readonly moteX: Float64Array
+  readonly moteY: Float64Array
+  readonly moteSize: Float64Array
+  readonly moteSpeed: Float64Array
+  readonly motePhase: Float64Array
+  motesPlaced: boolean
+  readonly rng: Rng.Rng
+  /** Dizzy stars: time left, and her feet. */
+  dizzyLeft: number
+  headX: number
+  headY: number
+  /** The spell orbs, `Tuning.maxSpellOrbs` of them, made once. */
+  readonly orbs: readonly SpellOrb[]
+}
+
+// The effects' colours (spec 10.2–10.4, 10.13), made once.
+const SPELL_GLOW = Color.rgb(236, 80, 205)
+const SPELL_DISC = Color.rgb(246, 110, 220)
+const SPELL_CORE = Color.rgb(255, 240, 255)
+const DIZZY = Color.rgb(255, 226, 90)
+const SHADOW = Color.rgb(52, 28, 70)
+const PINK_RING = Color.rgba(236, 80, 200, 0.8)
+const VIOLET_RING = Color.rgba(140, 80, 240, 0.8)
+const CAST_GLOW = Color.rgba(255, 210, 250, 0.9)
+const SLASH = Color.rgba(236, 80, 200, 0.75)
+const SLASH_SHINE = Color.rgba(255, 215, 248, 0.5)
+const CATCH_GOLD = Color.rgba(255, 196, 80, 0.85)
+const CATCH_PALE = Color.rgba(255, 240, 200, 0.8)
+const HURT_RING = Color.rgba(255, 120, 170, 0.85)
+const HURT_WHITE = Color.rgba(255, 250, 230, 0.9)
+const HURT_GLOW = Color.rgba(255, 245, 220, 0.85)
+const TAKEOFF_RING = Color.rgba(236, 80, 200, 0.7)
+const TOSS_GLOW = Color.rgba(255, 225, 250, 0.8)
+const STOMP_RING = Color.rgba(255, 245, 255, 0.85)
+const ZAP_RING = Color.rgba(150, 82, 240, 0.85)
+const COLLECT_GLOW = Color.rgba(255, 236, 250, 0.85)
+const STAR_GLOW = Color.rgba(255, 220, 120, 0.85)
+const STAR_RING = Color.rgba(255, 210, 70, 0.9)
+const POOF_GLOW = Color.rgba(255, 210, 248, 0.6)
+const EARN_VIOLET = Color.rgba(140, 80, 240, 0.85)
+const EARN_PINK = Color.rgba(255, 200, 245, 0.9)
+const EARN_GLOW = Color.rgba(255, 220, 250, 0.9)
+/** A colour made per call (a particle copies it when emitted). */
+const made = Color.rgb(0, 0, 0)
+/** The slash particle `attacked` resets and emits. */
+const slash = ParticlePool.makeParticle(0, 0)
+
+function makeSpellOrb(): SpellOrb {
+  return { x: 0, y: 0, dir: 1, age: 0, seed: 0, alive: false }
 }
 
 /** Effects with an empty pool (seed 1234), motes not yet placed (rng seed 4646). */
 export function create(): Effects {
-  return notPorted('Effects.create')
+  const orbs: SpellOrb[] = []
+  for (let i = 0; i < Tuning.maxSpellOrbs; i++) orbs.push(makeSpellOrb())
+  const motes = (): Float64Array => new Float64Array(Tuning.moteCount)
+  return {
+    particles: ParticlePool.create(Tuning.capacity, 1234), time: 0, showsMotes: true,
+    moteX: motes(), moteY: motes(), moteSize: motes(), moteSpeed: motes(), motePhase: motes(), motesPlaced: false,
+    rng: Rng.create(4646), dizzyLeft: 0, headX: 0, headY: 0, orbs,
+  }
 }
 
 // MARK: - Every step
 
 /** Where she is (feet), so the dizzy stars circle her head. Call every step. */
-export function headAt(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.headAt')
+export function headAt(fx: Effects, x: number, y: number): void {
+  fx.headX = x
+  fx.headY = y
 }
 
 /** One step: particles, spell orbs (trails, bursting at the end), dizzy timer. */
-export function update(_fx: Effects, _dt: number): void {
-  return notPorted('Effects.update')
+export function update(fx: Effects, dt: number): void {
+  fx.time += dt
+  fx.dizzyLeft = Math.max(0, fx.dizzyLeft - dt)
+  for (let i = 0; i < fx.orbs.length; i++) {
+    if (fx.orbs[i].alive) stepSpellOrb(fx, fx.orbs[i], dt)
+  }
+  ParticlePool.update(fx.particles, dt)
+}
+
+/** One spell orb's step: it flies and wobbles, trailing sparkles, and bursts at the end. */
+function stepSpellOrb(fx: Effects, o: SpellOrb, dt: number): void {
+  o.age += dt
+  if (o.age >= Tuning.spellLife) {
+    o.alive = false
+    ParticlePool.spray(fx.particles, o.x, o.y, Recipe.sparkles, 0.92)
+    ParticlePool.ring(fx.particles, o.x, o.y, 60, 260, 0.45, PINK_RING)
+    return
+  }
+  o.x += o.dir * Tuning.spellSpeed * dt
+  o.y += 60 * Math.sin(9 * o.age + o.seed) * dt
+  if (Rng.chance(fx.particles.rng, 0.75)) {
+    ParticlePool.spray(fx.particles, o.x - o.dir * 55, o.y, Recipe.orbTrail, 1, o.dir)
+  }
 }
 
 /** One step of the pollen motes (spec 10.4) round the camera view. */
-export function updateMotes(_fx: Effects, _dt: number, _view: Camera.CameraView): void {
-  return notPorted('Effects.updateMotes')
+export function updateMotes(fx: Effects, dt: number, view: Camera.CameraView): void {
+  const left = Camera.left(view) - 40
+  const right = Camera.right(view) + 40
+  if (!fx.motesPlaced) placeMotes(fx, view, left, right)
+  const rng = fx.rng
+  const t = fx.time
+  for (let i = 0; i < Tuning.moteCount; i++) {
+    const ph = fx.motePhase[i]
+    fx.moteX[i] += (fx.moteSpeed[i] + 12 * Math.sin(0.7 * t + ph)) * dt
+    fx.moteY[i] += 14 * Math.sin(1.3 * t + ph) * dt
+    if (fx.moteX[i] > right) fx.moteX[i] = left + Rng.range(rng, 0, 30)
+    if (fx.moteX[i] < left) fx.moteX[i] = right - Rng.range(rng, 0, 30)
+    const top = view.y - 0.45 * 1080
+    const bottom = view.y + 0.3 * 1080
+    if (fx.moteY[i] < top - 40 || fx.moteY[i] > bottom + 40) fx.moteY[i] = Rng.range(rng, top, bottom)
+  }
+}
+
+/** The first time: scatter the motes over the view. */
+function placeMotes(fx: Effects, view: Camera.CameraView, left: number, right: number): void {
+  fx.motesPlaced = true
+  const rng = fx.rng
+  for (let i = 0; i < Tuning.moteCount; i++) {
+    fx.moteX[i] = Rng.range(rng, left, right)
+    fx.moteY[i] = Rng.range(rng, view.y - 0.45 * 1080, view.y + 0.3 * 1080)
+    fx.moteSize[i] = Rng.range(rng, 9, 20)
+    fx.moteSpeed[i] = Rng.range(rng, 14, 42)
+    fx.motePhase[i] = Rng.range(rng, 0, TAU)
+  }
 }
 
 // MARK: - Drawing
 
 /** Draws in the current (world camera) view, in spec order: motes, particles (alpha, then
  *  additive), dizzy stars, spell orbs. */
-export function draw(_fx: Effects, _r: Quads.Quads): void {
-  return notPorted('Effects.draw')
+export function draw(fx: Effects, r: Quads.Quads): void {
+  if (fx.showsMotes && fx.motesPlaced) drawMotes(fx, r)
+  ParticlePool.draw(fx.particles, r)
+  if (fx.dizzyLeft > 0) drawDizzyStars(fx, r)
+  for (let i = 0; i < fx.orbs.length; i++) {
+    if (fx.orbs[i].alive) drawSpellOrb(r, fx.orbs[i])
+  }
+}
+
+function drawMotes(fx: Effects, r: Quads.Quads): void {
+  const t = fx.time
+  const magic = Palette.magic
+  for (let i = 0; i < Tuning.moteCount; i++) {
+    const ph = fx.motePhase[i]
+    const a = (170.0 / 255.0) * (0.35 + 0.65 * Math.max(0, Math.sin(2.2 * t + 3 * ph)))
+    const size = fx.moteSize[i]
+    Quads.shape(r, Shape.sparkle, fx.moteX[i], fx.moteY[i], size, size, magic[i % magic.length], a, Blend.alpha, 0,
+      0.6 * t + ph)
+  }
+}
+
+function drawDizzyStars(fx: Effects, r: Quads.Quads): void {
+  const t = fx.time
+  const fade = Math.min(1, fx.dizzyLeft / 0.35)
+  const cx = fx.headX
+  const cy = fx.headY - Tuning.headHeight
+  for (let i = 0; i < 5; i++) {
+    const a = 7 * t + (i / 5) * TAU
+    const s = (40 + 12 * Math.sin(a)) * fade
+    Quads.shape(r, Shape.sparkle, cx + 80 * Math.cos(a), cy + 22 * Math.sin(a), s, s, DIZZY, 0.95 * fade, Blend.alpha, 0,
+      5 * t + i)
+  }
+}
+
+function drawSpellOrb(r: Quads.Quads, o: SpellOrb): void {
+  const pulse = 1 + 0.08 * Math.sin(22 * o.age)
+  const fade = Math.min(1, 6 * (Tuning.spellLife - o.age))
+  Quads.shape(r, Shape.glow, o.x, o.y, 320 * pulse, 320 * pulse, SPELL_GLOW, 0.85 * fade, Blend.alpha, 0)
+  Quads.shape(r, Shape.disc, o.x, o.y, 130 * pulse, 130 * pulse, SPELL_DISC, 0.95 * fade, Blend.alpha, 0.25)
+  Quads.shape(r, Shape.orb, o.x, o.y, 95 * pulse, 95 * pulse, SPELL_CORE, fade, Blend.additive)
+  Quads.shape(r, Shape.sparkle, o.x, o.y, 180, 180, Color.WHITE, 0.9 * fade, Blend.additive, 0, 5 * o.age)
 }
 
 /** A soft shadow on the floor (spec 10.13): Disc at (x, floorY + 4), `width` × `height` (null:
  *  0.18 × width, the fairy's and the elf's proportions), rgba(52, 28, 70, alpha). The Swift static
  *  `Effects.drawShadow`; its instance twin (used only by the demo scene) is not ported. */
 export function drawShadow(
-  _r: Quads.Quads, _x: number, _floorY: number, _width: number, _height: number | null = null, _alpha: number,
+  r: Quads.Quads, x: number, floorY: number, width: number, height: number | null = null, alpha: number,
 ): void {
-  return notPorted('Effects.drawShadow')
+  if (!(alpha > 0.001 && width > 0.5)) return
+  Quads.shape(r, Shape.disc, x, floorY + 4, width, height ?? 0.18 * width, SHADOW, alpha, Blend.alpha, 0.1)
 }
 
 // MARK: - Effects (spec 10.3)
 
 /** She jumps: a dust puff at her feet. */
-export function jumped(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.jumped')
+export function jumped(fx: Effects, x: number, y: number): void {
+  ParticlePool.spray(fx.particles, x, y - 5, Recipe.dustPuff)
 }
 
 /** She lands at `impact` units/s: a bigger puff the harder she lands. */
-export function landed(_fx: Effects, _x: number, _y: number, _impact: number): void {
-  return notPorted('Effects.landed')
+export function landed(fx: Effects, x: number, y: number, impact: number): void {
+  ParticlePool.spray(fx.particles, x, y - 5, Recipe.dustPuff, 0.75 + 0.0011 * Math.max(0, impact))
 }
 
 /** A footfall: a little puff kicked up behind her (always when running, half the time walking). */
-export function stepped(_fx: Effects, _x: number, _y: number, _facing: number, _running: boolean): void {
-  return notPorted('Effects.stepped')
+export function stepped(fx: Effects, x: number, y: number, facing: number, running: boolean): void {
+  if (!(running || Rng.chance(fx.particles.rng, 0.5))) return
+  ParticlePool.spray(fx.particles, x - facing * 30, y - 6, Recipe.stepPuff, 1, facing)
 }
 
 /** A wand swing at the wand tip (x, y): two crescent slashes and the swing streaks. */
-export function attacked(_fx: Effects, _x: number, _y: number, _facing: number): void {
-  return notPorted('Effects.attacked')
+export function attacked(fx: Effects, x: number, y: number, facing: number): void {
+  for (let k = 0; k < 2; k++) {
+    const p = ParticlePool.resetParticle(slash, x - facing * 40, y + 30)
+    p.vx = facing * 220
+    p.fadeIn = 0.02
+    p.shape = Shape.crescent
+    p.rotation = facing > 0 ? -0.35 : Math.PI + 0.35
+    p.spin = facing * 2.2
+    if (k === 0) {
+      p.size0 = 300
+      p.size1 = 360
+      p.life = 0.24
+      p.color = SLASH
+      p.blend = Blend.alpha
+    } else {
+      p.size0 = 230
+      p.size1 = 276
+      p.life = 0.15
+      p.color = SLASH_SHINE
+      p.blend = Blend.additive
+    }
+    ParticlePool.emit(fx.particles, p)
+  }
+  ParticlePool.spray(fx.particles, x, y + 10, Recipe.swing, 1, facing)
 }
 
 /** A spell at the cast wand tip: a magic circle, sparkles and a spell orb flying off. */
-export function cast(_fx: Effects, _x: number, _y: number, _facing: number): void {
-  return notPorted('Effects.cast')
+export function cast(fx: Effects, x: number, y: number, facing: number): void {
+  const p = fx.particles
+  ParticlePool.ring(p, x, y, 40, 300, 0.55, PINK_RING, 0.12)
+  ParticlePool.ring(p, x, y, 40, 190, 0.4, VIOLET_RING, 0.12)
+  ParticlePool.glow(p, x, y, 260, 120, 0.35, CAST_GLOW, 1)
+  ParticlePool.spray(p, x, y, Recipe.sparkles, 1.04)
+  for (let i = 0; i < fx.orbs.length; i++) {
+    const o = fx.orbs[i]
+    if (o.alive) continue
+    o.x = x + facing * 30
+    o.y = y
+    o.dir = facing >= 0 ? 1 : -1
+    o.age = 0
+    o.seed = Rng.range(fx.rng, 0, TAU)
+    o.alive = true
+    break
+  }
 }
 
 /** A catch: a golden ring opening in front of the wand, plus sparkles. (x, y) = the wand tip. */
-export function capture(_fx: Effects, _x: number, _y: number, _facing: number): void {
-  return notPorted('Effects.capture')
+export function capture(fx: Effects, x: number, y: number, facing: number): void {
+  const cx = x + facing * 80
+  ParticlePool.ring(fx.particles, cx, y, 30, 260, 0.45, CATCH_GOLD, 0.12)
+  ParticlePool.ring(fx.particles, cx, y, 30, 170, 0.32, CATCH_PALE, 0.12)
+  ParticlePool.spray(fx.particles, x + facing * 60, y, Recipe.sparkles, 0.72)
 }
 
 /** She's knocked: rings, a flash, hurt stars, and 1.3 s of dizzy stars round her head. */
-export function hurt(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.hurt')
+export function hurt(fx: Effects, x: number, y: number): void {
+  ParticlePool.ring(fx.particles, x, y, 40, 300, 0.35, HURT_RING, 0.12)
+  ParticlePool.ring(fx.particles, x, y, 40, 200, 0.25, HURT_WHITE, 0.12, Blend.additive)
+  ParticlePool.glow(fx.particles, x, y, 260, 90, 0.22, HURT_GLOW, 0.6)
+  ParticlePool.spray(fx.particles, x, y, Recipe.hurtStars)
+  fx.dizzyLeft = Tuning.dizzyFor
 }
 
 /** Take-off: a ring and sparkles at (x, y − 20). */
-export function tookOff(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.tookOff')
+export function tookOff(fx: Effects, x: number, y: number): void {
+  ParticlePool.ring(fx.particles, x, y - 20, 60, 280, 0.45, TAKEOFF_RING, 0.1)
+  ParticlePool.spray(fx.particles, x, y - 20, Recipe.takeoff)
 }
 
 /** The elf tosses the sentence up from his hand (x, y). */
-export function toss(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.toss')
+export function toss(fx: Effects, x: number, y: number): void {
+  ParticlePool.glow(fx.particles, x, y, 340, 120, 0.4, TOSS_GLOW)
+  ParticlePool.ring(fx.particles, x, y, 40, 380, 0.6, PINK_RING, 0.1)
+  ParticlePool.ring(fx.particles, x, y, 40, 260, 0.45, CATCH_GOLD, 0.1)
+  ParticlePool.spray(fx.particles, x, y, Recipe.streamers)
+  ParticlePool.spray(fx.particles, x, y, Recipe.fountain)
 }
 
 /** The wand bops a clue thing at (x, y): dust, a white ring, bouncing sparkles. */
-export function stomp(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.stomp')
+export function stomp(fx: Effects, x: number, y: number): void {
+  ParticlePool.spray(fx.particles, x, y - 5, Recipe.dustPuff, 1.6)
+  ParticlePool.ring(fx.particles, x, y, 60, 300, 0.35, STOMP_RING, 0.14)
+  ParticlePool.spray(fx.particles, x, y, Recipe.bounce)
 }
 
 /** A wrong thing zaps back from (x, y): a violet ring and streaks flying `toward` (±1, the
  *  direction from the thing to her). */
-export function zap(_fx: Effects, _x: number, _y: number, _toward: number): void {
-  return notPorted('Effects.zap')
+export function zap(fx: Effects, x: number, y: number, toward: number): void {
+  ParticlePool.ring(fx.particles, x, y, 50, 240, 0.3, ZAP_RING, 0.12)
+  ParticlePool.spray(fx.particles, x, y, Recipe.zap, 1, toward >= 0 ? 1 : -1)
 }
 
 /** Catching the right thing, or it bursting: rainbow rings, a glow, confetti and hearts. */
-export function collect(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.collect')
+export function collect(fx: Effects, x: number, y: number): void {
+  for (let i = 0; i < 3; i++) {
+    ParticlePool.ring(fx.particles, x, y, 40, 340 + 130 * i, 0.6 + 0.15 * i,
+      Color.hslInto(made, 0.9 - 0.17 * i, 0.95, 0.62, 0.85), 0.08)
+  }
+  ParticlePool.glow(fx.particles, x, y, 460, 160, 0.5, COLLECT_GLOW)
+  ParticlePool.spray(fx.particles, x, y, Recipe.confettiBurst)
+  ParticlePool.spray(fx.particles, x, y, Recipe.hearts)
 }
 
 /** A word read: a golden star gift at (x, y). */
-export function starGift(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.starGift')
+export function starGift(fx: Effects, x: number, y: number): void {
+  ParticlePool.glow(fx.particles, x, y, 520, 180, 0.55, STAR_GLOW, 0.4)
+  for (let i = 0; i < 4; i++) {
+    const c = i === 0 ? STAR_RING : Color.hslInto(made, 0.1 + 0.25 * i, 0.95, 0.62, 0.8)
+    ParticlePool.ring(fx.particles, x, y, 30, 260 + 120 * i, 0.55 + 0.12 * i, c, 0.07)
+  }
+  ParticlePool.spray(fx.particles, x, y, Recipe.goldFountain)
+  ParticlePool.spray(fx.particles, x, y, Recipe.hearts, 0.72)
 }
 
 /** Things vanishing; wings put on or away: a soft pink glow and sparkles. */
-export function poof(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.poof')
+export function poof(fx: Effects, x: number, y: number): void {
+  ParticlePool.glow(fx.particles, x, y, 300, 160, 0.35, POOF_GLOW)
+  ParticlePool.spray(fx.particles, x, y, Recipe.sparkles, 0.76)
 }
 
 /** A firework (party, ceremony) of a random one of 12 hues, `size` × the normal size. */
-export function firework(_fx: Effects, _x: number, _y: number, _size = 1): void {
-  return notPorted('Effects.firework')
+export function firework(fx: Effects, x: number, y: number, size = 1): void {
+  const p = fx.particles
+  const i = Rng.int(p.rng, Palette.fireworkHues)
+  const h = i / Palette.fireworkHues
+  ParticlePool.glow(p, x, y, 380 * size, 120 * size, 0.45, Color.hslInto(made, h, 0.9, 0.75, 0.55), 0.4)
+  ParticlePool.ring(p, x, y, 30, 560 * size, 0.7, Color.hslInto(made, h, 0.95, 0.6, 0.8), 0.05)
+  ParticlePool.spray(p, x, y, Recipe.fireworkStreaks, size, 1, Palette.fireworkStreaks[i])
+  ParticlePool.spray(p, x, y, Recipe.fireworkEmbers, 1, 1, Palette.fireworkEmbers[i])
 }
 
 /** A wing downstroke while flying or celebrating: glitter from behind her back (backX, backY). */
-export function flapped(_fx: Effects, _backX: number, _backY: number, _facing: number): void {
-  return notPorted('Effects.flapped')
+export function flapped(fx: Effects, backX: number, backY: number, facing: number): void {
+  ParticlePool.spray(fx.particles, backX - facing * 145, backY + 5, Recipe.flapGlitter, 1, facing)
 }
 
 /** One trail sparkle (Twinkle moving; wings flying off; a rescue from a gap). */
-export function trail(_fx: Effects, _x: number, _y: number): void {
-  return notPorted('Effects.trail')
+export function trail(fx: Effects, x: number, y: number): void {
+  ParticlePool.spray(fx.particles, x, y, Recipe.starTrail)
 }
 
 /** Wings earned, or a clue thing bursting: big rings in `color` (its alpha replaced by 0.85),
  *  violet and pink, a glow and lots of sparkles. Event time. */
-export function earnBurst(_fx: Effects, _x: number, _y: number, _color: Color.Color): void {
-  return notPorted('Effects.earnBurst')
+export function earnBurst(fx: Effects, x: number, y: number, color: Color.Color): void {
+  ParticlePool.ring(fx.particles, x, y, 40, 520, 0.8, Color.withAlphaInto(made, color, 0.85), 0.08)
+  ParticlePool.ring(fx.particles, x, y, 40, 360, 0.6, EARN_VIOLET, 0.08)
+  ParticlePool.ring(fx.particles, x, y, 40, 220, 0.45, EARN_PINK, 0.08)
+  ParticlePool.glow(fx.particles, x, y, 520, 200, 0.5, EARN_GLOW)
+  ParticlePool.spray(fx.particles, x, y, Recipe.sparkles, 1.8)
 }
 
 /** Limited wings ran out mid-air: tired violet sparkles falling from behind her. */
-export function wingsTired(_fx: Effects, _x: number, _y: number, _facing: number): void {
-  return notPorted('Effects.wingsTired')
+export function wingsTired(fx: Effects, x: number, y: number, facing: number): void {
+  ParticlePool.spray(fx.particles, x - facing * 65, y - 190, Recipe.tired)
 }
 
 /** True while dizzy stars are showing. */
-export function isDizzy(_fx: Effects): boolean {
-  return notPorted('Effects.isDizzy')
+export function isDizzy(fx: Effects): boolean {
+  return fx.dizzyLeft > 0
 }
 
 /** Spell orbs in flight. */
-export function spellOrbCount(_fx: Effects): number {
-  return notPorted('Effects.spellOrbCount')
+export function spellOrbCount(fx: Effects): number {
+  let n = 0
+  for (let i = 0; i < fx.orbs.length; i++) if (fx.orbs[i].alive) n += 1
+  return n
 }
 
 // MARK: - Palettes (spec 10.2)
