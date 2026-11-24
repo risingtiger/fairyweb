@@ -22,6 +22,7 @@ import * as GapSentence from '../../../src/game/reading/gapSentence'
 import * as MarkedSentence from '../../../src/game/reading/markedSentence'
 import * as SentenceSign from '../../../src/game/reading/sentenceSign'
 import * as ThingLook from '../../../src/game/reading/thingLook'
+import * as WordPick from '../../../src/game/reading/wordPick'
 
 type GapPiece = MarkedSentence.GapPiece
 const few = PhrasePool.fewGaps
@@ -100,6 +101,39 @@ describe('the phrases', () => {
     expect([...seen].filter(([, n]) => n > 1).map(([o]) => o).sort(), 'every word order of the whole pool has its own id').toEqual([])
   })
   test.todo('no word order is one of the tree\'s last lines (needs climbReading/climbSentences.finals)')
+
+  test('the tables are frozen: what the pool hands out cannot be changed (Swift handed out copies)', () => {
+    const p = phraseById('a-cow-on-a-box')
+    const toy = Phrases.toys[0]
+    const write = (target: object, key: string, value: unknown) => () => { (target as Record<string, unknown>)[key] = value }
+    expect(write(p.picture, 'partner', false)).toThrow(TypeError)
+    expect(write(p.picture.kind, 'relation', 'and')).toThrow(TypeError)
+    if (p.picture.kind.kind !== 'two') throw new Error('a two')
+    expect(write(p.picture.kind.first, 'thing', 'fox')).toThrow(TypeError)
+    if (toy.picture.kind.kind !== 'toy') throw new Error('a toy')
+    expect(write(toy.picture.kind.look, 'color', 'red')).toThrow(TypeError)
+    expect(write(toy.decoys[0], 'move', 'hop')).toThrow(TypeError)
+    expect(() => (toy.decoys as SkySight.SkySight[]).push(toy.picture)).toThrow(TypeError)
+    expect(write(SkySight.red, 'r', 0)).toThrow(TypeError)
+    const c = PhrasePool.choiceForId('a-cow-on-a-box', PhraseSettings.create(false, 1))!
+    expect(write(PhraseChoice.sight(c), 'move', 'stomp')).toThrow(TypeError)
+    expect(p.id, 'a phrase\'s id is worked out on first read and kept').toBe('a-cow-on-a-box')
+    expect(Object.isFrozen(p)).toBe(true)
+  })
+
+  // NOTE: `Phrase.slug` and `PhraseWords.sounds` filter the sign's punctuation themselves (calling
+  // WordPick would make an import cycle read at load); this holds the three filters together.
+  test.todo('slug and the sounds\' keys drop the same punctuation as WordPick.letters (needs reading/wordPick)', () => {
+    for (const mark of SentenceSign.Tuning.marks) {
+      const word = `${mark}Sh${mark}ip${mark}`
+      expect(Phrase.slug(word)).toBe(WordPick.letters(word).toLowerCase())
+      expect(Phrase.slug(`Can${mark} The${mark}`)).toBe(`${WordPick.letters(`Can${mark}`)}-${WordPick.letters(`The${mark}`)}`.toLowerCase())
+      expect(PhraseWords.sounds(word)).toEqual(PhraseWords.sounds(WordPick.letters(word)))
+    }
+    const all = [...SentenceSign.Tuning.marks].join('')
+    expect(Phrase.slug(`Red${all}`)).toBe(WordPick.letters(`Red${all}`).toLowerCase())
+    expect(PhraseWords.sounds(`${all}Red${all}`).map((s) => s.text)).toEqual(['r', 'e', 'ed', 'd'])
+  })
 
   test('slugs', () => {
     expect(Phrase.slug('A Duck In A Tub')).toBe('a-duck-in-a-tub')
