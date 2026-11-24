@@ -7,6 +7,10 @@
 // `?page=n` holds page n (1-based, as `-picturesPage`); without it the pages turn every 6 s. For
 // automated checks (a hidden pane throttles requestAnimationFrame) `window.__pictures.frame(t)`
 // draws one frame at gallery time t (seconds), and `&paused` stops the loop.
+//
+// It draws through four bodies other packages port (`SkyAtlas.create`, `CloudsArt.atlasPart`,
+// `MeadowArt.create`, `ClueThing.drawToy`); until they are there it says so on the page instead of
+// throwing.
 import * as Bundle from '../../engine/core/bundle'
 import * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
@@ -36,8 +40,32 @@ type Pictures = {
 
 let pictures: Pictures | null = null
 
-/** Boots the gallery on `canvas`. */
+/** What the demo draws through that other packages port. */
+const NEEDS = 'SkyAtlas.create, CloudsArt.atlasPart, MeadowArt.create and ClueThing.drawToy'
+
+/** Boots the gallery on `canvas`; says on the page what it waits for if a body it needs is not
+ *  ported yet. */
 export async function run(canvas: HTMLCanvasElement): Promise<void> {
+  try {
+    await boot(canvas)
+  } catch (error) {
+    if (!waiting(error)) throw error
+  }
+}
+
+/** Shows (and logs) what the demo waits for when `error` is a body not ported yet. */
+function waiting(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  if (!message.startsWith('Not ported yet')) return false
+  if (pictures !== null) pictures.running = false
+  const text = `The pictures demo waits for ${NEEDS} to be ported (${message}).`
+  const hud = document.querySelector<HTMLDivElement>('#hud')
+  if (hud !== null) hud.textContent = text
+  console.log(`[pictures] ${text}`)
+  return true
+}
+
+async function boot(canvas: HTMLCanvasElement): Promise<void> {
   const params = new URLSearchParams(location.search)
   const context = await MetalContext.create(canvas, params.has('webgl'))
   const r = Quads.create(context.renderer)
@@ -71,7 +99,7 @@ export async function run(canvas: HTMLCanvasElement): Promise<void> {
     running: !params.has('paused'),
   }
   ;(window as unknown as { __pictures: { frame: (t: number) => void } }).__pictures = { frame: (t) => draw(t) }
-  requestAnimationFrame(tick)
+  if (pictures.running) requestAnimationFrame(tick)
 }
 
 /** An atlas the way a level's assets hold one: its texture and its parsed JSON. */
@@ -81,9 +109,13 @@ async function loadAtlas(loader: Texture.Loader, stem: string): Promise<Assets.A
 }
 
 function tick(now: number): void {
-  if (pictures === null) return
+  if (pictures === null || !pictures.running) return
   requestAnimationFrame(tick)
-  if (pictures.running) draw(now / 1000 - pictures.start)
+  try {
+    draw(now / 1000 - pictures.start)
+  } catch (error) {
+    if (!waiting(error)) throw error
+  }
 }
 
 /** One frame at gallery time `t`: the meadow at rest, the gallery page over it. */
