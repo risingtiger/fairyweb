@@ -26,14 +26,14 @@ plugin({
   },
 })
 
-const Texture = await import(`${src}/engine/render/texture`)
-const Quads = await import(`${src}/engine/render/quads`)
-const Phrases = await import(`${src}/game/pool/phrases`)
-const SkySightArt = await import(`${src}/game/pool/skySightArt`)
-const SkySights = await import(`${src}/game/pool/skySights`)
-const SkySightsFigures = await import(`${src}/game/pool/skySightsFigures`)
-const PictureGallery = await import(`${src}/game/pool/pictureGallery`)
-const MeadowArt = await import(`${src}/game/reading/meadowArt`)
+const Texture = await import('../../../../src/engine/render/texture')
+const Quads = await import('../../../../src/engine/render/quads')
+const Phrases = await import('../../../../src/game/pool/phrases')
+const SkySightArt = await import('../../../../src/game/pool/skySightArt')
+const SkySights = await import('../../../../src/game/pool/skySights')
+const SkySightsFigures = await import('../../../../src/game/pool/skySightsFigures')
+const PictureGallery = await import('../../../../src/game/pool/pictureGallery')
+const MeadowArt = await import('../../../../src/game/reading/meadowArt')
 
 const json = await Bun.file(join(src, '../public/assets/sprites/sky-sights/sky-sights.json')).json()
 const art = SkySightArt.create({ texture: Texture.create(null, 'sky-sights', 3048, 4072), json })
