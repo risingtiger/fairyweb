@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Clouds/CloudsArt.swift (SkyFrame)
-// SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
-import { notPorted } from '../notPorted'
 
 /**
  * One frame of an atlas (the clouds', and the object atlases every level draws with since
@@ -42,24 +40,48 @@ export type SkyFrame = {
 /** Swift's memberwise `SkyFrame(uv:w:h:anchor:span:mark:surfaceLeft:surfaceRight:surfaceY:)`: `mark` is
  *  copied into the frame's own record (null: `hasMark` false). Load time. */
 export function create(
-  _u0: number, _v0: number, _u1: number, _v1: number, _w: number, _h: number, _anchorX: number, _anchorY: number,
-  _spanX: number, _spanY: number, _mark: Vec2 | null = null, _surfaceLeft = 0, _surfaceRight = 0, _surfaceY = 0,
+  u0: number, v0: number, u1: number, v1: number, w: number, h: number, anchorX: number, anchorY: number,
+  spanX: number, spanY: number, mark: Vec2 | null = null, surfaceLeft = 0, surfaceRight = 0, surfaceY = 0,
 ): SkyFrame {
-  return notPorted('SkyFrame.create')
+  return {
+    u0, v0, u1, v1, w, h, anchor: { x: anchorX, y: anchorY }, span: { x: spanX, y: spanY },
+    mark: { x: mark?.x ?? 0, y: mark?.y ?? 0 }, hasMark: mark !== null, surfaceLeft, surfaceRight, surfaceY,
+  }
 }
 
 /**
  * Copies every field of `from` into `into` (Swift's struct assignment), the vectors field by
  * field. Frame path.
  */
-export function copy(_from: SkyFrame, _into: SkyFrame): SkyFrame {
-  return notPorted('SkyFrame.copy')
+export function copy(from: SkyFrame, into: SkyFrame): SkyFrame {
+  into.u0 = from.u0
+  into.v0 = from.v0
+  into.u1 = from.u1
+  into.v1 = from.v1
+  into.w = from.w
+  into.h = from.h
+  into.anchor.x = from.anchor.x
+  into.anchor.y = from.anchor.y
+  into.span.x = from.span.x
+  into.span.y = from.span.y
+  into.mark.x = from.mark.x
+  into.mark.y = from.mark.y
+  into.hasMark = from.hasMark
+  into.surfaceLeft = from.surfaceLeft
+  into.surfaceRight = from.surfaceRight
+  into.surfaceY = from.surfaceY
+  return into
 }
 
 /**
  * The frame mirrored left to right (its uv swapped; the anchor and mark mirrored), into `out`
  * (which may not be `f`). Frame path.
  */
-export function mirrored(_f: SkyFrame, _out: SkyFrame): SkyFrame {
-  return notPorted('SkyFrame.mirrored')
+export function mirrored(f: SkyFrame, out: SkyFrame): SkyFrame {
+  copy(f, out)
+  out.u0 = f.u1
+  out.u1 = f.u0
+  out.anchor.x = f.w - f.anchor.x
+  if (f.hasMark) out.mark.x = f.w - f.mark.x
+  return out
 }
