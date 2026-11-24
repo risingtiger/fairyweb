@@ -100,6 +100,19 @@ are the stutter you see on an old iPad). In anything reached from `step` or `ren
 - `rounded()` is round-half-away-from-zero in Swift; `Math.round` rounds half up. Match Swift
   where a value can be negative.
 - `truncatingRemainder` → `%`; Swift `fmod` semantics match JavaScript's `%`.
+- **Timers count in 32 bits.** A *timer* is a Swift `Float` that changes by `dt` (or a constant ×
+  `dt`) each step and whose crossing of a constant, or of another such timer, changes something
+  discrete: a state or phase, an event or a sound, a flag, shown or hidden, a counter. Accumulate
+  it with `f32Add(t, dt)` / `f32Sub(t, dt)`, set it with `f32(value)`, and compare it with
+  `f32(limit)` (`engine/core/math.ts`). That is the step on which iOS changes state: 3 s of flight
+  is 360 steps in `Float` and 361 in doubles, a 0.2 s cheer 24 and 25. It covers state and phase
+  timers, countdowns (flight left, reactions, waves, invulnerability), idle and wait timers,
+  differences of two timers, a constant-rate ramp compared with a threshold, an animation clip's
+  clock and a particle's age. Everything else stays in doubles: positions, velocities under
+  gravity, springs and damped followers, eased values, angles and phases that only feed
+  `sin`/`cos`, interpolation, colours, anything that is only drawn, and countdowns started from a
+  random value. `GameLoop.dt` stays exactly 1/120; the helpers round it. No module defines its own
+  `fround` alias or keeps a rounded `dt` local.
 
 ## 6. Platform translations
 
