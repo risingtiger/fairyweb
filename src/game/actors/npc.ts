@@ -117,7 +117,9 @@ export const Tuning = {
 } as const
 
 /** What he shows: a held idle pose or a moves clip. */
-export type Showing = { kind: 'pose'; pose: ElfPose.ElfPose } | { kind: 'move'; move: ElfMove.ElfMove }
+export type Showing =
+  | { readonly kind: 'pose'; readonly pose: ElfPose.ElfPose }
+  | { readonly kind: 'move'; readonly move: ElfMove.ElfMove }
 
 /** Where he is in leading her (spec 8.4). */
 export type LeadState = 'run' | 'wait' | 'fetch' | 'beckon'

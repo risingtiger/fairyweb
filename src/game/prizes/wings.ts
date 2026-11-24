@@ -71,7 +71,7 @@ export type Art = {
  */
 export type Wings = {
   /** Pairs she owns, best tier first. */
-  owned: WingStyle.WingStyle[]
+  readonly owned: readonly WingStyle.WingStyle[]
   /** A pair is on (false = put away, or none owned). */
   worn: boolean
   /** Index into `WingStyle.all` of the pair on (or last on), null if none yet. */
@@ -153,8 +153,9 @@ export function earn(wings: Wings, id: string): boolean {
   const index = WingStyle.all.indexOf(pair)
   if (index < 0) return false
   if (!wings.owned.includes(pair)) {
-    wings.owned.push(pair)
-    wings.owned.sort((a, b) => b.tier - a.tier)
+    const owned = ownedList(wings)
+    owned.push(pair)
+    owned.sort((a, b) => b.tier - a.tier)
   }
   const current = style(wings)
   if (wings.worn && current !== null && current.tier > pair.tier) return false
@@ -188,7 +189,7 @@ export function cycle(wings: Wings): boolean {
 
 /** Takes them all away (a new game). */
 export function reset(wings: Wings): void {
-  wings.owned.length = 0
+  ownedList(wings).length = 0
   wings.worn = false
   wings.styleIndex = null
   wings.presence = 0
@@ -199,6 +200,11 @@ export function reset(wings: Wings): void {
 /** The ceremony's fast, joyful flutter and stronger sheen. */
 export function celebrate(wings: Wings, on: boolean): void {
   wings.celebrating = on
+}
+
+/** `owned` as this module writes it (Swift's `private(set)`). */
+function ownedList(wings: Wings): WingStyle.WingStyle[] {
+  return wings.owned as WingStyle.WingStyle[]
 }
 
 function wear(wings: Wings, index: number): void {
