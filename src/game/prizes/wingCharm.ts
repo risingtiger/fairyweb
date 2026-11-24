@@ -185,9 +185,14 @@ export function update(charm: WingCharm, dt: number, player: Player.Player | nul
   if (player !== null && touching(charm, player)) collect(charm)
 }
 
+// Swift keeps it in 32-bit `Float`s; flying away hides after exactly 480 steps, which ends on one
+// side of 4 s in `Float` and on the other in doubles, so that clock counts in 32 bits to hide on
+// the same step as on iOS (see Player.step).
+const f32 = Math.fround
+
 /** Flying away: flutters toward its hiding place, excited, and hides after 4 s. */
 function stepAway(charm: WingCharm, dt: number): void {
-  charm.awayTime += dt
+  charm.awayTime = f32(charm.awayTime + f32(dt))
   charm.x = Damped.follow(charm.dx, charm.awayX + Math.sin(5 * charm.awayTime) * Tuning.awayFlutter,
     Tuning.awaySmoothingX, dt)
   charm.y = Damped.follow(charm.dy, charm.awayY, Tuning.awaySmoothingY, dt)
@@ -256,6 +261,6 @@ function drawSparkles(charm: WingCharm, r: Quads.Quads, cx: number, cy: number, 
     if ((s > 0) !== front) continue
     const size = (s > 0 ? 46 : 34) * (1 + 0.3 * excite)
     Quads.shape(r, Shape.sparkle, cx + Math.cos(a) * 150 * big, cy + s * 52 * big, size, size, SPARKLE, 0.95 * show,
-      Blend.additive, 2 * t)
+      Blend.additive, 0, 2 * t)
   }
 }
