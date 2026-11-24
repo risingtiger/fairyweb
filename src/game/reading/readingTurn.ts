@@ -44,7 +44,7 @@
 // `phonicsMissed` below, which the turn hands to its `flying` challenge as a record
 // (`phonicsEvents`).
 
-import { approach, type Vec2 } from '../../engine/core/math'
+import { approach, f32, f32Add, f32Sub, type Vec2 } from '../../engine/core/math'
 import * as InputState from '../../engine/input/inputState'
 import type * as Pointer from '../../engine/input/pointer'
 import type * as Quads from '../../engine/render/quads'
@@ -480,7 +480,7 @@ export function update(
   turn: ReadingTurn, dt: number, now: number, view: Story.QuestView, aim: Readonly<Pointer.PointerAim> | null,
   input: InputState.InputState | null,
 ): void {
-  turn.phaseTime += dt
+  turn.phaseTime = f32Add(turn.phaseTime, dt)
   copyView(turn.lastView, view)
   turn.lastNow = now
 
@@ -579,9 +579,7 @@ function stepPhase(
       if (turn.phase === 'read') ReadAlong.update(turn.reader, aim === null ? null : ReadAlong.setAim(turn.readerAim, aim))
       return
     case 'wordCheer':
-      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-      // the word cheer ends on its 25th step here, its 24th on iOS.
-      if (turn.phaseTime < ReadingQuest.Tuning.wordCheerFor) return
+      if (turn.phaseTime < f32(ReadingQuest.Tuning.wordCheerFor)) return
       if (turn.currentWord + 1 < turn.sign.wordCount) {
         beginWord(turn, turn.currentWord + 1, now)
       } else {
@@ -590,10 +588,8 @@ function stepPhase(
       return
     case 'fly':
       if (turn.flying.phase !== 'finished') return
-      turn.caughtFor += dt
-      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-      // this one ends on the 97th step either way.
-      if (turn.caughtFor > Tuning.sentenceAfter) showGapSentence(turn)
+      turn.caughtFor = f32Add(turn.caughtFor, dt)
+      if (turn.caughtFor > f32(Tuning.sentenceAfter)) showGapSentence(turn)
       return
     case 'rise':
       if (turn.gaps.phase !== 'rising') enter(turn, 'fill')
@@ -612,9 +608,7 @@ function stepPhase(
       stepAllRead(turn)
       return
     case 'dissolve':
-      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-      // the dissolve ends on its 48th step here, its 49th on iOS.
-      if (turn.phaseTime < Tuning.dissolveFor) return
+      if (turn.phaseTime < f32(Tuning.dissolveFor)) return
       turn.prepared = false
       enter(turn, 'done')
       return
@@ -623,9 +617,7 @@ function stepPhase(
 
 /** The all-read cheer: over, the words dissolve (or stay up, and the turn is done). */
 function stepAllRead(turn: ReadingTurn): void {
-  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-  // the whole sentence's cheer ends on its 48th step here, its 49th on iOS.
-  const over = turn.mode !== 'wholeSentence' ? turn.gaps.phase !== 'cheering' : turn.phaseTime >= Tuning.allReadFor
+  const over = turn.mode !== 'wholeSentence' ? turn.gaps.phase !== 'cheering' : turn.phaseTime >= f32(Tuning.allReadFor)
   if (!over) return
   if (turn.dissolves) {
     dissolve(turn)
@@ -643,9 +635,7 @@ function afterPhase(
   input: InputState.InputState | null,
 ): void {
   if (turn.starDue > 0) {
-    // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-    // the star is rounded up on the 133rd step (counting the one it popped on) either way.
-    turn.starDue -= dt
+    turn.starDue = f32Sub(turn.starDue, dt)
     if (turn.starDue <= 0) roundUpStar(turn)
   }
   const tip = aimWand(turn, dt, view)
@@ -757,7 +747,7 @@ function earn(turn: ReadingTurn, w: number, s: SentenceSign.SentenceSign, view: 
   const y = view.y + s.bottom + ReadingQuest.Tuning.starDrop
   if (turn.starDue > 0) roundUpStar(turn)
   StarOrbs.pop(turn.starOrbs, x, y - ReadingQuest.Tuning.starPop, x, y)
-  turn.starDue = ReadingQuest.Tuning.starRise
+  turn.starDue = f32(ReadingQuest.Tuning.starRise)
   Effects.starGift(turn.cast.effects, x, y)
 }
 

@@ -18,7 +18,7 @@
 // `draw` in the screen view.
 
 import { closed } from '../../engine/core/closedRange'
-import { approach, lerp, sat, smoothstep, TAU, type Vec2 } from '../../engine/core/math'
+import { approach, f32, f32Add, f32Sub, lerp, sat, smoothstep, TAU, type Vec2 } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import * as ParticlePool from '../../engine/fx/particlePool'
 import * as Swarm from '../../engine/fx/swarm'
@@ -310,7 +310,7 @@ function begin(ch: PhonicsChallenge, now: number): void {
   ch.collected = 0
   ch.missed = 0
   ch.clock = 0
-  ch.nextIn = 0.4
+  ch.nextIn = f32(0.4)
   ch.picked = -1
   ch.hasPickedPoint = false
   ch.okSince = now
@@ -364,9 +364,7 @@ function stepRunning(
   input: InputState.InputState | null,
 ): void {
   ch.clock += dt
-  ch.nextIn -= dt
-  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-  // the first sound leaves on step 48 here, 49 on iOS; then one every 289 steps here, 288 on iOS.
+  ch.nextIn = f32Sub(ch.nextIn, dt)
   if (ch.nextIn <= 0 && (ch.piecesMode ? ch.pending.length > 0 : ch.sent < Tuning.perRound)) launch(ch)
   if (aim !== null && aim.pressed && aim.pressedAt !== ch.lastPress) {
     ch.lastPress = aim.pressedAt
@@ -482,7 +480,7 @@ function launch(ch: PhonicsChallenge): void {
   it.wobble = Rng.range(ch.rng, 0, TAU)
   formLetters(ch, slot, ch.sounds[it.sound], it.lane)
   ch.sent += 1
-  ch.nextIn = Tuning.every
+  ch.nextIn = f32(Tuning.every)
 }
 
 /** The first pending piece that isn't the one just sent, or −1. */
@@ -512,10 +510,8 @@ function step(ch: PhonicsChallenge, i: number, dt: number): void {
   const it = ch.items[i]
   it.prevDelta = it.delta
   if (it.collected) {
-    it.after += dt
-    // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-    // a burst ends on step 85 either way.
-    if (it.after > 0.7) it.used = false
+    it.after = f32Add(it.after, dt)
+    if (it.after > f32(0.7)) it.used = false
   } else {
     stepFlight(ch, i, it, dt)
   }
@@ -555,10 +551,8 @@ function stepFlight(ch: PhonicsChallenge, i: number, it: Item, dt: number): void
     ch.missed += 1
     ch.events?.phonicsMissed()
   }
-  it.after += dt
-  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-  // the grace ends on step 109 either way.
-  if (!(it.after > Tuning.grace)) return
+  it.after = f32Add(it.after, dt)
+  if (!(it.after > f32(Tuning.grace))) return
   it.used = false
   if (ch.picked === i) ch.picked = -1
   // A missed piece comes round again.

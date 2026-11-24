@@ -23,7 +23,7 @@
 // pick-the-word way: `startPick`, then `showSentence`); `update` every step and `draw` in the screen
 // view.
 
-import { approach, lerp, sat, smooth, type Vec2 } from '../../engine/core/math'
+import { approach, f32, f32Add, f32Sub, lerp, sat, smooth, type Vec2 } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import * as ParticlePool from '../../engine/fx/particlePool'
 import * as Swarm from '../../engine/fx/swarm'
@@ -483,7 +483,7 @@ export function update(
   input: InputState.InputState | null, viewWidth: number,
 ): void {
   g.t += dt
-  g.phaseTime += dt
+  g.phaseTime = f32Add(g.phaseTime, dt)
   g.lastNow = now
   switch (g.phase) {
     case 'rising':
@@ -504,9 +504,7 @@ export function update(
       }
       break
     case 'cheering':
-      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-      // the cheer ends on its 313th step here, its 312th on iOS.
-      if (g.phaseTime >= Tuning.cheerFor) enter(g, 'done')
+      if (g.phaseTime >= f32(Tuning.cheerFor)) enter(g, 'done')
       break
     case 'idle':
     case 'collecting':
@@ -562,14 +560,12 @@ function cheer(g: GapSentence): void {
 
 /** Whole: now and then a glint runs along the sentence, letter by letter (read it all!). */
 function sweep(g: GapSentence, dt: number): void {
-  g.sweepClock += dt
-  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-  // the glint starts again on step 421 here, 420 on iOS.
-  if (g.sweepClock >= Tuning.sweepEvery) {
+  g.sweepClock = f32Add(g.sweepClock, dt)
+  if (g.sweepClock >= f32(Tuning.sweepEvery)) {
     g.sweepClock = 0
     g.sweepAt = -1
   }
-  const n = Math.trunc(g.sweepClock * Tuning.sweepRate)
+  const n = Math.trunc(f32(g.sweepClock * f32(Tuning.sweepRate)))
   if (n === g.sweepAt) return
   g.sweepAt = n
   if (n < g.sign.letterCount) SentenceSign.touch(g.sign, n)
@@ -724,7 +720,7 @@ function flyBack(tile: Tile): void {
   setVec(tile.from, tile.at.x, tile.at.y)
   tile.fromHeight = tile.height
   // A shaking one waits until it has shaken.
-  tile.flyTime = tile.shake < Tuning.shakeFor ? -Tuning.shakeFor : 0
+  tile.flyTime = tile.shake < f32(Tuning.shakeFor) ? f32(-Tuning.shakeFor) : 0
 }
 
 function comeBack(tile: Tile): void {
@@ -738,9 +734,7 @@ function comeBack(tile: Tile): void {
 
 /** Where `tile` shows now: its place, shaking after a wrong drop. Into `out`. */
 function shown(tile: Tile, out: Vec2): Vec2 {
-  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-  // a shake ends on its 54th step here, its 55th on iOS.
-  if (!(tile.shake < Tuning.shakeFor)) {
+  if (!(tile.shake < f32(Tuning.shakeFor))) {
     setVec(out, tile.at.x, tile.at.y)
     return out
   }
@@ -801,8 +795,8 @@ function stepTiles(g: GapSentence, dt: number): void {
   for (let i = 0; i < g.tiles.length; i++) {
     const tile = g.tiles[i]
     if (!tile.used) continue
-    tile.flyTime += dt
-    tile.shake += dt
+    tile.flyTime = f32Add(tile.flyTime, dt)
+    tile.shake = f32Add(tile.shake, dt)
     const big = moveTile(g, tile, i, dt)
     stepTileLetters(g, tile, i, big, dt)
     if (tile.gone && g.letters[i * Tuning.maxLetters].opacity <= 0) tile.used = false
@@ -815,13 +809,13 @@ function moveTile(g: GapSentence, tile: Tile, i: number, dt: number): number {
   switch (tile.mode) {
     case 'away': {
       // Whooshing off the screen, faster and faster.
-      const u = sat(tile.flyTime / Tuning.awayFor)
+      const u = sat(tile.flyTime / f32(Tuning.awayFor))
       setVec(tile.at, lerp(tile.from.x, tile.off.x, u * u), lerp(tile.from.y, tile.off.y, u * u))
       tile.height = lerp(tile.fromHeight, Tuning.trayHeight, smooth(u))
       return 0
     }
     case 'coming': {
-      const u = smooth(sat(tile.flyTime / Tuning.toTrayFor))
+      const u = smooth(sat(tile.flyTime / f32(Tuning.toTrayFor)))
       trayPoint(g, tile, i, p0)
       setVec(tile.at, lerp(tile.from.x, p0.x, u), lerp(tile.from.y, p0.y, u))
       tile.height = lerp(tile.fromHeight, Tuning.trayHeight, u)
@@ -844,14 +838,11 @@ function moveTile(g: GapSentence, tile: Tile, i: number, dt: number): number {
       return 0
     }
     case 'back': {
-      const u = smooth(sat(tile.flyTime / Tuning.backFor))
+      const u = smooth(sat(tile.flyTime / f32(Tuning.backFor)))
       trayPoint(g, tile, i, p0)
       setVec(tile.at, lerp(tile.from.x, p0.x, u), lerp(tile.from.y, p0.y, u))
       tile.height = lerp(tile.fromHeight, Tuning.trayHeight, u)
-      // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-      // back in the tray on step 48 here, 49 on iOS (after a shake: 102 here, 103 on iOS). Coming
-      // (u ≥ 1: step 109) and snapping (step 34) land on the same step either way.
-      if (tile.flyTime >= Tuning.backFor) tile.mode = 'tray'
+      if (tile.flyTime >= f32(Tuning.backFor)) tile.mode = 'tray'
       return 0
     }
     case 'snapping':
@@ -862,7 +853,7 @@ function moveTile(g: GapSentence, tile: Tile, i: number, dt: number): number {
 /** Into its gap: each letter to its place in the word, growing to its size; landed, the word hops
  *  for joy. Returns how far it has grown (0…1). */
 function moveSnapping(g: GapSentence, tile: Tile): number {
-  const u = smooth(sat(tile.flyTime / Tuning.snapFor))
+  const u = smooth(sat(tile.flyTime / f32(Tuning.snapFor)))
   const gap = g.gaps[tile.gap]
   const sign = g.sign
   const H = sign.letterHeight
@@ -895,16 +886,14 @@ function land(g: GapSentence, tile: Tile, gap: Gap, toX: number, firstX: number,
 /** Tile `i`'s letters follow it: small and crisp in the tray, growing like the sentence's letters
  *  into their gap (`big`). */
 function stepTileLetters(g: GapSentence, tile: Tile, i: number, big: number, dt: number): void {
-  // NOTE: clocks add up in doubles here, Float on iOS (a project-wide rule is pending): 
-  // a piece whooshing off is gone on step 84 here, 85 on iOS.
-  const off = tile.mode === 'away' && tile.flyTime >= Tuning.awayFor
+  const off = tile.mode === 'away' && tile.flyTime >= f32(Tuning.awayFor)
   const n = Math.min(tile.xs.length, Tuning.maxLetters)
   for (let k = 0; k < n; k++) {
     const L = g.letters[i * Tuning.maxLetters + k]
     OrbLetter.beginStep(L)
     letterAnchor(tile, k, L.swarm.anchor)
     L.swarm.scale = tile.height
-    L.opacity = tile.gone ? Math.max(0, L.opacity - 4 * dt) : off ? 0 : 1
+    L.opacity = tile.gone ? Math.max(0, f32Sub(L.opacity, 4 * dt)) : off ? 0 : 1
     L.highlight = approach(L.highlight, tile.mode === 'dragged' ? Tuning.draggedGold : 0, 5 * dt)
     // Small, they're crisp: little orbs, faint halos; growing into the sentence they become like its
     // letters.
