@@ -4,9 +4,11 @@
 // with every block taken for new objects. Each window replays the timeline from its start until it
 // has run at least 9 600 frames; the quietest of three windows must not have grown at all.
 //
-// Sensitivity (the last test): one small object every fourth frame already grows every window
-// (16 KB), one per frame by ~250 KB; fewer can hide in the free cells a collection leaves.
-import { expect, test } from 'bun:test'
+// Sensitivity (the last test): run alone (`bun test tests/game/fx/allocation.test.ts`), one small
+// object every fourth frame already grows every window by 16 KB and one per frame by ~250 KB;
+// fewer can hide in the free cells a collection leaves. In the whole suite the heap is bigger and
+// hides more, so the control there allocates one object per frame.
+import { afterAll, expect, test } from 'bun:test'
 import { heapStats } from 'bun:jsc'
 import * as Quads from '../../../src/engine/render/quads'
 import { all, party, type Timeline } from './timelines'
@@ -24,10 +26,12 @@ function play(r: Quads.Quads, t: Timeline, junkEvery = 0): void {
   }
 }
 
+/** One renderer for every timeline (each holds a 1 MB frame buffer). */
+const r = Quads.create(null)
+Quads.setDrawableSize(r, 2732, 2048)
+
 /** Heap growth of three windows, each replaying the timeline for ≥ 9 600 frames. */
 function windows(t: Timeline, junkEvery = 0): number[] {
-  const r = Quads.create(null)
-  Quads.setDrawableSize(r, 2732, 2048)
   play(r, t, junkEvery) // warm up: JIT, the comets' spare records, first-time lookups
   const plays = Math.ceil(FRAMES_PER_WINDOW / t.frames)
   const growth: number[] = []
@@ -40,6 +44,12 @@ function windows(t: Timeline, junkEvery = 0): number[] {
   return growth
 }
 
+// Leave the heap collected for the files after this one (their own allocation checks measure it).
+afterAll(() => {
+  sink = null
+  Bun.gc(true)
+})
+
 for (const timeline of all()) {
   test(`${timeline.name}: a whole timeline allocates nothing`, () => {
     const growth = windows(timeline)
@@ -49,9 +59,9 @@ for (const timeline of all()) {
   }, 120_000)
 }
 
-test('the measurement catches one small object every fourth frame', () => {
-  const growth = windows(party(), 4)
-  console.log(`[fx allocation] control, an object every 4th frame: heap growth ${growth.join(', ')} bytes`)
+test('the measurement catches one small object per frame', () => {
+  const growth = windows(party(), 1)
+  console.log(`[fx allocation] control, an object per frame: heap growth ${growth.join(', ')} bytes`)
   expect(Math.min(...growth)).toBeGreaterThan(0)
   expect(sink).not.toBeNull()
 }, 120_000)

@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**184 modules, 2096 exported members, 1355 `notPorted` bodies left** (158 modules still marked `// SKELETON`).
+**185 modules, 2097 exported members, 1355 `notPorted` bodies left** (158 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -27,7 +27,7 @@ fails while this page is stale). The conventions every module follows are checke
 | clouds | 22 | 258 | 165 |
 | battle | 20 | 341 | 228 |
 | hud | 2 | 34 | 25 |
-| app | 17 | 79 | 50 |
+| app | 18 | 80 | 50 |
 
 ### Swift files with no module
 
@@ -361,6 +361,7 @@ What modules read from other game modules while they load (top-level code; every
 | `app/climbAutopilot` | App/ClimbAutopilot.swift | 8 | 6 | game |
 | `app/cloudsAutopilot` | App/CloudsAutopilot.swift | 8 | 6 | game |
 | `app/demo/audioDemo` | — (not a port) | 1 | 0 |  |
+| `app/demo/fxDemo` | — (not a port) | 1 | 0 | **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/orbDoor**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, **fx/wandStream** |
 | `app/demo/inputDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/renderDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/selfTest` | — (not a port) | 4 | 0 |  |

@@ -4,7 +4,7 @@
 // compares every quad (position, size, premultiplied colour, rotation, param, shape, glow layer or
 // not) and every state the Swift recorded. The step is 1/128 s, which sums exactly in Float and in
 // double, so phase changes fall on the same step on both sides.
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import * as Damped from '../../../src/engine/core/damped'
 import type { Vec2 } from '../../../src/engine/core/math'
 import type * as Camera from '../../../src/engine/render/camera'
@@ -18,7 +18,6 @@ import * as Party from '../../../src/game/fx/party'
 import type * as SpectacleProtocols from '../../../src/game/fx/spectacleProtocols'
 import * as StarOrbs from '../../../src/game/fx/starOrbs'
 import * as WandStream from '../../../src/game/fx/wandStream'
-import golden from './golden.json'
 import { begin, close, compare, fromSwift, headless, read, worst } from './recorded'
 
 const dt = 1 / 128
@@ -26,7 +25,22 @@ const dt = 1 / 128
  *  (`close`: relative, plus ten times as much absolutely). */
 const TOLERANCE = 1e-4
 type Calls = number[][]
-type Golden = typeof golden
+/** The golden file's shape. It is read in `beforeAll` and dropped after, not imported: a 1 MB module
+ *  would stay alive for the whole `bun test` run and change how later files' allocation checks see
+ *  the heap. */
+type Golden = typeof import('./golden.json')
+let loaded: Golden | null = null
+const golden = (): Golden => {
+  if (loaded === null) throw new Error('golden.json not loaded')
+  return loaded
+}
+beforeAll(async () => {
+  loaded = (await Bun.file(`${import.meta.dir}/golden.json`).json()) as Golden
+})
+afterAll(() => {
+  loaded = null
+  Bun.gc(true)
+})
 
 const r = headless()
 let worstSeen = 0
@@ -52,7 +66,7 @@ const view = (x: number, y: number, width: number, height: number): Camera.Camer
 
 describe('the port draws what the Swift draws', () => {
   test('effects: every effect, motes, dizzy stars, spell orbs, shadows', () => {
-    const g: Golden['effects'] = golden.effects
+    const g: Golden['effects'] = golden().effects
     const e = Effects.create()
     const v = view(0, -335, 1440, 1080)
     Effects.jumped(e, 10, 0)
@@ -96,7 +110,7 @@ describe('the port draws what the Swift draws', () => {
   })
 
   test('party: the schedule, strength, dim, spotlights and pulse', () => {
-    const g: Golden['party'] = golden.party
+    const g: Golden['party'] = golden().party
     const e = Effects.create()
     const p = Party.create(e)
     const v = view(0, -335, 1440, 1080)
@@ -118,7 +132,7 @@ describe('the port draws what the Swift draws', () => {
   })
 
   test('ceremony: every phase, hand-over and quad of the light show', () => {
-    const g: Golden['ceremony'] = golden.ceremony
+    const g: Golden['ceremony'] = golden().ceremony
     const rig = ceremonyRig()
     const { c, e, player, charm } = rig
     const events: string[] = []
@@ -154,7 +168,7 @@ describe('the port draws what the Swift draws', () => {
   })
 
   test('ceremony on a perch: floorY, floorX, no collaborators, collected anyway after 6 s', () => {
-    const g: Golden['perchCeremony'] = golden.perchCeremony
+    const g: Golden['perchCeremony'] = golden().perchCeremony
     const rig = ceremonyRig()
     const { e, player, charm } = rig
     player.y = -800
@@ -190,7 +204,7 @@ describe('the port draws what the Swift draws', () => {
   })
 
   test('star orbs: pop, wait, round up, swirl, escort, fling, clear', () => {
-    const g: Golden['starOrbs'] = golden.starOrbs
+    const g: Golden['starOrbs'] = golden().starOrbs
     const s = StarOrbs.create()
     const at: Vec2 = { x: 0, y: 0 }
     let step = 0
@@ -238,7 +252,7 @@ describe('the port draws what the Swift draws', () => {
   })
 
   test('wand stream: reach, splash, lights, glints, let go', () => {
-    const g: Golden['wandStream'] = golden.wandStream
+    const g: Golden['wandStream'] = golden().wandStream
     const w = WandStream.create()
     const target: Vec2 = { x: 0, y: 0 }
     let frame = 0
@@ -260,7 +274,7 @@ describe('the port draws what the Swift draws', () => {
   })
 
   test('between worlds: the space at moments through its timeline', () => {
-    const g: Golden['betweenWorlds'] = golden.betweenWorlds
+    const g: Golden['betweenWorlds'] = golden().betweenWorlds
     const b = BetweenWorlds.create()
     const v = view(100, -300, 1440, 1080)
     let step = 0
@@ -277,7 +291,7 @@ describe('the port draws what the Swift draws', () => {
   })
 
   test('door: aura, rays, doorway, portal and hint (the painted leaves and frame apart)', () => {
-    const g: Golden['orbDoor'] = golden.orbDoor
+    const g: Golden['orbDoor'] = golden().orbDoor
     const door = OrbDoor.create()
     g.frames.forEach((f, k) => {
       for (let i = 0; i < 37 * (k + 1); i++) OrbDoor.update(door, dt)
