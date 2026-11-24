@@ -105,15 +105,14 @@ test('the toss and every event, step by step, as the Swift', () => {
     near(sign.time, g.time, 1e-5, `${what} time`)
     expect(`${what} settled ${SentenceSign.settled(sign)} visible ${SentenceSign.visible(sign)}`)
       .toBe(`${what} settled ${g.settled} visible ${g.visible}`)
-    // Particles live and die by float rounding at their last step (docs/engine/logic.md): within a few.
-    nearAbs(sign.particles.count, g.particles, 3, `${what} particles`)
+    expect(`${what} particles ${sign.particles.count}`).toBe(`${what} particles ${g.particles}`)
     for (const [n, e] of g.letters.entries()) {
       const got = letterState(sign, n)
       // anchor x, y, scale, form, opacity, highlight, flash, tilt, orbs' mean x, y.
-      // The orbs' mean may stray a little longer: a letter whose landing falls within float rounding of a
-      // step changes from its flight to its rest a step apart (Swift sums the toss clock in `Float`),
-      // a transient that dies out (measured: 0.28 units at most, 3·10⁻⁴ by step 600).
-      const tolerance = [0.02, 0.02, 5e-3, 1e-4, 1e-4, 1e-4, 1e-4, 1e-4, 0.5, 0.5]
+      // With the sign's timers in 32 bits (docs/PORTING.md §5) every letter lands on the Swift's step;
+      // what remains is the clock that only feeds sin/cos (`time`, kept in doubles by the rule) and
+      // Swift's 32-bit positions: measured 1.1e-3 units (anchor), 9e-4 (orbs' mean), 1e-3 (scale).
+      const tolerance = [3e-3, 3e-3, 3e-3, 1e-5, 1e-5, 1e-5, 1e-5, 1e-4, 3e-3, 3e-3]
       for (let i = 0; i < e.length; i++) {
         nearAbs(got[i], e[i], tolerance[i], `${what} letter ${n} [${i}]`)
         worst[i] = Math.max(worst[i], Math.abs(got[i] - e[i]))

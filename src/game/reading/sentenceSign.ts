@@ -13,7 +13,7 @@
 // stream, then `draw` (letters and the sign's own particles), all in the screen view.
 
 import { closed } from '../../engine/core/closedRange'
-import { approach, fract, lerp, sat, smooth, TAU, type Vec2 } from '../../engine/core/math'
+import { approach, f32, f32Add, f32Sub, fract, lerp, sat, smooth, TAU, type Vec2 } from '../../engine/core/math'
 import * as Damped from '../../engine/core/damped'
 import * as Rng from '../../engine/core/rng'
 import * as ParticlePool from '../../engine/fx/particlePool'
@@ -350,8 +350,10 @@ export function visible(sign: SentenceSign): boolean {
 
 /** True once every letter has landed after the toss. */
 export function settled(sign: SentenceSign): boolean {
-  return sign.tossed &&
-    sign.tossAge >= Tuning.stagger * Math.max(sign.letterCount - 1, 0) + Tuning.flight + Tuning.settle
+  // (32-bit, as Swift's `Float` sum: the toss clock is a timer, docs/PORTING.md §5.)
+  const landed = f32(f32(f32(f32(Tuning.stagger) * Math.max(sign.letterCount - 1, 0)) + f32(Tuning.flight)) +
+    f32(Tuning.settle))
+  return sign.tossed && sign.tossAge >= landed
 }
 
 /** Orbs drawn for the whole sentence. */
@@ -871,16 +873,19 @@ export function update(sign: SentenceSign, dt: number, viewWidth: number): void 
   if (viewWidth !== sign.fittedWidth) fit(sign, viewWidth)
   sign.time += dt
   const t = sign.time
+  // Timers count in 32 bits (docs/PORTING.md §5): the ramps and ages below decide what is drawn, when
+  // a letter lands (and so the random stream), the party's bursts.
   sign.presence = sign.shown
-    ? Math.min(1, sign.presence + Tuning.showRate * dt)
-    : Math.max(0, sign.presence - Tuning.hideRate * dt)
-  if (sign.tossed) sign.tossAge += dt
-  sign.cheerAge += dt
-  sign.partyAge += dt
-  for (let w = 0; w < sign.wordCount; w++) sign.words[w].exciteAge += dt
+    ? Math.min(1, f32Add(sign.presence, rate(Tuning.showRate, dt)))
+    : Math.max(0, f32Sub(sign.presence, rate(Tuning.hideRate, dt)))
+  if (sign.tossed) sign.tossAge = f32Add(sign.tossAge, dt)
+  sign.cheerAge = f32Add(sign.cheerAge, dt)
+  sign.partyAge = f32Add(sign.partyAge, dt)
+  for (let w = 0; w < sign.wordCount; w++) sign.words[w].exciteAge = f32Add(sign.words[w].exciteAge, dt)
   // The party's bursts at each word, one after another.
   // (Only during a party: `partyAge` sits at 1e6 until `celebrateAll` starts one.)
-  while (sign.partyAge < 1e5 && sign.partyBursts < sign.wordCount && sign.partyAge >= 0.35 + 0.7 * sign.partyBursts) {
+  while (sign.partyAge < f32(1e5) && sign.partyBursts < sign.wordCount &&
+    sign.partyAge >= f32(f32(0.35) + f32(f32(0.7) * sign.partyBursts))) {
     const m = wordMiddle(sign, sign.partyBursts, vecB)
     burst(sign, m.x, m.y, 0.55)
     sign.partyBursts += 1
@@ -890,6 +895,11 @@ export function update(sign: SentenceSign, dt: number, viewWidth: number): void 
   ParticlePool.update(sign.particles, dt)
 }
 
+/** `rate × dt` as Swift's `Float` multiplies them: a ramp's step (docs/PORTING.md §5). */
+function rate(perSecond: number, dt: number): number {
+  return f32(f32(perSecond) * f32(dt))
+}
+
 function updateLetter(sign: SentenceSign, n: number, dt: number, t: number): void {
   const L = sign.letters[n]
   OrbLetter.beginStep(L)
@@ -897,20 +907,20 @@ function updateLetter(sign: SentenceSign, n: number, dt: number, t: number): voi
   const lit = sign.lit
   const on = (lit >= 0 && n >= lit && n < lit + sign.litCount) ||
     (sign.highlightWord >= 0 && slotN.word === sign.highlightWord)
-  slotN.lit = approach(slotN.lit, on ? 1 : 0, (on ? Tuning.litOn : Tuning.litOff) * dt)
-  slotN.popAge += dt
+  slotN.lit = f32(approach(slotN.lit, on ? 1 : 0, rate(on ? Tuning.litOn : Tuning.litOff, dt)))
+  slotN.popAge = f32Add(slotN.popAge, dt)
   const home = slot(sign, n, homeScratch)
-  const since = sign.tossAge - Tuning.stagger * n
+  const since = f32(sign.tossAge - f32(f32(Tuning.stagger) * n))
   if (!sign.shown) {
     // Hidden: the orbs leave the letter and swirl apart, fading with the sign.
     Swarm.dissolve(L.swarm, dt, sign.letterHeight)
     L.opacity = Math.min(L.opacity, sign.presence)
-    L.highlight = Math.max(0, L.highlight - 2 * dt)
+    L.highlight = Math.max(0, f32Sub(L.highlight, 2 * dt))
   } else if (since < 0) {
     L.opacity = 0
     L.swarm.anchor.x = sign.hand.x
     L.swarm.anchor.y = sign.hand.y
-  } else if (since < Tuning.flight) {
+  } else if (since < f32(Tuning.flight)) {
     flight(sign, L, since, home)
   } else {
     inPlace(sign, L, n, home, t)
@@ -956,7 +966,7 @@ function hopOf(sign: SentenceSign, w: number, i: number, popAge: number): number
     if (together > 0 && together < 1) hop = Math.max(hop, Math.sin(together * Math.PI) * 1.3)
   }
   // The party: word by word, then the whole sentence.
-  if (sign.partyAge < 1e5) {
+  if (sign.partyAge < f32(1e5)) {
     const own = (sign.partyAge - 0.35 - 0.7 * w) / 0.6
     if (own > 0 && own < 1) hop = Math.max(hop, Math.sin(own * Math.PI))
     const together = sat((sign.partyAge - 0.35 - 0.7 * sign.wordCount) / 0.9)
@@ -1013,16 +1023,16 @@ function fizzOff(sign: SentenceSign, s: Swarm.Swarm): void {
 function updateFocus(sign: SentenceSign, dt: number): void {
   if (sign.focusWord >= 0) {
     followUnderline(sign, dt)
-    sign.underlineAlpha = Math.min(1, sign.underlineAlpha + Tuning.underlineFade * dt)
+    sign.underlineAlpha = Math.min(1, f32Add(sign.underlineAlpha, rate(Tuning.underlineFade, dt)))
   } else {
-    sign.underlineAlpha = Math.max(0, sign.underlineAlpha - Tuning.underlineFade * dt)
+    sign.underlineAlpha = Math.max(0, f32Sub(sign.underlineAlpha, rate(Tuning.underlineFade, dt)))
   }
   if (sign.hintOn) {
-    sign.hintAlpha = Math.min(1, sign.hintAlpha + Tuning.hintIn * dt)
-    sign.hintTime += dt
+    sign.hintAlpha = Math.min(1, f32Add(sign.hintAlpha, rate(Tuning.hintIn, dt)))
+    sign.hintTime = f32Add(sign.hintTime, dt)
   } else {
-    sign.hintAlpha = Math.max(0, sign.hintAlpha - Tuning.hintOut * dt)
-    if (sign.hintAlpha > 0) sign.hintTime += dt
+    sign.hintAlpha = Math.max(0, f32Sub(sign.hintAlpha, rate(Tuning.hintOut, dt)))
+    if (sign.hintAlpha > 0) sign.hintTime = f32Add(sign.hintTime, dt)
   }
 }
 
@@ -1070,7 +1080,7 @@ export function drawBackdrop(sign: SentenceSign, r: Quads.Quads, alpha: number, 
   }
   // 5. A swiped word glows, and a flash sweeps across it.
   for (let w = 0; w < sign.wordCount; w++) {
-    if (sign.words[w].exciteAge < Tuning.exciteFor) drawExcited(sign, r, w)
+    if (sign.words[w].exciteAge < f32(Tuning.exciteFor)) drawExcited(sign, r, w)
   }
 }
 

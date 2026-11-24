@@ -6,8 +6,8 @@ import * as SkyFrame from './skyFrame'
 /** An atlas decoded once: its texture and its frames by name (looked up at load time only). */
 export type SkyAtlas = {
   readonly texture: Texture.Texture
-  /** Private: the frames by name. */
-  readonly frames: ReadonlyMap<string, SkyFrame.SkyFrame>
+  /** Private: the frames by name (Swift's `frames` dictionary). */
+  readonly byName: ReadonlyMap<string, SkyFrame.SkyFrame>
 }
 
 /**
@@ -50,12 +50,12 @@ export function create(atlas: Assets.Atlas | null): SkyAtlas | null {
       span !== null ? span[0] : e.w, span !== null ? span[1] : e.h, mark,
       e.surface?.left ?? 0, e.surface?.right ?? 0, e.surface?.y ?? 0))
   }
-  return { texture: atlas.texture, frames }
+  return { texture: atlas.texture, byName: frames }
 }
 
 /** A frame by name (load time). The record is shared: copy it before changing it. */
 export function frame(atlas: SkyAtlas, name: string): SkyFrame.SkyFrame | null {
-  return atlas.frames.get(name) ?? null
+  return atlas.byName.get(name) ?? null
 }
 
 /**
@@ -63,9 +63,9 @@ export function frame(atlas: SkyAtlas, name: string): SkyFrame.SkyFrame | null {
  * alphabetical) (load time). A new array of the shared records.
  */
 export function frames(atlas: SkyAtlas, prefix: string): SkyFrame.SkyFrame[] {
-  const names = [...atlas.frames.keys()].filter((n) => n.startsWith(prefix))
+  const names = [...atlas.byName.keys()].filter((n) => n.startsWith(prefix))
   names.sort((a, b) => (a.length !== b.length ? a.length - b.length : a < b ? -1 : a > b ? 1 : 0))
-  return names.map((n) => atlas.frames.get(n) as SkyFrame.SkyFrame)
+  return names.map((n) => atlas.byName.get(n) as SkyFrame.SkyFrame)
 }
 
 // MARK: - The JSON's shape (Swift's `JSONDecoder` fails the whole file on any entry that misfits)

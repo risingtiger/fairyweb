@@ -14,9 +14,6 @@ import * as WordPick from '../../../src/game/reading/wordPick'
 import { nearAbs } from '../../engine/core/near'
 import { applyEvent, type Golden } from './goldenShared'
 
-/** The step Swift's letter 15 lands (`since ≥ flight` with its `Float` toss clock); ours lands a step later. */
-const LETTER_15_LANDS = 264
-
 const golden = (await Bun.file(`${import.meta.dir}/golden.json`).json()) as Golden
 
 type Call = (string | number | number[])[]
@@ -57,7 +54,8 @@ function sameCall(got: Call, want: Call, tolerance: number, what: string): void 
     if (Array.isArray(w) && Array.isArray(g)) {
       for (let k = 0; k < w.length; k++) nearAbs(g[k], w[k], k < 3 ? 1e-4 : 2e-3, `${what} [${i}][${k}]`)
     } else if (typeof w === 'number' && typeof g === 'number') {
-      // The blend exactly; the rest within `tolerance` (positions, sizes), or 1e-4 (params, turns, ratios: the turns follow the clock, which Swift sums in `Float`).
+      // The blend exactly; the rest within `tolerance` (positions, sizes: 0.02 units, the twinkles following the
+      // drawing clock, which stays in doubles by docs/PORTING.md §5), or 1e-4 (params, turns, ratios).
       const blend = want[0] === 'orb' ? i === 8 : i === 6
       const fine = want[0] === 'orb' ? i >= 6 : i >= 7
       nearAbs(g, w, blend ? 0 : fine ? 1e-4 : tolerance, `${what} [${i}]`)
@@ -88,7 +86,7 @@ function sameParticle(a: Call, b: Call): boolean {
   const cb = b[5] as number[]
   for (let k = 0; k < 4; k++) if (Math.abs(ca[k] - cb[k]) > 2e-3) return false
   const near = (i: number, tol: number): boolean => Math.abs((a[i] as number) - (b[i] as number)) <= tol
-  return near(1, 0.5) && near(2, 0.5) && near(3, 0.01 * Math.abs(b[3] as number) + 0.01) && near(4, 0.01 * Math.abs(b[4] as number) + 0.01)
+  return near(1, 0.02) && near(2, 0.02) && near(3, 0.01) && near(4, 0.01)
 }
 
 test('the sign draws what the Swift draws, call by call', () => {
@@ -114,23 +112,18 @@ test('the sign draws what the Swift draws, call by call', () => {
     // The backdrop and the letters, every call; then the particles (one call each).
     const own = calls.length - sign.particles.count
     expect(`step ${step} letters ${own - backdrop}`).toBe(`step ${step} letters ${g.calls.length - g.particles - g.backdrop}`)
-    for (let i = 0; i < own; i++) sameCall(calls[i], g.calls[i], 0.05, `step ${step} call ${i}`)
+    for (let i = 0; i < own; i++) sameCall(calls[i], g.calls[i], 0.02, `step ${step} call ${i}`)
     compared += own
-    nearAbs(sign.particles.count, g.particles, 5, `step ${step} particles`)
-    // A particle that dies a step apart from the Swift's changes the pool's swap-remove order from
-    // then on (docs/engine/logic.md), so the particles are matched as a set: each of the Swift's to
-    // one of ours of the same shape, blend and colour within half a unit and 1 % of its size. That
-    // holds until letter 15 lands, at step 264 in Swift and 265 here: Swift sums the toss clock in
-    // `Float`, so its 16th letter leaves its flight a step earlier, one fewer GLINT roll is drawn
-    // from the sign's generator, and every random choice after that differs (an 8 ms difference
-    // nobody can see; the counts stay close).
-    if (step >= LETTER_15_LANDS) continue
+    // Same particles: the pool's swap-remove order could differ if one died a step apart, so they
+    // are matched as a set — each of the Swift's to one of ours of the same shape, blend and colour
+    // within 0.02 units and 0.01 in size — and every one must match in every frame.
+    expect(`step ${step} particles ${sign.particles.count}`).toBe(`step ${step} particles ${g.particles}`)
     expect(matchParticles(calls.slice(own), g.calls.slice(g.calls.length - g.particles))).toBe(0)
     particleFrames += 1
   }
   expect(glowLayers).toBeGreaterThan(0)
   console.log(`[golden] sign drawing: ${compared} backdrop and letter calls match the Swift; every particle matched in ` +
-    `the ${particleFrames} drawn frames before step ${LETTER_15_LANDS}, counts within 5 after`)
+    `all ${particleFrames} drawn frames`)
 })
 
 test('the word picks are the Swift\'s, sentence by sentence', () => {

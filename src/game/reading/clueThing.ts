@@ -17,7 +17,7 @@
 // `benchColor`, `benchEdge`): stand-ins for art that now exists (every meadow-things frame is in the
 // atlas). With `art` null (headless) a toy draws only its shadow and halo, and no bench.
 
-import { clamp, fract, sat, TAU, type Vec2 } from '../../engine/core/math'
+import { clamp, f32, f32Add, fract, sat, TAU, type Vec2 } from '../../engine/core/math'
 import * as Spring from '../../engine/core/spring'
 import * as Color from '../../engine/render/color'
 import * as Quads from '../../engine/render/quads'
@@ -148,7 +148,7 @@ export function hopHeight(thing: ClueThing): number {
 
 /** Caught right and done opening: time to burst it. */
 export function isOpened(thing: ClueThing): boolean {
-  return thing.state === 'open' && thing.stateTime >= ClueField.Tuning.openFor
+  return thing.state === 'open' && thing.stateTime >= f32(ClueField.Tuning.openFor)
 }
 
 /** Hop lift and landing squash (the Swift tuple `(lift:, squash:)`). */
@@ -258,10 +258,12 @@ export function reset(thing: ClueThing, sight: SkySight.SkySight, x: number, isT
 
 /** One step. */
 export function update(thing: ClueThing, dt: number): void {
-  thing.time += dt
-  thing.stateTime += dt
+  // Its clocks count in 32 bits (docs/PORTING.md §5): they end the nope and the opening, and set the
+  // hop schedule.
+  thing.time = f32Add(thing.time, dt)
+  thing.stateTime = f32Add(thing.stateTime, dt)
   Spring.update(thing.squash, dt)
-  if (thing.state === 'nope' && thing.stateTime >= ClueField.Tuning.nopeFor) {
+  if (thing.state === 'nope' && thing.stateTime >= f32(ClueField.Tuning.nopeFor)) {
     thing.state = 'rest'
     thing.stateTime = 0
   }
