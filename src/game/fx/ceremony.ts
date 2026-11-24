@@ -17,7 +17,7 @@
 
 import { closed } from '../../engine/core/closedRange'
 import * as Damped from '../../engine/core/damped'
-import { fract, TAU, type Vec2 } from '../../engine/core/math'
+import { f32, f32Add, f32Sub, fract, TAU, type Vec2 } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import { spawnCount } from '../../engine/core/rng'
 import * as ParticlePool from '../../engine/fx/particlePool'
@@ -162,8 +162,8 @@ export type Ceremony = {
   secondBurstDone: boolean
   lastDt: number
   readonly rng: Rng.Rng
-  /** Comet records swap-removed from `comets`, reused by the next `addComet` (Swift's
-   *  `ContiguousArray` keeps its storage the same way). */
+  /** Comet records not in `comets`: all `Tuning.maxComets` are made in `create`, taken by
+   *  `addComet` and given back when swap-removed (Swift's reserved `ContiguousArray` storage). */
   readonly spareComets: Comet[]
 }
 
@@ -199,8 +199,16 @@ export function create(
     comets: [], fireworksFired: 0, big: ParticlePool.create(96, 778),
     charm: null, collected: null, done: null, focusX: Damped.create(0), focusY: Damped.create(0),
     prevFocus: { x: 0, y: 0 }, crownDone: false, secondBurstDone: false, lastDt: 1 / 120, rng: Rng.create(777),
-    spareComets: [],
+    spareComets: makeSpareComets(),
   }
+}
+
+/** Storage for every comet, made up front (Swift's `comets.reserveCapacity(Tuning.maxComets)`), so
+ *  adding one never allocates. */
+function makeSpareComets(): Comet[] {
+  const spare: Comet[] = []
+  for (let i = 0; i < Tuning.maxComets; i++) spare.push(makeComet())
+  return spare
 }
 
 // MARK: - Public state
@@ -224,7 +232,7 @@ export function cameraY(c: Ceremony): number | null {
 
 /** Anything to draw (running, or the light still fading). */
 export function isVisible(c: Ceremony): boolean {
-  return busy(c) || c.light > Tuning.visibleFrom || c.flash > 0.001 || c.comets.length > 0 || c.big.count > 0
+  return busy(c) || c.light > Tuning.visibleFrom || c.flash > f32(0.001) || c.comets.length > 0 || c.big.count > 0
 }
 
 // MARK: - Control
@@ -263,7 +271,7 @@ export function contact(c: Ceremony): void {
   c.player.levitate(c.floorY + Tuning.liftY, c.floorX)
   c.wings.celebrate(true)
   c.wings.setFlash(1)
-  c.flash = 1
+  c.flash = f32(1)
   const cx = c.player.x()
   const cy = c.player.y() - Tuning.chest
   burst(c, cx, cy, 1)
@@ -286,8 +294,9 @@ export function update(c: Ceremony, dt: number, camX: number, camY: number, view
   c.prevFocus.x = c.focus.x
   c.prevFocus.y = c.focus.y
   if (!isVisible(c)) return
-  c.time += dt
-  c.phaseTime += dt
+  // Timers count in 32 bits (docs/PORTING.md §5): the phases change on iOS's step.
+  c.time = f32Add(c.time, dt)
+  c.phaseTime = f32Add(c.phaseTime, dt)
   // The targets are the phase's as the step begins (a phase change takes effect next step).
   const begun = c.phase
   stepPhase(c, dt, camX, camY, viewW, viewH)
@@ -341,36 +350,36 @@ function stepPhase(c: Ceremony, dt: number, camX: number, camY: number, viewW: n
 function stepAwaken(c: Ceremony, dt: number): void {
   const charm = c.charm
   if (charm) charm.setExcitement(Math.min(1, charm.excitement() + dt / Tuning.exciteTime))
-  if (c.phaseTime < Tuning.awaken) return
+  if (c.phaseTime < f32(Tuning.awaken)) return
   if (charm) charm.summon(c.player)
   enter(c, 'descend')
 }
 
 function stepDescend(c: Ceremony): void {
   const charm = c.charm
-  if (!charm || !(charm.touchingPlayer() || c.phaseTime >= Tuning.descendMax)) return
+  if (!charm || !(charm.touchingPlayer() || c.phaseTime >= f32(Tuning.descendMax))) return
   c.collected?.()
   contact(c)
 }
 
 function stepLift(c: Ceremony, camX: number, camY: number, viewW: number, viewH: number): void {
   const rng = c.rng
-  while (c.fireworksFired < Tuning.fireworkTimes.length && c.phaseTime >= Tuning.fireworkTimes[c.fireworksFired]) {
+  while (c.fireworksFired < Tuning.fireworkTimes.length && c.phaseTime >= f32(Tuning.fireworkTimes[c.fireworksFired])) {
     c.fireworksFired += 1
     Effects.firework(c.effects, camX + Rng.spread(rng, 0.42) * viewW, camY + Rng.range(rng, -0.42, 0.02) * viewH)
   }
-  if (!c.crownDone && c.phaseTime >= Tuning.crownAt) {
+  if (!c.crownDone && c.phaseTime >= f32(Tuning.crownAt)) {
     c.crownDone = true
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * TAU - Math.PI / 2
       Effects.firework(c.effects, c.player.x() + Math.cos(a) * 430, c.player.y() - 260 + Math.sin(a) * 300, 0.7)
     }
   }
-  if (!c.secondBurstDone && c.phaseTime >= Tuning.secondBurstAt) {
+  if (!c.secondBurstDone && c.phaseTime >= f32(Tuning.secondBurstAt)) {
     c.secondBurstDone = true
     burst(c, c.player.x(), c.player.y() - Tuning.chest, 0.5)
   }
-  if (c.phaseTime < Tuning.liftTime) return
+  if (c.phaseTime < f32(Tuning.liftTime)) return
   c.player.levitate(c.floorY + Tuning.settleY, c.floorX)
   for (let i = 0; i < c.comets.length; i++) c.comets[i].target = 0
   enter(c, 'settle')
@@ -383,7 +392,7 @@ function stepSettle(c: Ceremony): void {
 }
 
 function stepLanding(c: Ceremony): void {
-  if (!(c.player.grounded() || c.phaseTime >= Tuning.landingMax)) return
+  if (!(c.player.grounded() || c.phaseTime >= f32(Tuning.landingMax))) return
   c.wings.celebrate(false)
   c.orbs?.clearEscort()
   enter(c, 'idle')
@@ -400,7 +409,8 @@ function easeStrengths(c: Ceremony, dt: number, light: number, rain: number, boo
   c.rain += (rain - c.rain) * Math.min(1, Tuning.lightRate * dt)
   c.boost += (boost - c.boost) * Math.min(1, Tuning.boostRate * dt)
   if (c.phase === 'idle' && c.light < Tuning.visibleFrom) c.light = 0
-  c.flash = Math.max(0, c.flash - Tuning.flashDecay * dt)
+  // The flash fades at a constant rate and hides below 0.001: a timer.
+  c.flash = Math.max(0, f32Sub(c.flash, f32(Tuning.flashDecay) * f32(dt)))
 }
 
 function followFocus(c: Ceremony, dt: number, wingsFocused: boolean): void {
@@ -507,6 +517,7 @@ export function burst(c: Ceremony, x: number, y: number, power: number): void {
 function addComet(c: Ceremony, i: number, whirl: boolean): void {
   if (!(c.comets.length < Tuning.maxComets)) return
   const rng = c.rng
+  // Never empty: `comets` holds at most `maxComets` and every other record is here.
   const comet = c.spareComets.pop() ?? makeComet()
   comet.phase = Rng.range(rng, 0, TAU)
   comet.whirl = whirl
@@ -564,8 +575,9 @@ function updateComets(c: Ceremony, dt: number): void {
   let i = 0
   while (i < comets.length) {
     const comet = comets[i]
-    comet.fade = comet.target > comet.fade ? Math.min(comet.target, comet.fade + 3 * dt)
-      : Math.max(comet.target, comet.fade - 2 * dt)
+    // A constant-rate ramp compared with 0 and 0.3: a timer (32 bits, as on iOS).
+    comet.fade = comet.target > comet.fade ? Math.min(comet.target, f32Add(comet.fade, 3 * f32(dt)))
+      : Math.max(comet.target, f32Sub(comet.fade, 2 * f32(dt)))
     if (comet.target === 0 && comet.fade <= 0) {
       removeComet(c, i)
       continue
@@ -591,7 +603,7 @@ function removeComet(c: Ceremony, i: number): void {
 function shedGlitter(c: Ceremony, comet: Comet): void {
   comet.glitterIn = Rng.range(c.rng, Tuning.cometGlitterEvery.lowerBound, Tuning.cometGlitterEvery.upperBound)
   const p = cometPoint(comet, c.time, c.focus.x, c.focus.y)
-  if (!(p.alpha * comet.fade > 0.3)) return
+  if (!(f32(p.alpha * comet.fade) > f32(0.3))) return
   const hue = fract(comet.hue + 0.05 * c.time)
   const singles = Effects.Palette.rainbowSingles
   const k = Math.min(singles.length - 1, Math.trunc(hue * singles.length))
@@ -601,7 +613,7 @@ function shedGlitter(c: Ceremony, comet: Comet): void {
 function drawComets(c: Ceremony, r: Quads.Quads, near: boolean, t: number, fx: number, fy: number): void {
   for (let n = 0; n < c.comets.length; n++) {
     const comet = c.comets[n]
-    if (comet.fade > 0.001) drawComet(r, comet, near, t, fx, fy)
+    if (comet.fade > f32(0.001)) drawComet(r, comet, near, t, fx, fy)
   }
 }
 
@@ -675,7 +687,7 @@ export function drawFront(c: Ceremony, r: Quads.Quads, view: Camera.CameraView, 
   const fx = c.prevFocus.x + (c.focus.x - c.prevFocus.x) * alpha
   const fy = c.prevFocus.y + (c.focus.y - c.prevFocus.y) * alpha
   drawComets(c, r, true, t, fx, fy)
-  if (!(c.flash > 0.001)) return
+  if (!(c.flash > f32(0.001))) return
   Quads.beginGlowLayer(r)
   Quads.shape(r, Shape.disc, view.x, view.y, 2.2 * view.width, 2.2 * view.height, FLASH, 0.38 * c.flash * c.flash,
     Blend.additive, 1)

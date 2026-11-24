@@ -9,7 +9,7 @@
 // centre) and the read-along's target (null when nothing is lit). Draw it between the sign's
 // backdrop and its letters.
 
-import { fract, TAU, type Vec2 } from '../../engine/core/math'
+import { f32, f32Add, fract, TAU, type Vec2 } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import { spawnCount } from '../../engine/core/rng'
 import * as ParticlePool from '../../engine/fx/particlePool'
@@ -135,7 +135,8 @@ function flow(ws: WandStream, dt: number, targetX: number, targetY: number): voi
   }
   ws.endX = targetX
   ws.endY = targetY
-  ws.reach = Math.min(1, ws.reach + dt / Tuning.reachTime)
+  // A constant-rate ramp compared with 1: a timer (docs/PORTING.md §5).
+  ws.reach = Math.min(1, f32Add(ws.reach, f32(dt) / f32(Tuning.reachTime)))
   if (ws.reach >= 1 && !ws.splashed) {
     ws.splashed = true
     ParticlePool.spray(ws.particles, ws.endX, ws.endY, SentenceSign.ReadingFX.wandSplash)

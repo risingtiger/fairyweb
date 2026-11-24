@@ -9,7 +9,7 @@
 // `update(orbs, dt, centerX, centerY)` with Twinkle's position; draw `'back'` before Twinkle and
 // the fairy and `'front'` after them.
 
-import { fract, sat, TAU, type Vec2 } from '../../engine/core/math'
+import { f32, f32Add, f32Sub, fract, sat, TAU, type Vec2 } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import * as Spring from '../../engine/core/spring'
 import * as Color from '../../engine/render/color'
@@ -228,9 +228,10 @@ export function update(orbs: StarOrbs, dt: number, centerX: number, centerY: num
   orbs.scale += ((orbs.hasEscort ? orbs.escortRadius / Tuning.radius : 1) - orbs.scale) * ease
   orbs.spin += ((orbs.hasEscort ? orbs.escortSpin : 1) - orbs.spin) * ease
   orbs.swirl += orbs.spin * dt
-  orbs.tailClock += dt
-  const sample = orbs.tailClock >= Tuning.tailEvery
-  if (sample) orbs.tailClock -= Tuning.tailEvery
+  // The tail's sampling clock is a timer (docs/PORTING.md §5); `time` only feeds sin/cos.
+  orbs.tailClock = f32Add(orbs.tailClock, dt)
+  const sample = orbs.tailClock >= f32(Tuning.tailEvery)
+  if (sample) orbs.tailClock = f32Sub(orbs.tailClock, Tuning.tailEvery)
   for (let i = 0; i < orbs.count; i++) stepOrb(orbs, i, dt, cx, cy, sample)
 }
 

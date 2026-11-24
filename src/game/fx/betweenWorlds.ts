@@ -14,7 +14,7 @@
 
 import { closed } from '../../engine/core/closedRange'
 import * as GameLoop from '../../engine/core/gameLoop'
-import { lerp, sat, smooth, TAU, fract } from '../../engine/core/math'
+import { f32Add, fract, lerp, sat, smooth, TAU } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import type * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
@@ -120,7 +120,8 @@ export function reset(bw: BetweenWorlds): void {
 
 export function update(bw: BetweenWorlds, dt: number): void {
   bw.lastDt = dt
-  bw.time += dt
+  // A timer (docs/PORTING.md §5): the rings show and hide as it crosses multiples of `ringEvery`.
+  bw.time = f32Add(bw.time, dt)
 }
 
 /** The space, filling the view. Draw it after clearing to `Tuning.space`, before her. */

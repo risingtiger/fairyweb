@@ -9,7 +9,7 @@
 // (the "effects" slot of the draw order). Nothing here allocates after `create`.
 
 import { closed } from '../../engine/core/closedRange'
-import { TAU } from '../../engine/core/math'
+import { f32, f32Add, f32Sub, TAU } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import * as ParticlePool from '../../engine/fx/particlePool'
 import * as Camera from '../../engine/render/camera'
@@ -120,7 +120,8 @@ export function headAt(fx: Effects, x: number, y: number): void {
 /** One step: particles, spell orbs (trails, bursting at the end), dizzy timer. */
 export function update(fx: Effects, dt: number): void {
   fx.time += dt
-  fx.dizzyLeft = Math.max(0, fx.dizzyLeft - dt)
+  // Timers count in 32 bits (docs/PORTING.md §5): the dizzy countdown and the spell orbs' ages.
+  fx.dizzyLeft = Math.max(0, f32Sub(fx.dizzyLeft, dt))
   for (let i = 0; i < fx.orbs.length; i++) {
     if (fx.orbs[i].alive) stepSpellOrb(fx, fx.orbs[i], dt)
   }
@@ -129,8 +130,8 @@ export function update(fx: Effects, dt: number): void {
 
 /** One spell orb's step: it flies and wobbles, trailing sparkles, and bursts at the end. */
 function stepSpellOrb(fx: Effects, o: SpellOrb, dt: number): void {
-  o.age += dt
-  if (o.age >= Tuning.spellLife) {
+  o.age = f32Add(o.age, dt)
+  if (o.age >= f32(Tuning.spellLife)) {
     o.alive = false
     ParticlePool.spray(fx.particles, o.x, o.y, Recipe.sparkles, 0.92)
     ParticlePool.ring(fx.particles, o.x, o.y, 60, 260, 0.45, PINK_RING)
@@ -311,7 +312,7 @@ export function hurt(fx: Effects, x: number, y: number): void {
   ParticlePool.ring(fx.particles, x, y, 40, 200, 0.25, HURT_WHITE, 0.12, Blend.additive)
   ParticlePool.glow(fx.particles, x, y, 260, 90, 0.22, HURT_GLOW, 0.6)
   ParticlePool.spray(fx.particles, x, y, Recipe.hurtStars)
-  fx.dizzyLeft = Tuning.dizzyFor
+  fx.dizzyLeft = f32(Tuning.dizzyFor)
 }
 
 /** Take-off: a ring and sparkles at (x, y − 20). */

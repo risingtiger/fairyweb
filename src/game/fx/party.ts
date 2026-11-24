@@ -12,6 +12,7 @@
 // clue things) and `drawFront` last in the world view (after the ceremony's front layer).
 
 import { closed } from '../../engine/core/closedRange'
+import { f32, f32Add } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import { spawnCount } from '../../engine/core/rng'
 import * as ParticlePool from '../../engine/fx/particlePool'
@@ -86,8 +87,9 @@ export function isVisible(p: Party): boolean {
 export function update(p: Party, dt: number, view: Camera.CameraView): void {
   p.lastDt = dt
   if (!isVisible(p)) return
-  p.time += dt
-  if (p.running && p.time >= Tuning.duration) p.running = false
+  // A timer: 32 bits, so the fireworks and the end fall on iOS's steps (docs/PORTING.md §5).
+  p.time = f32Add(p.time, dt)
+  if (p.running && p.time >= f32(Tuning.duration)) p.running = false
   const target = p.running ? 1 : 0
   p.strength += (target - p.strength) * Math.min(1, (p.running ? Tuning.riseRate : Tuning.fallRate) * dt)
   if (!p.running && p.strength < Tuning.visibleFrom) p.strength = 0
@@ -99,7 +101,7 @@ export function update(p: Party, dt: number, view: Camera.CameraView): void {
 /** Every firework whose time has come. */
 function fireFireworks(p: Party, view: Camera.CameraView): void {
   const rng = p.rng
-  while (p.fireworksFired < Tuning.fireworkTimes.length && p.time >= Tuning.fireworkTimes[p.fireworksFired]) {
+  while (p.fireworksFired < Tuning.fireworkTimes.length && p.time >= f32(Tuning.fireworkTimes[p.fireworksFired])) {
     p.fireworksFired += 1
     Effects.firework(p.effects, view.x + Rng.spread(rng, 0.42) * view.width,
       view.y + Rng.range(rng, -0.44, 0) * view.height,
