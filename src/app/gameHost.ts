@@ -41,27 +41,49 @@ export type GameHost = {
   readonly options: LaunchOptions.LaunchOptions
   /** True once the game is built and the canvas can be shown. Read only. */
   ready: boolean
-  /** Null until `load` has made them. Read only. */
+  /** Null until `load` has made them (`audio`: `prepareAudio`). Read only. */
   context: MetalContext.MetalContext | null
   driver: FrameDriver.FrameDriver | null
   scene: PlayScene.PlayScene | null
   audio: GameAudio.GameAudio | null
   /**
-   * Web only, set by the boot before `load`: told how many of the start level's files have
-   * downloaded (of how many), for the loading card; and told once if the GPU goes away (the
-   * driver has stopped; the boot shows its "tap to reload" card).
+   * Web only, set by the boot before `load`. `onLoadProgress`: how many of the start level's files
+   * have downloaded (of how many), for the loading card (capped at 90 % until the load is done: the
+   * count misses transcoding, upload, the voice and the sounds). `onFailure`: the game stopped for
+   * good (the GPU went away, or a frame threw): the driver is stopped and `hud.status` says why;
+   * the boot shows its "tap to reload" card. `onFrameEnded`: after each displayed frame, once the
+   * game has written the model (the boot patches the HUD there; `PlayScene` stays DOM-free).
    */
   onLoadProgress: ((done: number, total: number) => void) | null
-  onDeviceLost: ((reason: string) => void) | null
+  onFailure: ((message: string, deviceLost: boolean) => void) | null
+  onFrameEnded: (() => void) | null
+  /** The game stopped for good (`fail`): every later step of `load` and of a level load is dropped. Read only. */
+  failed: boolean
   // Private.
   /** The assets of the level loaded last (the next level reuses its shared sprites). */
   assets: Assets.Assets | null
+  /** The assets of the level the scene plays, and of the level queued to take over (if any). */
+  playing: Assets.Assets | null
+  queued: Assets.Assets | null
+  /** Frees a level's textures but those `next` holds too (`Assets.dispose`). */
+  disposeAssets: (assets: Assets.Assets, next: Assets.Assets | null) => void
   started: boolean
   /**
    * Counts the level loads asked for: a load finishing after a newer one was asked for (the
    * grown-up jumped to another level meanwhile) is dropped.
    */
   loadGeneration: number
+}
+
+/**
+ * The world package's `Assets.dispose(assets, next = null)`.
+ * NOTE (merge): `fill/world` adds it; at the merge this function's body becomes
+ * `Assets.dispose(assets, next)` (or the field below points at `Assets.dispose`). Until then it
+ * frees nothing.
+ */
+function assetsDispose(assets: Assets.Assets, next: Assets.Assets | null): void {
+  void assets
+  void next
 }
 
 let theHost: GameHost | null = null
@@ -74,8 +96,9 @@ export function shared(): GameHost {
   if (theHost !== null) return theHost
   theHost = {
     hud: HudModel.create(PhonicsSettings.create(true), PhraseSettings.create(true)), options: LaunchOptions.create(),
-    ready: false, context: null, driver: null, scene: null, audio: null, onLoadProgress: null, onDeviceLost: null,
-    assets: null, started: false, loadGeneration: 0,
+    ready: false, context: null, driver: null, scene: null, audio: null, onLoadProgress: null, onFailure: null,
+    onFrameEnded: null, failed: false, assets: null, playing: null, queued: null, disposeAssets: assetsDispose,
+    started: false, loadGeneration: 0,
   }
   return theHost
 }
@@ -95,71 +118,79 @@ export function startLevel(options: LaunchOptions.LaunchOptions): Level.Level {
 }
 
 /**
+ * Web only: makes the game's audio and loads the voice lines and the music's playlist (spec 15.4:
+ * audio first), before the Play card can be tapped: `GameAudio.start` must run synchronously
+ * inside that tap, after `loadVoice` has finished. Once only.
+ */
+export async function prepareAudio(host: GameHost): Promise<void> {
+  if (host.audio !== null) return
+  const audio = GameAudio.create()
+  host.audio = audio
+  await GameAudio.loadVoice(audio)
+}
+
+/**
  * Loads everything and starts the game (spec 15.4 order: audio and the voice lines first, then the
  * GPU, the art and the sounds; then the game, the saved sentence, the sound settings, the music, the
- * loop): sets the HUD's lists and status, makes the audio, the GPU context on `canvas`
- * (`MetalContext.create`, WebGL2 with `?webgl`), the start level's assets, the game, the frame
- * driver (glow layers off with `?noGlowLayer`, the display-rate log with `?fps`) and the scene,
- * wires the HUD's controls to whichever level is playing, then reports `[level] playing <id>`.
- * A second call does nothing. A failure shows the HUD's error card. Swift `load()` (the web needs
- * the canvas to make the context).
+ * loop): sets the HUD's lists and status, makes the GPU context on `canvas` (`MetalContext.create`,
+ * WebGL2 with `?webgl`), the start level's assets, the game, the frame driver (glow layers off with
+ * `?noGlowLayer`, the display-rate log with `?fps`) and the scene, wires the HUD's controls to
+ * whichever level is playing, then reports `[level] playing <id>`. A second call does nothing. A
+ * failure shows the HUD's error card. Swift `load()` (the web needs the canvas to make the context).
  *
- * Web: the audio is made synchronously, before the first `await`, so the boot can start it inside
- * the Play card's tap (`GameAudio.start`, which Swift called here once the game was made); the
- * voice lines load alongside the art and are waited for with it.
+ * Web: the audio was made and its voice lines loaded by `prepareAudio`, and started by the boot
+ * inside the Play card's tap (Swift's `audio.start()` here). If the game fails meanwhile (`fail`:
+ * the GPU went away) nothing after the next `await` happens.
  */
 export async function load(host: GameHost, canvas: HTMLCanvasElement): Promise<void> {
   if (host.started) return
   host.started = true
   const hud = host.hud
   const options = host.options
+  const audio = host.audio
+  if (audio === null) throw new Error('GameHost.load: the audio is made first (prepareAudio)')
   hud.status = { kind: 'loading' }
   hud.hintSentences = PhrasePool.sentenceOptions()
   hud.levels = LevelRegistry.all().concat(LevelRegistry.shortcuts())
     .map((l) => ({ id: l.id, title: LevelRegistry.title(l) }))
 
-  const audio = GameAudio.create()
-  const voice = GameAudio.loadVoice(audio)
-  host.audio = audio
-  await Promise.resolve()
-
   let context: MetalContext.MetalContext
   try {
     context = await MetalContext.create(canvas, options.webgl)
   } catch (error) {
-    hud.status = { kind: 'error', message: `This browser can't draw the game: it has neither WebGPU nor WebGL2 (${message(error)}).` }
+    hud.status = { kind: 'error', message: noGraphics(options.webgl, error) }
     return
   }
+  if (host.failed) return
   host.context = context
-  context.onDeviceLost = (reason) => deviceLost(host, reason)
+  context.onDeviceLost = (reason) => fail(host, `The graphics went away (${reason}).`, true)
   const renderer = Quads.create(context.renderer)
   const level = startLevel(options)
   let assets: Assets.Assets
-  const stopWatching = watchProgress(host, level)
-  const loader = Texture.createLoader(renderer)
+  const progress = watchProgress(host, level)
   try {
-    assets = await Assets.load(level, loader, audio)
+    // `Assets.load` ends the loader it is given.
+    assets = await Assets.load(level, Texture.createLoader(renderer), audio)
   } catch (error) {
-    hud.status = { kind: 'error', message: message(error) }
+    progress.stop()
+    if (!host.failed) hud.status = { kind: 'error', message: message(error) }
     return
-  } finally {
-    stopWatching()
-    Texture.disposeLoader(loader)
   }
-  await voice
+  progress.done()
+  if (host.failed) return
   host.assets = assets
+  host.playing = assets
 
   const game = makeGame(host, level, assets)
   hud.muted = audio.mixer.isMuted
   hud.musicOff = audio.mixer.isMusicOff
-  // NOTE: Swift's `audio.start()` here is the boot's: the web may only start audio inside a tap.
 
   const driver = FrameDriver.create(renderer)
   if (options.noGlowLayer) renderer.glowLayersEnabled = false
   driver.logsDisplayRate = options.logFps
   const scene = PlayScene.create(game, hud, audio, options)
   scene.driver = driver
-  driver.scene = PlayScene.gameScene(scene)
+  driver.scene = guardedScene(host, PlayScene.gameScene(scene))
   host.driver = driver
   host.scene = scene
   wireHud(host, scene, audio)
@@ -173,20 +204,68 @@ export async function load(host: GameHost, canvas: HTMLCanvasElement): Promise<v
   console.log(`[level] playing ${level.id}`)
 }
 
+/** What the card says when no renderer can be made (WebGL2 alone when `?webgl` asked for it). */
+function noGraphics(forcedWebGL: boolean, error: unknown): string {
+  if (forcedWebGL) return `This browser can't draw the game with WebGL2, which ?webgl asked for (${message(error)}).`
+  return `This browser can't draw the game: it has neither WebGPU nor WebGL2 (${message(error)}).`
+}
+
 /** An error's message, for the error card and the log. */
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The GPU went away: nothing will draw again, so the loop stops and the boot asks for a reload. */
-function deviceLost(host: GameHost, reason: string): void {
+/**
+ * The game stops for good (web only): the GPU went away, a frame threw, or an error escaped. The
+ * loop stops, `hud.status` says why, every later step of loading is dropped, and the boot is told
+ * once (`onFailure`). Event time.
+ */
+export function fail(host: GameHost, reason: string, deviceLost = false): void {
+  if (host.failed) return
+  host.failed = true
   if (host.driver !== null) FrameDriver.stop(host.driver)
-  host.hud.status = { kind: 'error', message: `The graphics went away (${reason}).` }
-  if (host.onDeviceLost !== null) {
-    host.onDeviceLost(reason)
-    return
+  host.hud.status = { kind: 'error', message: reason }
+  console.error(`[game] stopped: ${reason}`)
+  if (host.onFailure !== null) host.onFailure(reason, deviceLost)
+}
+
+/**
+ * The scene the driver runs: the play scene's four callbacks, each stopping the game with its error
+ * on a throw (the driver itself would keep looping behind a frozen canvas), and after `frameEnded`
+ * the boot's hook (`onFrameEnded`). Load time.
+ */
+export function guardedScene(host: GameHost, scene: FrameDriver.GameScene): FrameDriver.GameScene {
+  return {
+    frameBegan: (loop, frameDt) => {
+      try {
+        scene.frameBegan(loop, frameDt)
+      } catch (error) {
+        fail(host, message(error))
+      }
+    },
+    step: (dt, now) => {
+      try {
+        scene.step(dt, now)
+      } catch (error) {
+        fail(host, message(error))
+      }
+    },
+    render: (r, alpha) => {
+      try {
+        scene.render(r, alpha)
+      } catch (error) {
+        fail(host, message(error))
+      }
+    },
+    frameEnded: () => {
+      try {
+        scene.frameEnded()
+        if (host.onFrameEnded !== null) host.onFrameEnded()
+      } catch (error) {
+        fail(host, message(error))
+      }
+    },
   }
-  console.error(`[render] The GPU was lost (${reason}). Nothing more will draw; reload the page.`)
 }
 
 /**
@@ -218,7 +297,7 @@ function levelEnded(host: GameHost, level: Level.Level, outcome: Story.LevelOutc
     return
   }
   console.log(`[level] ${level.id} completed: loading ${next.id} while she floats between worlds`)
-  void loadNext(host, next, host.loadGeneration)
+  loadNext(host, next, host.loadGeneration).catch((error: unknown) => fail(host, message(error)))
 }
 
 /**
@@ -230,57 +309,63 @@ function goToLevel(host: GameHost, id: string): void {
   if (level === null) return
   console.log(`[level] the grown-up skipped to ${level.id}`)
   host.loadGeneration += 1
-  void loadNext(host, level, host.loadGeneration, true)
+  loadNext(host, level, host.loadGeneration, true).catch((error: unknown) => fail(host, message(error)))
 }
 
 /**
  * Loads `level`'s files (reusing the shared sprites) and queues its game on the scene, to take
  * over once she has floated between worlds or, with `now`, straight away. Dropped if another
  * load was asked for since (`generation`). The render scale doesn't sample while it loads (the
- * hitches are the loading, not the GPU); the old level's textures are freed once the new one
- * has taken over.
+ * hitches are the loading, not the GPU).
  */
 async function loadNext(host: GameHost, level: Level.Level, generation: number, now = false): Promise<void> {
   const scene = host.scene
   const driver = host.driver
-  if (host.context === null || scene === null || driver === null) return
+  if (host.context === null || scene === null || driver === null || host.failed) return
   if (scene.renderScale !== null) RenderScale.setPaused(scene.renderScale, true)
-  const loader = Texture.createLoader(driver.renderer)
   let assets: Assets.Assets
   try {
-    assets = await Assets.load(level, loader, host.audio, host.assets)
+    // `Assets.load` ends the loader it is given.
+    assets = await Assets.load(level, Texture.createLoader(driver.renderer), host.audio, host.assets)
   } catch (error) {
     console.log(`[level] couldn't load ${level.id}: ${message(error)}; she stays where she is`)
     if (scene.renderScale !== null) RenderScale.setPaused(scene.renderScale, false)
     return
-  } finally {
-    Texture.disposeLoader(loader)
   }
+  if (host.failed) return
   if (generation !== host.loadGeneration) {
-    disposeAssets(assets, host.assets)
+    host.disposeAssets(assets, host.assets)
     return
   }
-  const old = host.assets
   host.assets = assets
+  assetsQueued(host, assets)
   PlayScene.queueNextLevel(scene, now, () => {
     const game = makeGame(host, level, assets)
-    // The old level is never drawn again: the scene swaps it out as this returns.
-    if (old !== null) disposeAssets(old, assets)
+    assetsSwappedIn(host, assets)
     return game
   })
 }
 
 /**
- * Frees the GPU textures of `old` that `kept` doesn't share (the fairy, the elf, Twinkle, the
- * wings and the objects carry over). iOS let ARC free them.
- *
- * NOTE: this is the world package's `Assets.dispose(old, kept)`, which its skeleton doesn't have
- * yet (and only it can reach the level's own textures). Until it lands this frees nothing; at the
- * merge the body becomes `Assets.dispose(old, kept)`.
+ * A level's assets wait to take over: a level queued before them and now replaced (a grown-up
+ * jumped again) is never played, so its textures go, but those the new one holds. Event time.
  */
-function disposeAssets(old: Assets.Assets, kept: Assets.Assets | null): void {
-  void old
-  void kept
+export function assetsQueued(host: GameHost, assets: Assets.Assets): void {
+  const superseded = host.queued
+  host.queued = assets
+  if (superseded !== null && superseded !== assets && superseded !== host.playing) host.disposeAssets(superseded, assets)
+}
+
+/**
+ * The queued level has taken over (its game made at the start of a frame; the old one is never
+ * drawn again): the textures of the level that was playing go, but those the new one holds. Event
+ * time.
+ */
+export function assetsSwappedIn(host: GameHost, assets: Assets.Assets): void {
+  const old = host.playing
+  host.playing = assets
+  if (host.queued === assets) host.queued = null
+  if (old !== null && old !== assets) host.disposeAssets(old, assets)
 }
 
 /** The HUD's controls drive whichever level is playing (spec 13). */
@@ -296,14 +381,17 @@ function wireHud(host: GameHost, scene: PlayScene.PlayScene, audio: GameAudio.Ga
   hud.onLevel = (id) => goToLevel(host, id)
 }
 
+/** The share of the files the progress may show until the load is done. */
+const PROGRESS_CAP = 0.9
+
 /**
  * Reports the start level's downloads to `onLoadProgress` as they finish (web only: the loading
  * card's progress). It watches the page's resource timing for the level's files (`Assets`'
- * required files and the optional ones that are there); returns the function that stops it.
+ * required files and the optional ones that are there), capped at 90 % until `done`.
  */
-function watchProgress(host: GameHost, level: Level.Level): () => void {
+function watchProgress(host: GameHost, level: Level.Level): { stop: () => void; done: () => void } {
   const report = host.onLoadProgress
-  if (report === null || typeof PerformanceObserver === 'undefined') return noop
+  if (report === null || typeof PerformanceObserver === 'undefined') return { stop: noop, done: noop }
   const wanted = new Set<string>()
   const files = Assets.requiredFiles(level).concat(Assets.optionalFiles(level))
   for (const f of files) {
@@ -311,18 +399,26 @@ function watchProgress(host: GameHost, level: Level.Level): () => void {
     if (Bundle.has(path)) wanted.add(new URL(Bundle.url(path), document.baseURI).href)
   }
   const total = wanted.size
-  let done = 0
+  const cap = Math.floor(total * PROGRESS_CAP)
+  let seen = 0
   report(0, total)
   performance.setResourceTimingBufferSize(1000)
   const observer = new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
       if (!wanted.delete(entry.name)) continue
-      done += 1
-      report(done, total)
+      seen += 1
+      report(Math.min(seen, cap), total)
     }
   })
   observer.observe({ type: 'resource' })
-  return () => observer.disconnect()
+  const stop = (): void => observer.disconnect()
+  return {
+    stop,
+    done: () => {
+      stop()
+      report(total, total)
+    },
+  }
 }
 
 function noop(): void {}
