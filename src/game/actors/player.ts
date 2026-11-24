@@ -600,7 +600,9 @@ function stepHorizontal(player: Player, dt: number, rooted: boolean): void {
       : player.axis * (player.running ? Tuning.runSpeed : Tuning.walkSpeed)
     accel = groundOrAirAccel(player, target)
   }
-  player.vx = approach(player.vx, target, accel * dt)
+  // In 32 bits, as her timers: a knock on flat ground slows from 420 to exactly the walk threshold
+  // (12) on the step the hurt ends, which settles to idle in `Float` and to walk in doubles.
+  player.vx = f32(approach(player.vx, target, f32(accel * f32(dt))))
   if (!rooted && player.axis !== 0) player.facing = player.axis > 0 ? 1 : -1
   const p = player.pointTarget
   if (player.state === 'point' && p !== null && Math.abs(p - player.x) > Tuning.pointFaceDistance) {
