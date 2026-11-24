@@ -28,6 +28,8 @@ export function create(): StatsOverlay {
   const r1 = row()
   const fps = cell(r1, 'fps')
   const cpu = cell(r1, 'cpu')
+  // Where "gpu" was: left empty, so every other cell keeps its column.
+  Dom.el('span', 'hud-stats-cell', r1)
   const r2 = row()
   const quads = cell(r2, 'quads')
   const draws = cell(r2, 'draws')

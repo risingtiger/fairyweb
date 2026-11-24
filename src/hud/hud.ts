@@ -11,6 +11,7 @@ import type * as Phrase from '../game/pool/phrase'
 import * as PhraseSettings from '../game/pool/phraseSettings'
 import * as HudModel from './hudModel'
 import * as HudView from './hudView'
+import * as LoadingAndErrorCards from './loadingAndErrorCards'
 
 /**
  * What the HUD's controls do: the closures and bindings the SwiftUI views were given, one field per
@@ -71,10 +72,16 @@ export type Actions = {
   setSounds: (sounds: ReadonlySet<string> | null) => void
   /** A sound's chip (`pool.setSound(_:on:)`). */
   setPoolSound: (sound: string, on: boolean) => void
+  /** A tap on the error card: the web's "close the game and open it again" (a page reload). */
+  reload: () => void
 }
 
 /** The actions the Swift views take on `model` (and its phonics and pool settings). */
 export function actions(model: HudModel.HudModel): Actions {
+  return defaultActions(model)
+}
+
+function defaultActions(model: HudModel.HudModel): Actions {
   return {
     grownUpOk: () => HudModel.grownUpOk(model),
     grownUpNo: () => HudModel.grownUpNo(model),
@@ -111,6 +118,7 @@ export function actions(model: HudModel.HudModel): Actions {
     setUsed: (on, id) => PhraseSettings.setUsed(model.pool, on, id),
     setSounds: (sounds) => PhraseSettings.setSounds(model.pool, sounds),
     setPoolSound: (sound, on) => PhraseSettings.setSound(model.pool, sound, on),
+    reload: () => location.reload(),
   }
 }
 
@@ -125,10 +133,10 @@ export type Hud = {
 
 /**
  * Builds every element of the HUD once inside `root` (the page's `#hud`, over the canvas), wired to
- * `actions`, and brings it in line with `model`. Keeps `model.screenSize`, `isPortrait` and
- * `wingBadgeFrame` up to date from then on (RootView and HudView's geometry readers).
+ * `actions` (by default the Swift views' own, `actions(model)`), and brings it in line with `model`.
+ * Keeps `model.wingBadgeFrame` up to date from then on. Returns the HUD to pass to `update`.
  */
-export function mount(root: HTMLElement, model: HudModel.HudModel, actions: Actions): Hud {
+export function mount(root: HTMLElement, model: HudModel.HudModel, actions: Actions = defaultActions(model)): Hud {
   const view = HudView.create(root, model, actions)
   const stopWatching = HudView.watch(view, model)
   const hud: Hud = { root, model, view, stopWatching }
@@ -143,6 +151,14 @@ export function mount(root: HTMLElement, model: HudModel.HudModel, actions: Acti
  */
 export function update(hud: Hud): void {
   HudView.update(hud.view, hud.model)
+}
+
+/**
+ * How much of the start level has downloaded (`GameHost.onLoadProgress(done, total)`), shown on the
+ * loading card while `model.status` is loading. Event time.
+ */
+export function setLoadProgress(hud: Hud, done: number, total: number): void {
+  LoadingAndErrorCards.setLoadingProgress(hud.view.loading, total > 0 ? done / total : 0)
 }
 
 /** Takes the HUD's elements out of `root` and stops watching the screen. */

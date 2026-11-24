@@ -9,10 +9,9 @@
 // just left of grown-ups, then skip talking and stats under them, top right; the keyboard's corner
 // hint bottom right. At the end of the game everything fades and blurs out under the ending veil.
 //
-// The two screen-wide effects of RootView.swift live here too, as the DOM has no other place for
-// them: the game's blur (and the white over it) for the whiteout, and the blur of the game and the
-// HUD for the ending. Each is one `backdrop-filter` layer that is `display: none` while its value is
-// 0, so it costs nothing until it is used.
+// The ending blurs the in-game HUD (`filter: blur()` on its layer, nothing at all while `ending` is 0)
+// under the EndingVeil's dusk. Blurring the game's canvas for the ending and the whiteout, and the
+// white over it, is RootView.swift's part: the app's boot does it on the canvas (app/main.ts).
 import * as ControlsHelpPanel from './controlsHelpPanel'
 import * as Dom from './dom'
 import * as EndingVeil from './endingVeil'
@@ -41,9 +40,7 @@ export type HudView = {
   readonly root: HTMLElement
   /** Every element this view added to `root`, to take out again. */
   readonly layers: readonly HTMLElement[]
-  readonly whiteout: HTMLElement
-  readonly white: HTMLElement
-  readonly loading: HTMLElement
+  readonly loading: LoadingAndErrorCards.LoadingCard
   readonly error: LoadingAndErrorCards.ErrorCard
   readonly inGame: HTMLElement
   readonly starRow: StarRow.StarRow
@@ -55,7 +52,6 @@ export type HudView = {
   readonly skip: SkipTalkingButton.SkipTalkingButton
   readonly stats: StatsOverlay.StatsOverlay
   readonly keyHint: HTMLElement
-  readonly endingBlur: HTMLElement
   readonly poolWindow: HTMLElement
   readonly phraseTable: PhrasePoolPanels.PhraseTablePanel
   readonly sounds: PhrasePoolPanels.PhonicsSoundsPanel
@@ -76,24 +72,19 @@ export type HudView = {
   poolOpen: boolean
   phrasesShown: boolean | null
   soundsMode: string
+  /** The in-game blur's radius, points, and the dusk's opacity, as written. */
   ending: number
   endingFade: number
-  whiteoutBlur: number
-  whiteoutFade: number
   portrait: boolean
 }
 
 /** Builds the HUD inside `root` (closed panels, loading); `update` brings it in line with `model`. */
 export function create(root: HTMLElement, model: HudModel.HudModel, actions: Hud.Actions): HudView {
-  // RootView: the game's blur and the white over it (the whiteout; the HUD stays sharp above).
-  const whiteout = Dom.el('div', 'hud-whiteout hud-off', root)
-  const white = Dom.el('div', 'hud-white', whiteout)
-
   const safe = Dom.el('div', 'hud-safe', root)
   const loading = LoadingAndErrorCards.createLoadingCard()
-  const error = LoadingAndErrorCards.createErrorCard()
+  const error = LoadingAndErrorCards.createErrorCard(actions.reload)
   const status = Dom.el('div', 'hud-status', safe)
-  status.append(loading, error.root)
+  status.append(loading.root, error.root)
   error.root.classList.add('hud-gone')
 
   const inGame = Dom.el('div', 'hud-in-game hud-gone', safe)
@@ -121,9 +112,6 @@ export function create(root: HTMLElement, model: HudModel.HudModel, actions: Hud
   keyHint.classList.add('hud-gone')
   inGame.appendChild(keyHint)
 
-  // The ending: one blur over the game and the in-game HUD (Swift blurs each by the same radius).
-  const endingBlur = Dom.el('div', 'hud-ending-blur hud-off', root)
-
   const poolSafe = Dom.el('div', 'hud-safe', root)
   const poolWindow = Dom.el('div', 'hud-pool-window hud-gone', poolSafe)
   const dim = Dom.el('div', 'hud-pool-dim', poolWindow)
@@ -141,11 +129,11 @@ export function create(root: HTMLElement, model: HudModel.HudModel, actions: Hud
   root.appendChild(menu.layer)
 
   const view: HudView = {
-    root, layers: [whiteout, safe, endingBlur, poolSafe, veil.root, turn, menu.layer], whiteout, white, loading, error,
-    inGame, starRow, caption, badgeSlot, badge, help, grownUps, skip, stats, keyHint, endingBlur, poolWindow, phraseTable,
+    root, layers: [safe, poolSafe, veil.root, turn, menu.layer], loading, error,
+    inGame, starRow, caption, badgeSlot, badge, help, grownUps, skip, stats, keyHint, poolWindow, phraseTable,
     sounds, veil, turn, menu, actions, dirty: true, status: null, captionShown: false, badgeShown: false, skipShown: false,
     statsShown: false, touch: null, poolOpen: false, phrasesShown: null, soundsMode: '', ending: 0, endingFade: 0,
-    whiteoutBlur: 0, whiteoutFade: 0, portrait: false,
+    portrait: false,
   }
   // Every action starts with a click on one of the HUD's controls (or a menu row): after one, the
   // next update re-reads the pool settings.
@@ -171,14 +159,13 @@ export function update(view: HudView, model: HudModel.HudModel): void {
 function showStatus(view: HudView, status: HudModel.Status['kind']): void {
   const was = view.status
   view.status = status
-  if (was === null || (was === 'loading') !== (status === 'loading')) Dom.present(view.loading, status === 'loading')
+  if (was === null || (was === 'loading') !== (status === 'loading')) Dom.present(view.loading.root, status === 'loading')
   if (was === null || (was === 'error') !== (status === 'error')) Dom.present(view.error.root, status === 'error')
   if (was === null || (was === 'ready') !== (status === 'ready')) Dom.present(view.inGame, status === 'ready')
   if (status === 'ready') return
   // The pool windows and the veils belong to the running game.
   if (view.poolOpen) showPoolWindow(view, false)
   if (view.ending > 0) showEnding(view, 0)
-  if (view.whiteoutBlur > 0 || view.whiteoutFade > 0) showWhiteout(view, 0, 0)
 }
 
 function updateReady(view: HudView, model: HudModel.HudModel): void {
@@ -189,11 +176,7 @@ function updateReady(view: HudView, model: HudModel.HudModel): void {
   GrownUpsPanel.update(view.grownUps, model, view.dirty)
   updateTopRight(view, model)
   updatePoolWindow(view, model)
-  const ending = EndingVeil.blurRadius(model.ending)
-  if (ending !== view.ending) showEnding(view, model.ending)
-  const blur = EndingVeil.blurRadius(Math.max(model.ending, model.whiteout))
-  const fade = model.whiteout > 0 ? Math.min(1, model.whiteout) : 0
-  if (fade !== view.whiteoutFade || (fade > 0 && blur !== view.whiteoutBlur)) showWhiteout(view, fade > 0 ? blur : 0, fade)
+  if (EndingVeil.blurRadius(model.ending) !== view.ending) showEnding(view, model.ending)
 }
 
 // MARK: In-game pieces
@@ -271,61 +254,35 @@ function showPoolWindow(view: HudView, open: boolean): void {
   view.dirty = true
 }
 
-// MARK: The veils
+// MARK: The ending
 
-/** The ending: the game and the in-game HUD blur by `blurRadius(ending)`, the dusk over everything
- *  thickens to `maxFade`. Nothing is drawn (`display: none`) at 0. */
+/** The in-game HUD blurs by `blurRadius(ending)` (Swift `inGame.blur(radius:)`) and the dusk over
+ *  everything thickens to `maxFade`. At 0 there is no filter and no dusk layer. */
 function showEnding(view: HudView, ending: number): void {
   const radius = EndingVeil.blurRadius(ending)
   const fade = EndingVeil.fade(ending)
-  if ((radius > 0) !== (view.ending > 0)) {
-    Dom.flag(view.endingBlur, 'hud-off', radius === 0)
-    Dom.flag(view.veil.root, 'hud-off', radius === 0)
-  }
+  if ((radius > 0) !== (view.ending > 0)) Dom.flag(view.veil.root, 'hud-off', radius === 0)
   view.ending = radius
-  if (radius > 0) view.endingBlur.style.backdropFilter = BLUR[Math.round(radius * BLUR_STEPS)]!
+  view.inGame.style.filter = radius > 0 ? BLUR[Math.round(radius * BLUR_STEPS)]! : ''
   if (fade === view.endingFade) return
   view.endingFade = fade
   view.veil.root.style.opacity = OPACITY[Math.round(fade * 1000)]!
 }
 
-/** The whiteout: the game blurs by `blur` under white at `fade`; the HUD stays sharp. Nothing is
- *  drawn at 0. */
-function showWhiteout(view: HudView, blur: number, fade: number): void {
-  if ((fade > 0) !== (view.whiteoutFade > 0)) Dom.flag(view.whiteout, 'hud-off', fade === 0)
-  if (blur !== view.whiteoutBlur && fade > 0) view.whiteout.style.backdropFilter = BLUR[Math.round(blur * BLUR_STEPS)]!
-  view.whiteoutBlur = blur
-  if (fade !== view.whiteoutFade && fade > 0) view.white.style.opacity = OPACITY[Math.round(fade * 1000)]!
-  view.whiteoutFade = fade
-}
-
 // MARK: Geometry
 
 /**
- * Keeps the model's view of the screen up to date (RootView's `onChange(of: geo.size)` and the
- * badge's `onGeometryChange`): `screenSize` (the whole screen), `isPortrait`, and the wing badge's
- * frame in CSS pixels from the screen's top left (its untransformed layout box: the scale of its
- * entrance is left out). Returns the function that stops watching.
+ * Keeps `model.wingBadgeFrame` up to date (the badge's `onGeometryChange`): the wing badge's frame in
+ * CSS pixels from the screen's top left (its untransformed layout box: the scale of its entrance is
+ * left out), measured when the badge or the screen changes size. (The screen's size and
+ * `isPortrait` are RootView's, set by the app's boot.) Returns the function that stops watching.
  */
 export function watch(view: HudView, model: HudModel.HudModel): () => void {
-  const measureScreen = (): void => {
-    const width = view.root.clientWidth
-    const height = view.root.clientHeight
-    model.screenSize.width = width
-    model.screenSize.height = height
-    const portrait = height > width
-    if (model.isPortrait !== portrait) model.isPortrait = portrait
-    measureBadge(view, model)
-  }
-  const observer = new ResizeObserver(measureScreen)
+  const measure = (): void => measureBadge(view, model)
+  const observer = new ResizeObserver(measure)
   observer.observe(view.root)
-  const badgeObserver = new ResizeObserver(() => measureBadge(view, model))
-  badgeObserver.observe(view.badge.root)
-  measureScreen()
-  return () => {
-    observer.disconnect()
-    badgeObserver.disconnect()
-  }
+  observer.observe(view.badge.root)
+  return () => observer.disconnect()
 }
 
 function measureBadge(view: HudView, model: HudModel.HudModel): void {

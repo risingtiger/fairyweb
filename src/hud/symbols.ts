@@ -13,19 +13,20 @@ export type SymbolName =
 
 /** One drawing: its view box (drawn edge to edge by the ink), the ink's size in em of the font size,
  *  the SVG inside (`MASKID` is replaced by a unique id for the symbols that cut a hole with a mask),
- *  and `pad`, the room a symbol image leaves each side of its ink, in em (measured on the iOS shots:
- *  about 0.08 em). */
-type Drawing = { box: string; width: number; height: number; body: string; pad?: number }
+ *  `pad`, the room a symbol image leaves each side of its ink, in em (measured on the iOS shots:
+ *  about 0.1 em), and `frame`, the image's height when it is taller than the ink (a symbol's image
+ *  is centred on the capitals, so one with ink low down stands taller in a row of text). */
+type Drawing = { box: string; width: number; height: number; body: string; pad?: number; frame?: number }
 
 const STROKE = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"'
 
 const DRAWINGS: Record<SymbolName, Drawing> = {
-  'checkmark': { box: '0 0 100 94', width: 0.9, height: 0.85, body: `<path ${STROKE} stroke-width="13" d="M7 52 L35 84 L93 7"/>` },
-  'xmark': { box: '0 0 100 100', width: 0.82, height: 0.82, body: `<path ${STROKE} stroke-width="12" d="M18 18 L82 82 M82 18 L18 82"/>` },
+  'checkmark': { box: '0 0 100 94', width: 0.95, height: 0.9, body: `<path ${STROKE} stroke-width="13" d="M7 52 L35 84 L93 7"/>` },
+  'xmark': { box: '0 0 100 100', width: 0.86, height: 0.86, body: `<path ${STROKE} stroke-width="12" d="M10 10 L90 90 M90 10 L10 90"/>` },
   'chevron.down': { box: '0 0 100 62', width: 0.885, height: 0.54, body: `<path ${STROKE} stroke-width="15" d="M8 8 L50 54 L92 8"/>` },
   'chevron.up': { box: '0 0 100 62', width: 0.885, height: 0.54, body: `<path ${STROKE} stroke-width="15" d="M8 54 L50 8 L92 54"/>` },
   'chevron.up.chevron.down': {
-    box: '0 0 60 100', width: 0.6, height: 1, body: `<path ${STROKE} stroke-width="10" d="M12 36 L30 17 L48 36 M12 64 L30 83 L48 64"/>`,
+    box: '0 0 60 100', width: 0.68, height: 1, body: `<path ${STROKE} stroke-width="13" d="M7 37 L30 11 L53 37 M7 63 L30 89 L53 63"/>`,
   },
   'person.2.fill': {
     box: '0 0 130 84', width: 1.34, height: 0.875, pad: 0.17,
@@ -39,16 +40,16 @@ const DRAWINGS: Record<SymbolName, Drawing> = {
       + '<circle cx="50" cy="76" r="7" fill="#000"/></mask><circle cx="50" cy="50" r="48" fill="currentColor" mask="url(#MASKID)"/>',
   },
   'map.fill': {
-    box: '0 0 100 90', width: 1.1, height: 0.99,
+    box: '0 0 100 90', width: 1.0, height: 0.875, frame: 1.25, pad: 0.18,
     body: '<path fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round" d="M6 16 L30 6 L30 80 L6 88 Z M37 6 L63 15 L63 88 L37 80 Z M70 15 L94 6 L94 78 L70 88 Z"/>',
   },
   'text.book.closed.fill': {
-    box: '0 0 80 100', width: 0.8, height: 1,
+    box: '0 0 80 100', width: 0.81, height: 1, frame: 1.35, pad: 0.17,
     body: '<mask id="MASKID"><rect width="80" height="100" fill="#fff"/><path stroke="#000" stroke-width="7" stroke-linecap="round" d="M28 26 H58 M28 40 H52 M14 80 H70"/></mask>'
       + '<rect x="6" y="4" width="68" height="92" rx="12" fill="currentColor" mask="url(#MASKID)"/>',
   },
   'tablecells': {
-    box: '0 0 110 84', width: 1.2, height: 0.92,
+    box: '0 0 110 84', width: 1.14, height: 0.93,
     body: `<rect x="6" y="6" width="98" height="72" rx="12" ${STROKE} stroke-width="8"/><path ${STROKE} stroke-width="7" d="M6 30 H104 M6 54 H104 M55 30 V78"/>`,
   },
   'character.bubble.fill': {
@@ -59,7 +60,7 @@ const DRAWINGS: Record<SymbolName, Drawing> = {
   // The symbol is the letters themselves: drawn as text (see `symbol`).
   'textformat.abc': { box: '', width: 0, height: 0, body: '' },
   'checkmark.circle.fill': {
-    box: '0 0 100 100', width: 1.02, height: 1.02,
+    box: '0 0 100 100', width: 0.94, height: 0.94,
     body: '<mask id="MASKID"><rect width="100" height="100" fill="#fff"/><path fill="none" stroke="#000" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M29 52 L44 67 L72 33"/></mask>'
       + '<circle cx="50" cy="50" r="48" fill="currentColor" mask="url(#MASKID)"/>',
   },
@@ -68,20 +69,20 @@ const DRAWINGS: Record<SymbolName, Drawing> = {
     body: '<path fill="currentColor" stroke="currentColor" stroke-width="7" stroke-linejoin="round" d="M6 8 L58 35 L6 62 Z M64 8 L116 35 L64 62 Z"/>',
   },
   'waveform': {
-    box: '0 0 100 100', width: 1.08, height: 1, body: `<path ${STROKE} stroke-width="7" d="M8 42 V58 M22 30 V70 M36 14 V86 M50 26 V74 M64 6 V94 M78 30 V70 M92 42 V58"/>`,
+    box: '0 0 100 100', width: 0.94, height: 1, body: `<path ${STROKE} stroke-width="7" d="M8 42 V58 M22 30 V70 M36 14 V86 M50 26 V74 M64 6 V94 M78 30 V70 M92 42 V58"/>`,
   },
   'speaker.wave.2.fill': {
-    box: '0 0 124 100', width: 1.3, height: 1.05,
+    box: '0 0 124 100', width: 1.12, height: 0.88,
     body: '<path fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round" d="M8 36 H28 L56 12 V88 L28 64 H8 Z"/>'
       + `<path ${STROKE} stroke-width="8" d="M74 34 C82 44 82 56 74 66 M90 20 C106 38 106 62 90 80"/>`,
   },
   'speaker.slash.fill': {
-    box: '0 0 124 100', width: 1.3, height: 1.05,
+    box: '0 0 124 100', width: 1.12, height: 0.88,
     body: '<path fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round" d="M8 36 H28 L56 12 V88 L28 64 H8 Z"/>'
       + `<path ${STROKE} stroke-width="8" d="M10 8 L104 94"/>`,
   },
   'music.note': {
-    box: '0 0 70 100', width: 0.7, height: 1,
+    box: '0 0 70 100', width: 0.59, height: 1,
     body: '<path fill="currentColor" d="M44 6 C44 3 47 2 49 3 L62 9 C65 10 66 12 66 15 V26 C66 29 63 30 61 29 L52 25 V74 C52 87 42 96 29 96 C17 96 8 89 8 79 C8 68 18 61 30 61 C35 61 40 62 44 65 Z"/>',
   },
   'gauge.with.dots.needle.67percent': {
@@ -121,8 +122,8 @@ export function symbol(name: SymbolName, className = ''): HTMLSpanElement {
   const d = DRAWINGS[name]
   const id = d.body.includes('MASKID') ? `hud-mask-${++masks}` : ''
   span.style.width = `${d.width}em`
-  span.style.height = `${d.height}em`
-  span.style.margin = `0 ${d.pad ?? 0.08}em`
-  span.innerHTML = `<svg viewBox="${d.box}" width="100%" height="100%">${d.body.replaceAll('MASKID', id)}</svg>`
+  span.style.height = `${d.frame ?? d.height}em`
+  span.style.margin = `0 ${d.pad ?? 0.1}em`
+  span.innerHTML = `<svg viewBox="${d.box}" width="100%" style="height:${d.height}em">${d.body.replaceAll('MASKID', id)}</svg>`
   return span
 }

@@ -25,6 +25,7 @@ import * as Rng from '../../engine/core/rng'
 import * as PhonicsSettings from '../../game/config/phonicsSettings'
 import * as PhrasePool from '../../game/pool/phrasePool'
 import * as PhraseSettings from '../../game/pool/phraseSettings'
+import * as EndingVeil from '../../hud/endingVeil'
 import * as Hud from '../../hud/hud'
 import * as HudModel from '../../hud/hudModel'
 import * as SentenceOption from '../../hud/sentenceOption'
@@ -65,9 +66,10 @@ function grownUps(m: HudModel.HudModel): void {
 function scrollPanel(fraction: number): (hud: Hud.Hud) => void {
   return (hud) => {
     const panel = hud.view.grownUps.panel
-    requestAnimationFrame(() => {
+    // After the fonts (and `trak`) have settled the panel's height.
+    setTimeout(() => {
       panel.scrollTop = fraction < 0 ? panel.scrollHeight : fraction
-    })
+    }, 800)
   }
 }
 
@@ -92,7 +94,7 @@ const STATES: readonly State[] = [
     },
   },
   { name: '08-phrase-table', safe: SIMULATOR, apply: (m) => { meadow(m, 5); m.showPhrases = true } },
-  { name: '09-phonics-sounds', safe: [0, 0, 20, 0], apply: (m) => { meadow(m, 6); m.showSounds = true } },
+  { name: '09-phonics-sounds', safe: [0, 0, 20, 0], apply: (m) => { meadow(m, 6); setPhonics(m, 'fillGaps', true, true); m.showSounds = true } },
   {
     name: '12-caption', safe: SIMULATOR, apply: (m) => {
       m.status = { kind: 'ready' }
@@ -129,6 +131,7 @@ const STATES: readonly State[] = [
       m.spellLetter = 0
     },
   },
+  { name: 'loading-40', safe: SIMULATOR, apply: (m) => { m.status = { kind: 'loading' } }, after: (hud) => Hud.setLoadProgress(hud, 4, 10) },
   { name: 'error', safe: SIMULATOR, apply: (m) => { m.status = { kind: 'error', message: "This browser can't draw the game: WebGPU isn't available." } } },
   { name: 'turn-sideways', safe: SIMULATOR, apply: (m) => { meadow(m, 8); m.isPortrait = true } },
   { name: 'keyboard', safe: SIMULATOR, apply: (m) => { meadow(m, 8); m.touch = false; m.wingName = 'Purple Wings'; m.wingsWorn = true; m.talking = true; HudModel.setFlight(m, 0.22) } },
@@ -201,11 +204,36 @@ export async function run(root: HTMLElement): Promise<void> {
   if (!params.has('clean')) strip(show)
   if (params.has('trak')) setInterval(() => emulateTracking(root), 200)
   const frame = (): void => {
+    rootView(canvas, model)
     Hud.update(hud)
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
   Object.assign(window, { hudDemo: { model: () => model, hud: () => hud, show, bench: () => bench(hud), veilCost: (s: number) => veilCost(hud, s) } })
+}
+
+let shownBlur = -1
+let shownWhite = -1
+let white: HTMLElement | null = null
+
+/** RootView's part, which the app's boot does over the real canvas: the game blurs by
+ *  `EndingVeil.blurRadius(max(ending, whiteout))` and a white layer under the HUD fades in with the
+ *  whiteout. Here the "game" is the backdrop. */
+function rootView(canvas: HTMLCanvasElement, model: HudModel.HudModel): void {
+  const blur = EndingVeil.blurRadius(Math.max(model.ending, model.whiteout))
+  if (blur !== shownBlur) {
+    shownBlur = blur
+    canvas.style.filter = blur > 0 ? `blur(${blur}px)` : ''
+  }
+  if (model.whiteout === shownWhite) return
+  shownWhite = model.whiteout
+  if (white === null) {
+    white = document.createElement('div')
+    white.style.cssText = 'position:fixed;inset:0;background:#fff;pointer-events:none'
+    canvas.after(white)
+  }
+  white.style.opacity = String(model.whiteout)
+  white.style.display = model.whiteout > 0 ? 'block' : 'none'
 }
 
 function withState(name: string): string {
@@ -305,16 +333,15 @@ async function bench(hud: Hud.Hud): Promise<{ updates: number; microsPerUpdate: 
 }
 
 /**
- * Frame intervals over a full-screen 2D canvas redrawn every frame (so a backdrop filter has to
- * blur anew each frame, as over the game), for each veil setting. Returns mean and 95th-percentile
+ * Frame intervals over the full-screen canvas redrawn every frame (so its blur filter has to run anew
+ * each frame, as over the game), for each veil setting. Returns mean and 95th-percentile
  * intervals, milliseconds, and frames over 20 ms.
  */
 async function veilCost(hud: Hud.Hud, seconds: number): Promise<Record<string, { mean: number; p95: number; slow: number }>> {
-  const canvas = document.createElement('canvas')
+  // The game's own canvas, drawn anew every frame at the full backing size, under the HUD.
+  const canvas = document.querySelector<HTMLCanvasElement>('#game')!
   canvas.width = innerWidth * devicePixelRatio
   canvas.height = innerHeight * devicePixelRatio
-  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1'
-  document.body.prepend(canvas)
   const ctx = canvas.getContext('2d')!
   const out: Record<string, { mean: number; p95: number; slow: number }> = {}
   const settings: [string, number, number][] = [['off', 0, 0], ['ending 0.5', 0.5, 0], ['ending 1', 1, 0], ['whiteout 1', 0, 1]]
@@ -325,7 +352,6 @@ async function veilCost(hud: Hud.Hud, seconds: number): Promise<Record<string, {
   }
   hud.model.ending = 0
   hud.model.whiteout = 0
-  canvas.remove()
   return out
 }
 
@@ -340,6 +366,7 @@ function frames(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, hud: H
       ctx.fillRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = '#fff'
       for (let i = 0; i < 40; i++) ctx.fillRect(((t / 4 + i * 97) % canvas.width), (i * 53) % canvas.height, 60, 60)
+      rootView(document.querySelector<HTMLCanvasElement>('#game')!, hud.model)
       Hud.update(hud)
       if (last >= 0) gaps.push(t - last)
       last = t

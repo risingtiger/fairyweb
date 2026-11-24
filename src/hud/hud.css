@@ -140,6 +140,17 @@ body {
   cursor: default;
 }
 
+/* Controls drawn smaller than a finger (the switches, the segments, the table's cells and boxes, all
+   UIKit's sizes) reach out to a 44 pt target with an invisible margin that takes no room. */
+#hud .hud-switch::before,
+#hud .hud-seg-item::before,
+#hud .hud-phrase-cell::before,
+#hud .hud-phrase-use::before {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+
 #hud p {
   margin: 0;
 }
@@ -161,9 +172,9 @@ body {
 
 /* An SF Symbol look-alike (symbols.ts): sized in em of its font size. */
 .hud-sym {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  line-height: 0;
 }
 
 .hud-sym svg {
@@ -177,8 +188,6 @@ body {
 }
 
 /* The full-screen layers: the whole screen, safe area and all. */
-.hud-whiteout,
-.hud-ending-blur,
 .hud-dusk,
 .hud-turn,
 .hud-menu-layer {
@@ -389,6 +398,31 @@ body {
   pointer-events: none;
 }
 
+.hud-loading {
+  position: relative;
+}
+
+/* The web's download line along the card's foot (it takes no room). */
+.hud-loading-track {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  bottom: 10px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.hud-loading-bar {
+  display: block;
+  height: 100%;
+  background: var(--hud-accent);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.2s ease-out;
+}
+
 .hud-loading-text {
   font-size: 26px;
   font-weight: 700;
@@ -415,6 +449,7 @@ body {
 }
 
 #hud .hud-error {
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1263,6 +1298,7 @@ body {
 /* The icon centred in a 26 pt column, so the three titles line up. */
 #hud .hud-switch-icon {
   width: 26px !important;
+  margin: 0 !important;
   color: var(--hud-accent);
 }
 
@@ -1363,7 +1399,8 @@ body {
   white-space: nowrap;
 }
 
-/* Menu: UIKit's pop-up of 38 pt rows over frosted glass, opening from its button. */
+/* Menu: UIKit's pop-up of 38 pt rows (the plain system font) over frosted glass, opening from its
+   button. Its glass is a look-alike of UIKit's material, tuned by eye against shot 03. */
 .hud-menu-layer {
   pointer-events: auto;
 }
@@ -1380,9 +1417,9 @@ body {
   overscroll-behavior: contain;
   touch-action: pan-y;
   border-radius: 22px;
-  background: rgba(96, 82, 168, 0.62);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  background: rgba(110, 96, 160, 0.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.1);
+  backdrop-filter: blur(24px) saturate(1.1);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
   animation: hud-menu-in var(--hud-spring-32-time) var(--hud-spring-32);
 }
@@ -1401,6 +1438,7 @@ body {
   flex: none;
   min-height: 38px;
   padding: 0 26px 0 20px;
+  font-family: var(--hud-font-plain);
   font-size: 16px;
   color: rgba(255, 255, 255, 0.92);
   white-space: nowrap;
@@ -1648,6 +1686,7 @@ body {
 }
 
 #hud .hud-phrase-cell {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1672,10 +1711,9 @@ body {
 }
 
 #hud .hud-phrase-use {
+  position: relative;
   display: grid;
   place-items: center;
-  min-width: 44px;
-  min-height: 44px;
   font-size: 26px;
   color: var(--hud-muted);
   pointer-events: auto;
@@ -1751,22 +1789,11 @@ body {
   opacity: 0.7;
 }
 
-/* MARK: EndingVeil and the whiteout (their blur radius and opacity are written by HudView) */
-
-.hud-ending-blur,
-.hud-whiteout {
-  pointer-events: none;
-}
+/* MARK: EndingVeil: the dusk over everything (its opacity written by HudView) */
 
 .hud-dusk {
   background: var(--hud-dusk);
   pointer-events: none;
-}
-
-.hud-white {
-  position: absolute;
-  inset: 0;
-  background: #fff;
 }
 
 /* MARK: TurnSidewaysCard */
