@@ -46,7 +46,7 @@ function compact(v: unknown, keep: boolean): unknown {
 }
 const all = compact(await Bun.file(raw).json(), false) as Record<string, unknown>
 const split: Record<string, string[]> = {
-  core: ['rng', 'math', 'gameLoop'], anim: ['animator', 'spriteSheet'], fx: ['particles', 'swarm'], physics: ['terrain'],
+  core: ['rng', 'math', 'gameLoop'], anim: ['animator', 'animatorRuns', 'spriteSheet'], fx: ['particles', 'swarm'], physics: ['terrain'],
   text: ['strokeFont'],
 }
 for (const [folder, keys] of Object.entries(split)) {
