@@ -1,7 +1,6 @@
 // Port of FairyWings/Game/World/ObstacleCourse.swift (FloatingIsland)
-// SKELETON: signatures only
+import { lerp, smooth } from '../../engine/core/math'
 import type * as Span from '../../engine/core/span'
-import { notPorted } from '../notPorted'
 
 /** Spec 2.5 "Floating islands". */
 export const Tuning = {
@@ -63,42 +62,59 @@ export type FloatingIsland = {
  * movedY 0.
  */
 export function create(gap: Span.Span, seed: number, phase: number): FloatingIsland {
-  void [gap, seed, phase]
-  return notPorted('FloatingIsland.init')
+  const from = gap.left - Tuning.overlap + Tuning.reach
+  const to = gap.right + Tuning.overlap - Tuning.reach
+  const run = Math.abs(to - from) / Tuning.speed
+  const start = position(from, to, run, phase)
+  return {
+    from, to, seed, run, period: 2 * (Tuning.rest + run), x: start, prevX: start, time: phase,
+    left: start - Tuning.reach, right: start + Tuning.reach, y: Tuning.surfaceY, moved: 0, movedY: 0,
+  }
 }
 
 /** Where the centre is `t` seconds into the cycle (spec 2.5). */
 export function position(from: number, to: number, run: number, t: number): number {
-  void [from, to, run, t]
-  return notPorted('FloatingIsland.position')
+  const period = 2 * (Tuning.rest + run)
+  let u = t % period
+  if (u < 0) u += period
+  if (u < Tuning.rest) return from
+  u -= Tuning.rest
+  if (u < run) return lerp(from, to, smooth(u / run))
+  u -= run
+  if (u < Tuning.rest) return to
+  u -= Tuning.rest
+  return lerp(from, to, 1 - smooth(Math.min(1, u / run)))
 }
 
 /** True while it waits at the near end (`from`). */
 export function isRestingAtStart(island: FloatingIsland): boolean {
-  void island
-  return notPorted('FloatingIsland.isRestingAtStart')
+  return phaseTime(island) < Tuning.rest
 }
 
 /** True while it waits at the far end (`to`). */
 export function isRestingAtEnd(island: FloatingIsland): boolean {
-  void island
-  return notPorted('FloatingIsland.isRestingAtEnd')
+  const t = phaseTime(island)
+  return t >= Tuning.rest + island.run && t < 2 * Tuning.rest + island.run
 }
 
 /** Seconds into the current round trip. */
 export function phaseTime(island: FloatingIsland): number {
-  void island
-  return notPorted('FloatingIsland.phaseTime')
+  const u = island.time % island.period
+  return u < 0 ? u + island.period : u
 }
 
 /** One step: glide, and remember how far it moved (to carry whoever stands on it). */
 export function update(island: FloatingIsland, dt: number): void {
-  void [island, dt]
-  return notPorted('FloatingIsland.update')
+  island.prevX = island.x
+  island.time += dt
+  island.x = position(island.from, island.to, island.run, island.time)
+  island.moved = island.x - island.prevX
+  // Swift's computed `left`/`right` (the platform's edges follow the centre).
+  island.left = island.x - Tuning.reach
+  island.right = island.x + Tuning.reach
 }
 
 /** The centre x to draw at. */
 export function drawX(island: FloatingIsland, alpha: number): number {
-  void [island, alpha]
-  return notPorted('FloatingIsland.drawX')
+  return lerp(island.prevX, island.x, alpha)
 }

@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Config/AudioMix.swift
-// SKELETON: signatures only
-import type * as SoundBank from '../../engine/audio/soundBank'
-import { notPorted } from '../notPorted'
+import * as SoundBank from '../../engine/audio/soundBank'
 
 /**
  * Every sound effect the game plays, named exactly like the groups in `sounds/sounds.json`
@@ -95,8 +93,13 @@ export const soundsManifest = 'sounds'
  * manifest lacks falls back to "<name>-1.wav". Load time.
  */
 export function soundSpecs(manifest: ReadonlyMap<string, string[]>): Map<SoundName, SoundBank.SoundSpec> {
-  void manifest
-  return notPorted('AudioMix.soundSpecs')
+  const specs = new Map<SoundName, SoundBank.SoundSpec>()
+  for (const name of allSoundNames) {
+    const l = levels.get(name) ?? level(0.5, 0, 0, 1)
+    const takes = manifest.get(name) ?? [`${name}-1.wav`]
+    specs.set(name, SoundBank.soundSpec(takes, l.volume, l.pitchJitter, l.volumeJitter, l.maxVoices))
+  }
+  return specs
 }
 
 /**

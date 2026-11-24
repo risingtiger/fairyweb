@@ -1,9 +1,7 @@
 // Port of FairyWings/Game/Adapters/CeremonyAdapters.swift (CeremonyWingCharm)
-// SKELETON: signatures only
 import type * as Player from '../actors/player'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
-import { notPorted } from '../notPorted'
-import type * as WingCharm from '../prizes/wingCharm'
+import * as WingCharm from '../prizes/wingCharm'
 
 /**
  * The wing charm being given in the ceremony. It's collected (hidden) by touching her while
@@ -15,36 +13,30 @@ export type CeremonyWingCharm = {
 }
 
 export function create(charm: WingCharm.WingCharm, player: Player.Player): CeremonyWingCharm {
-  void [charm, player]
-  return notPorted('CeremonyWingCharm.init')
+  return { charm, player }
 }
 
 export function x(given: CeremonyWingCharm): number {
-  void given
-  return notPorted('CeremonyWingCharm.x')
+  return given.charm.x
 }
 
 export function currentY(given: CeremonyWingCharm): number {
-  void given
-  return notPorted('CeremonyWingCharm.currentY')
+  return WingCharm.currentY(given.charm)
 }
 
 /** The charm's `excitement`, 0 while it is null. */
 export function excitement(given: CeremonyWingCharm): number {
-  void given
-  return notPorted('CeremonyWingCharm.excitement')
+  return given.charm.excitement ?? 0
 }
 
 /** Sets the charm's `excitement` (the Swift setter). */
 export function setExcitement(given: CeremonyWingCharm, value: number): void {
-  void [given, value]
-  return notPorted('CeremonyWingCharm.setExcitement')
+  given.charm.excitement = value
 }
 
 /** Summons the charm to the real player (the ceremony's view of her is not needed). */
-export function summon(given: CeremonyWingCharm, player: SpectacleProtocols.CeremonyPlayer): void {
-  void [given, player]
-  return notPorted('CeremonyWingCharm.summon')
+export function summon(given: CeremonyWingCharm, _player: SpectacleProtocols.CeremonyPlayer): void {
+  WingCharm.summon(given.charm, given.player)
 }
 
 /**
@@ -52,12 +44,17 @@ export function summon(given: CeremonyWingCharm, player: SpectacleProtocols.Cere
  * charm counts as touching.
  */
 export function touchingPlayer(given: CeremonyWingCharm): boolean {
-  void given
-  return notPorted('CeremonyWingCharm.touchingPlayer')
+  return given.charm.collected || WingCharm.touching(given.charm, given.player)
 }
 
 /** The charm as the ceremony's `CeremonyCharm` (the conformance). Event time (the ceremony's start). */
 export function ceremonyCharm(given: CeremonyWingCharm): SpectacleProtocols.CeremonyCharm {
-  void given
-  return notPorted('CeremonyWingCharm.ceremonyCharm')
+  return {
+    x: () => x(given),
+    currentY: () => currentY(given),
+    excitement: () => excitement(given),
+    setExcitement: (value) => setExcitement(given, value),
+    summon: (player) => summon(given, player),
+    touchingPlayer: () => touchingPlayer(given),
+  }
 }

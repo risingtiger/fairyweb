@@ -1,7 +1,4 @@
 // Port of FairyWings/Game/World/Level.swift (CourseDef)
-// SKELETON: signatures only
-// (`none` is data, ported in full)
-import { notPorted } from '../notPorted'
 import type * as Level from './level'
 
 /** An obstacle course as data (spec 2.5): its gaps and the RNG seed for clouds and island timing. */
@@ -18,6 +15,6 @@ export const none: CourseDef = { gaps: [], seed: 0, fieldAhead: 0 }
 
 /** Where the course ends relative to X0 (the right edge of the last gap; 0 with none). */
 export function length(def: CourseDef): number {
-  void def
-  return notPorted('CourseDef.length')
+  const n = def.gaps.length
+  return n === 0 ? 0 : def.gaps[n - 1]!.right
 }

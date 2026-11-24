@@ -1,13 +1,12 @@
 // Port of FairyWings/Game/World/Level.swift
-// SKELETON: signatures only
 import type * as ClosedRange from '../../engine/core/closedRange'
 import type { Vec2 } from '../../engine/core/math'
 import * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
-import type * as ParallaxBackground from '../../engine/render/parallaxBackground'
-import type * as Texture from '../../engine/render/texture'
+import * as ParallaxBackground from '../../engine/render/parallaxBackground'
+import * as ParallaxLayer from '../../engine/render/parallaxLayer'
+import * as Texture from '../../engine/render/texture'
 import * as Player from '../actors/player'
-import { notPorted } from '../notPorted'
 import type * as FlightAbility from '../prizes/flightAbility'
 import type * as Story from '../quest/story'
 import type * as AssetRef from './assetRef'
@@ -239,15 +238,23 @@ export function create(fields: LevelFields): Level {
  * catch her over its gaps).
  */
 export function hasCourse(level: Level): boolean {
-  void level
-  return notPorted('Level.hasCourse')
+  return level.course.gaps.length > 0
 }
 
 /**
  * Builds the engine's parallax background from a level's layers, loading each image once
  * (asynchronously on the web: every layer's texture through `loader`). Load time.
  */
-export function loadBackground(level: Level, loader: Texture.Loader): Promise<ParallaxBackground.ParallaxBackground> {
-  void [level, loader]
-  return notPorted('Level.loadBackground')
+export async function loadBackground(
+  level: Level, loader: Texture.Loader,
+): Promise<ParallaxBackground.ParallaxBackground> {
+  // Every layer repeats in U (the parallax layers are the textures drawn with wrapU), all at once.
+  const textures = await Promise.all(level.layers.map((d) => Texture.loadRepeatingU(loader, `${d.subdirectory}/${d.image}`)))
+  return ParallaxBackground.create(level.layers.map((d, i) => layerOf(d, textures[i]!)))
+}
+
+/** One loaded layer as the engine's `ParallaxLayer`. */
+function layerOf(d: LayerDef, texture: Texture.Texture): ParallaxLayer.ParallaxLayer {
+  return ParallaxLayer.create(texture, d.scale, d.top, d.factorX, d.factorY, d.saturation, d.fog, d.fogAmount, d.fadeTop,
+    d.isGround)
 }
