@@ -243,13 +243,32 @@ export function hasCourse(level: Level): boolean {
 
 /**
  * Builds the engine's parallax background from a level's layers, loading each image once
- * (asynchronously on the web: every layer's texture through `loader`). Load time.
+ * (asynchronously on the web: every layer's texture through `loader`, repeating in U). If one
+ * layer fails the others it made are freed and the error is passed on. Load time. (`Assets.load`
+ * loads the layers itself, a file at a time, and builds the background with `makeBackground`.)
  */
 export async function loadBackground(
   level: Level, loader: Texture.Loader,
 ): Promise<ParallaxBackground.ParallaxBackground> {
-  // Every layer repeats in U (the parallax layers are the textures drawn with wrapU), all at once.
-  const textures = await Promise.all(level.layers.map((d) => Texture.loadRepeatingU(loader, `${d.subdirectory}/${d.image}`)))
+  const loads = await Promise.allSettled(level.layers.map((d) => Texture.loadRepeatingU(loader, layerStem(d))))
+  const failed = loads.find((r) => r.status === 'rejected') ?? null
+  if (failed !== null) {
+    for (const r of loads) if (r.status === 'fulfilled') Texture.dispose(r.value)
+    throw failed.reason
+  }
+  return makeBackground(level, loads.map((r) => (r as PromiseFulfilledResult<Texture.Texture>).value))
+}
+
+/** A layer's image, as the asset index names it ("scenes/meadow/sky"). */
+export function layerStem(d: LayerDef): string {
+  return `${d.subdirectory}/${d.image}`
+}
+
+/**
+ * The parallax background from a level's layers and their loaded textures (one per layer, in
+ * order, each loaded with `Texture.loadRepeatingU`). Load time.
+ */
+export function makeBackground(level: Level, textures: readonly Texture.Texture[]): ParallaxBackground.ParallaxBackground {
   return ParallaxBackground.create(level.layers.map((d, i) => layerOf(d, textures[i]!)))
 }
 
