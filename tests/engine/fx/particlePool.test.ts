@@ -24,15 +24,12 @@ function recordShapes(): { calls: number[][]; restore: () => void } {
   return { calls, restore: () => spy.mockRestore() }
 }
 
-const TOLERANCE = 2e-4
-
-function sameQuad(a: number[], e: number[]): boolean {
-  if (a[0] !== e[0] || a[9] !== e[9]) return false
-  for (let k = 1; k < 12; k++) {
-    if (Math.abs(a[k] - e[k]) > TOLERANCE * Math.max(1, Math.abs(e[k]))) return false
-  }
-  return true
-}
+/**
+ * Positions, velocities, sizes, colours and angles stay doubles (PORTING §5) while Swift's are
+ * Floats integrated over 250 steps: measured worst differences (× max(1, |value|)) are x 1.7e-5,
+ * y 2.6e-5, rotation 1.4e-6, sizes 2.4e-7, fade 1.1e-7, colours 3e-8. 1e-4 leaves a 4× margin.
+ */
+const TOLERANCE = 1e-4
 
 function expectSameQuad(a: number[], e: number[], what: string): void {
   expect([a[0], a[9]]).toEqual([e[0], e[9]]) // shape, blend
@@ -85,7 +82,7 @@ describe('ParticlePool against the Swift engine', () => {
   const dust = [Color.rgba(210, 190, 160, 0.7), Color.rgba(180, 160, 140, 0.6)]
   const override = [Color.rgb(0, 255, 0)]
 
-  test('sprays, a ring, a glow and an emitted particle, drawn over 150 steps', () => {
+  test('sprays, a ring, a glow, emitted particles and lives on step boundaries, drawn over 250 steps', () => {
     const rec = recordShapes()
     restore = rec.restore
     const pool = ParticlePool.create(300)
@@ -145,9 +142,27 @@ describe('ParticlePool against the Swift engine', () => {
     p.fadeOut = 0
     ParticlePool.emit(pool, p)
     counts.push(pool.count)
+    // Lives on step boundaries, where 32-bit and 64-bit ages die on different steps.
+    const boundary = ParticlePool.makeSpray({
+      count: 12, shape: Shape.disc, speed: closed(20, 40), life: closed(0.25, 0.25), size: closed(10, 10), end: closed(10, 10),
+    })
+    ParticlePool.spray(pool, 50, 50, boundary)
+    counts.push(pool.count)
+    ;[0.1, 0.2, 0.25, 0.3, 0.5, 1, 1.5, 2].forEach((life, k) => {
+      const q = ParticlePool.makeParticle(k * 10, -40)
+      q.life = life
+      q.vx = 5
+      q.shape = Shape.box
+      ParticlePool.emit(pool, q)
+    })
+    counts.push(pool.count)
     expect(counts).toEqual(golden.particles.counts)
 
+    // Every particle dies on Swift's step (the count after each of 250 steps), so the swap-remove
+    // order and with it every quad's place in the draw order is Swift's from first to last.
+    // The numbers themselves differ only by Float vs double rounding: see TOLERANCE.
     const snapshots = golden.particles.snapshots
+    const stepCounts: number[] = []
     let next = 0
     const check = (step: number): void => {
       const g = snapshots[next++]
@@ -156,27 +171,23 @@ describe('ParticlePool against the Swift engine', () => {
       rec.calls.length = 0
       ParticlePool.draw(pool, r)
       expect(rec.calls.length).toBe(g.calls.length)
-      if (step < 100) {
-        // Same quads in the same order.
-        rec.calls.forEach((call, i) => expectSameQuad(call, g.calls[i], `step ${step} quad ${i}`))
-        return
-      }
-      // By now Swift's 32-bit ages and these doubles have crossed a lifetime on different steps for a
-      // particle or two, so the swap-remove order differs: the same quads, matched one to one.
-      const unused = new Set(rec.calls.keys())
-      g.calls.forEach((e, i) => {
-        const match = [...unused].find((j) => sameQuad(rec.calls[j], e))
-        if (match === undefined) expect(`step ${step}: quad ${i} ${JSON.stringify(e)}`).toBe('matched')
-        else unused.delete(match)
-      })
+      rec.calls.forEach((call, i) => expectSameQuad(call, g.calls[i], `step ${step} quad ${i}`))
     }
     check(0)
-    for (let s = 1; s <= 150; s++) {
+    for (let s = 1; s <= 250; s++) {
       ParticlePool.update(pool, 1 / 120)
-      if ([1, 5, 30, 60, 100, 150].includes(s)) check(s)
+      stepCounts.push(pool.count)
+      if (s === 1 || s === 5 || s % 10 === 0) check(s)
     }
+    expect(stepCounts).toEqual(golden.particles.stepCounts)
     expect(next).toBe(snapshots.length)
     expect(pool.rng.state).toBe(golden.particles.rngState)
+  })
+
+  test("each life is the Float Swift's rng.range draws (the limit the 32-bit age is compared with)", () => {
+    const pool = ParticlePool.create(64, 99)
+    ParticlePool.spray(pool, 0, 0, ParticlePool.makeSpray({ count: 40, life: closed(0.35, 0.6) }))
+    expect(Array.from(pool.life.subarray(0, 40))).toEqual(golden.particles.lives.map(Math.fround))
   })
 
   test('draw sends every alpha particle before any additive one', () => {
@@ -233,7 +244,7 @@ describe('recipes and particles', () => {
     ParticlePool.emit(pool, p)
     Color.set(scratch, 0, 0, 1, 1)
     expect([pool.red[0], pool.green[0], pool.blue[0], pool.alpha[0]]).toEqual([1, 0, 0, 0.5])
-    expect(pool.life[0]).toBe(0.0001)
+    expect(pool.life[0]).toBe(Math.fround(0.0001))
     expect(pool.fadeOut[0]).toBe(0.001)
     ParticlePool.emit(pool, p)
     ParticlePool.emit(pool, p)

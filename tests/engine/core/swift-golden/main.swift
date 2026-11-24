@@ -201,7 +201,21 @@ do {
         stepCounts.append(pool.count)
         if s == 1 || s == 5 || s % 10 == 0 { snapshot(s) }
     }
-    out["particles"] = ["counts": counts, "stepCounts": stepCounts, "snapshots": snapshots, "rngState": Double(pool.rng.state)]
+    // Each particle's life is the Float `rng.range` draws (the pool's arrays are private, so the
+    // same random sequence is replayed: per particle spread, speed, jitter x and y, life, size,
+    // end, spin, tilt, colour index).
+    let livesPool = ParticlePool(capacity: 64, seed: 99)
+    livesPool.spray(x: 0, y: 0, Spray(count: 40, life: 0.35...0.6))
+    var replay = Rng(seed: 99)
+    var lives: [Double] = []
+    for _ in 0..<40 {
+        for _ in 0..<4 { _ = replay.next() }
+        lives.append(d(replay.range(0.35, 0.6)))
+        for _ in 0..<4 { _ = replay.next() }
+        _ = replay.int(1)
+    }
+    precondition(replay.state == livesPool.rng.state, "the replay drew a different number of values")
+    out["particles"] = ["counts": counts, "stepCounts": stepCounts, "snapshots": snapshots, "rngState": Double(pool.rng.state), "lives": lives]
 }
 
 // MARK: Swarm
