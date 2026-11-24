@@ -4,9 +4,9 @@
 // height, every letter's slot, box and orbs, every word's place) for 23 sentences at 1440, 1820, 700
 // and 1920 wide and two second signs; the orb count of every sentence of the reading pool; 600 steps
 // of a toss with every event (focus, lit, said, touch, excite, celebrate, highlight, blank, reveal,
-// party, hide); and the read-along over a scripted finger. What the sign draws, the word picks and the clue things
-// (ClueThings.swift too) are compared in their own processes (golden.isolated.ts, clueGolden.isolated.ts: they need a
-// recording renderer and stand-ins for other packages' bodies).
+// party, hide); and the read-along over a scripted finger. What the sign draws, the word picks and
+// the clue things (ClueThings.swift too) are compared in their own processes (golden.isolated.ts,
+// clueGolden.isolated.ts: they need a recording renderer and stand-ins for other packages' bodies).
 import { expect, test } from 'bun:test'
 import { lerp } from '../../../src/engine/core/math'
 import * as AABB from '../../../src/engine/physics/aabb'
