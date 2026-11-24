@@ -9,9 +9,12 @@
 //
 // How (as tests/engine/render/allocation.test.ts): after a full collection, JSC's `heapCapacity`
 // grows with every block the allocator takes and only shrinks at the next collection, so it counts
-// what a window of frames allocated. The quietest of five windows of 2 000 frames must be 0: an
+// what a window of frames allocated. The quietest of five windows of 20 000 frames must be 0: an
 // allocation on the frame path shows in every window, while work left running by other test
-// files (timers, promises) can land in one or two of them when the whole suite runs.
+// files (timers, promises) can land in one or two of them when the whole suite runs. Windows of
+// 2 000 frames were too short: one small object a frame could hide in the free cells a collection
+// leaves (measured windows [0, 16384, 0, 0, 0]); over 20 000 frames it shows in every window
+// (about 600 KB each). A control runs the same frames plus one small object each and must fail.
 import { expect, test } from 'bun:test'
 import { heapStats } from 'bun:jsc'
 import * as SpriteSheet from '../../../src/engine/anim/spriteSheet'
@@ -49,6 +52,21 @@ function glide(p: Glider, dt: number): void {
   p.left = x - 185
   p.right = x + 185
 }
+
+/** Five windows of 20 000 frames after a full collection each: how far `heapCapacity` grew. */
+function measure(frame: (f: number) => void, first: number): number[] {
+  const windows: number[] = []
+  for (let w = 0; w < 5; w++) {
+    Bun.gc(true)
+    const before = heapStats().heapCapacity
+    for (let i = 0; i < 20_000; i++) frame(first + w * 20_000 + i)
+    windows.push(heapStats().heapCapacity - before)
+  }
+  return windows
+}
+
+/** Where the control's per-frame object goes (so it cannot be optimised away). */
+const sink: { v: unknown } = { v: null }
 
 test('a frame of actors allocates nothing', async () => {
   const r = Quads.create(null)
@@ -213,15 +231,17 @@ test('a frame of actors allocates nothing', async () => {
   }
 
   for (let f = 0; f < 2400; f++) frame(f) // warm up: JIT, both phases, both wing styles
-  const windows: number[] = []
-  for (let w = 0; w < 5; w++) {
-    Bun.gc(true)
-    const before = heapStats().heapCapacity
-    for (let i = 0; i < 2000; i++) frame(2400 + w * 2000 + i)
-    windows.push(heapStats().heapCapacity - before)
-  }
+  const windows = measure(frame, 2400)
   expect(events).toBeGreaterThan(0)
   expect(Number.isFinite(tipSum)).toBe(true)
   expect(r.quadCount).toBeGreaterThan(10) // she, her wings, the elf, Twinkle and the charm drew
   expect(Math.min(...windows)).toBe(0)
+
+  // The control: the same frames plus one small object each must be caught.
+  const leaky = (f: number): void => {
+    frame(f)
+    sink.v = { f }
+  }
+  for (let f = 0; f < 2400; f++) leaky(102_400 + f)
+  expect(Math.min(...measure(leaky, 104_800))).toBeGreaterThan(0)
 }, 60_000)
