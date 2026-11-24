@@ -429,7 +429,8 @@ export function drawFigures(
     case 'howl': return drawHowl(r, headX, headY, k, alpha, t)
     case 'sing': return drawSong(r, headX, headY, height, k, alpha, t)
     case 'bark': return drawBark(r, headX, headY, size(fa.thing, drawnSize).x, k, alpha, t)
-    case 'splash': return drawSplash(r, x + l.a.u * s, y + (l.a.v - 0.5 * height * l.a.k) * s, size(fa.thing, drawnSize).x, k, alpha, t)
+    case 'splash':
+      return drawSplash(r, x + l.a.u * s, y + (l.a.v - 0.5 * height * l.a.k) * s, size(fa.thing, drawnSize).x, k, alpha, t)
     case 'stomp':
       if (hit > 0) drawStompDust(r, x + l.a.u * s, y + l.a.v * s, hit, k, alpha)
       return
