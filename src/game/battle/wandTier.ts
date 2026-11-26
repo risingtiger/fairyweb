@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Battle/BattleTalk.swift (WandTier)
-// SKELETON: signatures only
 import * as Color from '../../engine/render/color'
-import { notPorted } from '../notPorted'
 
 /**
  * Crystal's wands (docs/level4/DESIGN.md §5): she starts with her own plain one (tier 0) and gets
@@ -33,6 +31,6 @@ export const all: readonly WandTier[] = [
 ]
 
 /** Tier `i` (clamped). Frame path (returns a shared constant). */
-export function at(_i: number): WandTier {
-  return notPorted('WandTier.at')
+export function at(i: number): WandTier {
+  return all[Math.min(Math.max(i, 0), all.length - 1)]
 }
