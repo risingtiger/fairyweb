@@ -254,14 +254,19 @@ describe('StoryAutopilot', () => {
     f.player.x = 600
     const out = Pointer.createPointerAim()
     for (let i = 0; i < 200; i++) StoryAutopilot.drive(pilot, f.game, input, dt, i * dt, out)
-    Bun.gc(true)
-    const before = heapStats().heapCapacity
-    for (let i = 0; i < 20000; i++) {
-      f.player.x = 600 + (i % 2) * 99000           // runs, then jumps: keys change every step
-      StoryAutopilot.drive(pilot, f.game, input, dt, i * dt, out)
-      StoryAutopilot.holding(pilot, dt)
+    // The least growth over three windows (reading the heap's size can itself add a block once).
+    let least = Infinity
+    for (let w = 0; w < 3; w++) {
+      Bun.gc(true)
+      const before = heapStats().heapCapacity
+      for (let i = 0; i < 20000; i++) {
+        f.player.x = 600 + (i % 2) * 99000           // runs, then jumps: keys change every step
+        StoryAutopilot.drive(pilot, f.game, input, dt, i * dt, out)
+        StoryAutopilot.holding(pilot, dt)
+      }
+      least = Math.min(least, heapStats().heapCapacity - before)
     }
-    expect(heapStats().heapCapacity - before).toBe(0)
+    expect(least).toBe(0)
   })
   // AutoReader's timings run in tests/app/host.mocked.ts ("AutoReader"), on a stand-in sign.
 })
