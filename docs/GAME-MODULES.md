@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**207 modules, 2236 exported members, 838 `notPorted` bodies left** (83 modules still marked `// SKELETON`).
+**207 modules, 2235 exported members, 838 `notPorted` bodies left** (83 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -22,7 +22,7 @@ fails while this page is stale). The conventions every module follows are checke
 | reading | 17 | 257 | 181 |
 | pool | 13 | 154 | 0 |
 | fx | 9 | 106 | 0 |
-| climb | 27 | 248 | 48 |
+| climb | 27 | 247 | 48 |
 | climbReading | 9 | 94 | 64 |
 | clouds | 22 | 258 | 165 |
 | battle | 20 | 341 | 228 |
@@ -257,7 +257,7 @@ What modules read from other game modules while they load (top-level code; every
 | `climb/perchDebris` | Game/Climb/PerchPainter.swift (PerchDebris) | 8 | 6 |  |
 | `climb/perchExtra` | Game/Climb/PerchLook.swift (PerchExtra) | 4 | 0 |  |
 | `climb/perchKind` | Game/Climb/PerchLook.swift (PerchKind) | 4 | 0 |  |
-| `climb/perchLook` | Game/Climb/PerchLook.swift | 6 | 0 |  |
+| `climb/perchLook` | Game/Climb/PerchLook.swift | 5 | 0 |  |
 | `climb/perchMetrics` | Game/Climb/Perch.swift (PerchMetrics) | 3 | 0 |  |
 | `climb/perchPainter` | Game/Climb/PerchPainter.swift | 1 | 0 |  |
 | `climb/pilotTarget` | Game/Climb/ClimbPilot.swift (PilotTarget) | 6 | 0 |  |

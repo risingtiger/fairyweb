@@ -45,8 +45,3 @@ export function name(look: PerchLook): string {
   if (look.extra !== 'none') s += ' with a ' + PerchExtra.word(look.extra)
   return s
 }
-
-/** Swift's synthesised `==` (`Hashable`): every field. */
-export function equals(a: PerchLook, b: PerchLook): boolean {
-  return a.kind === b.kind && a.color === b.color && a.big === b.big && a.extra === b.extra
-}
