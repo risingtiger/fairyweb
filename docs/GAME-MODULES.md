@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**207 modules, 2235 exported members, 963 `notPorted` bodies left** (102 modules still marked `// SKELETON`).
+**208 modules, 2236 exported members, 845 `notPorted` bodies left** (91 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -19,15 +19,15 @@ fails while this page is stale). The conventions every module follows are checke
 | config | 3 | 33 | 0 |
 | adapters | 8 | 46 | 0 |
 | quest | 5 | 135 | 102 |
-| reading | 17 | 257 | 181 |
+| reading | 17 | 257 | 72 |
 | pool | 13 | 154 | 0 |
 | fx | 9 | 106 | 0 |
 | climb | 27 | 247 | 163 |
 | climbReading | 9 | 94 | 74 |
-| clouds | 22 | 258 | 165 |
+| clouds | 22 | 258 | 156 |
 | battle | 20 | 341 | 228 |
 | hud | 22 | 163 | 0 |
-| app | 20 | 82 | 50 |
+| app | 21 | 83 | 50 |
 
 ### Swift files with no module
 
@@ -70,7 +70,7 @@ Each is marked by a `NOTE` (or a "Not ported" comment) where it would have been:
 
 ### Import cycles and reads at load
 
-- Cycle: `pool/skySights` ↔ `pool/skySightsFigures`.
+- Cycle: `pool/skySights` ↔ `pool/skySightsFigures` ↔ `reading/clueField` ↔ `reading/clueThing`.
 - Cycle: `quest/climbStory` ↔ `world/tree`.
 
 What modules read from other game modules while they load (top-level code; everything else runs inside functions). None of these is a read inside an import cycle, and every module loads first in a fresh process (tests/game/imports.test.ts):
@@ -185,23 +185,23 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `reading/clueField` | Game/Reading/ClueThings.swift (ClueField) | 11 | 9 | fx/effects, pool/phraseChoice, pool/skySightArt |
-| `reading/clueThing` | Game/Reading/ClueThings.swift (ClueThing) | 34 | 25 | pool/skySight, pool/skySightArt |
+| `reading/clueField` | Game/Reading/ClueThings.swift (ClueField) | 11 | 0 | **fx/effects**, **pool/phraseChoice**, **pool/skySight**, pool/skySightArt |
+| `reading/clueThing` | Game/Reading/ClueThings.swift (ClueThing) | 34 | 0 | **clouds/cloudsArt**, clouds/skyFrame, **fx/effects**, pool/skySight, pool/skySightArt, **pool/skySights**, **pool/skySightsFigures** |
 | `reading/gapRules` | Game/Reading/MarkedSentence.swift (GapRules) | 5 | 0 | **config/phonicsSettings** |
 | `reading/gapSentence` | Game/Reading/GapSentence.swift | 28 | 25 |  |
 | `reading/markedSentence` | Game/Reading/MarkedSentence.swift | 8 | 0 |  |
-| `reading/meadowArt` | Game/Reading/MeadowArt.swift | 8 | 4 | assets, clouds/skyFrame |
-| `reading/orbGlyphs` | Game/Reading/OrbLetter.swift (OrbGlyphs) | 2 | 1 |  |
-| `reading/orbLetter` | Game/Reading/OrbLetter.swift | 16 | 13 |  |
+| `reading/meadowArt` | Game/Reading/MeadowArt.swift | 8 | 0 | assets, **clouds/skyAtlas**, clouds/skyFrame |
+| `reading/orbGlyphs` | Game/Reading/OrbLetter.swift (OrbGlyphs) | 2 | 0 |  |
+| `reading/orbLetter` | Game/Reading/OrbLetter.swift | 16 | 0 |  |
 | `reading/phonicsChallenge` | Game/Reading/PhonicsChallenge.swift | 23 | 19 | fx/wandStream |
-| `reading/readAlong` | Game/Reading/ReadAlong.swift | 15 | 11 | config/phonicsSettings |
+| `reading/readAlong` | Game/Reading/ReadAlong.swift | 15 | 0 | **config/phonicsSettings** |
 | `reading/readingTurn` | Game/Reading/ReadingTurn.swift | 33 | 28 | climbReading/clueProtocols, climbReading/readingCast, config/phonicsSettings, fx/starOrbs, fx/wandStream, pool/phraseChoice, quest/story |
-| `reading/sentenceSign` | Game/Reading/SentenceSign.swift | 44 | 41 |  |
+| `reading/sentenceSign` | Game/Reading/SentenceSign.swift | 44 | 0 |  |
 | `reading/sentences` | Game/Reading/Sentences.swift | 4 | 0 |  |
 | `reading/thingColor` | Game/Reading/Sentences.swift (ThingColor) | 4 | 0 |  |
 | `reading/thingLook` | Game/Reading/Sentences.swift (ThingLook) | 11 | 0 |  |
 | `reading/thingShape` | Game/Reading/Sentences.swift (ThingShape) | 3 | 0 |  |
-| `reading/wordPick` | Game/Reading/WordPick.swift | 8 | 5 |  |
+| `reading/wordPick` | Game/Reading/WordPick.swift | 8 | 0 | **climbReading/climbSentences**, **pool/phrases** |
 
 ### pool: the phrases and their pictures
 
@@ -290,17 +290,17 @@ What modules read from other game modules while they load (top-level code; every
 | `clouds/castleVisit` | Game/Clouds/CastleVisit.swift | 18 | 13 | actors/npc, actors/player, actors/sidekick, assets, fx/effects, fx/spectacleProtocols, quest/voiceCues |
 | `clouds/cloudCourse` | Game/Clouds/CloudCourse.swift | 12 | 7 |  |
 | `clouds/cloudPip` | Game/Clouds/CloudPip.swift | 18 | 15 | actors/npc, **climb/pipWings** |
-| `clouds/cloudsArt` | Game/Clouds/CloudsArt.swift | 16 | 3 |  |
+| `clouds/cloudsArt` | Game/Clouds/CloudsArt.swift | 16 | 0 |  |
 | `clouds/cloudsStory` | Game/Clouds/CloudsStory.swift | 41 | 33 | actors/npc, actors/player, actors/sidekick, **config/audioMix**, config/phonicsSettings, fx/effects, fx/party, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, pool/skySight, prizes/wings, quest/story, quest/voiceCues, reading/gapSentence, reading/phonicsChallenge, reading/readingTurn, world/level |
 | `clouds/dragon` | Game/Clouds/Dragon.swift | 9 | 7 |  |
 | `clouds/freeFlight` | Game/Clouds/TwinkleFairy.swift (FreeFlight) | 3 | 2 |  |
 | `clouds/glide` | Game/Clouds/TwinkleFairy.swift (Glide) | 6 | 5 |  |
 | `clouds/hoverLoop` | Game/Clouds/TwinkleFairy.swift (HoverLoop) | 6 | 3 |  |
-| `clouds/skyAtlas` | Game/Clouds/CloudsArt.swift (SkyAtlas) | 5 | 3 | assets |
+| `clouds/skyAtlas` | Game/Clouds/CloudsArt.swift (SkyAtlas) | 5 | 0 | assets |
 | `clouds/skyCamera` | Game/Clouds/SkyDepth.swift (SkyCamera) | 11 | 9 |  |
 | `clouds/skyCritters` | Game/Clouds/SkyCritters.swift | 10 | 5 |  |
 | `clouds/skyDepth` | Game/Clouds/SkyDepth.swift | 3 | 2 |  |
-| `clouds/skyFrame` | Game/Clouds/CloudsArt.swift (SkyFrame) | 4 | 3 |  |
+| `clouds/skyFrame` | Game/Clouds/CloudsArt.swift (SkyFrame) | 4 | 0 |  |
 | `clouds/skyFrameView` | Game/Clouds/SkyDepth.swift (SkyFrameView) | 9 | 8 |  |
 | `clouds/skyScenery` | Game/Clouds/SkyScenery.swift | 13 | 8 | assets |
 | `clouds/steppingCloud` | Game/Clouds/CloudCourse.swift (SteppingCloud) | 6 | 5 |  |
@@ -376,6 +376,7 @@ What modules read from other game modules while they load (top-level code; every
 | `app/demo/picturesDemo` | — (not a port) | 1 | 0 | assets, **pool/pictureGallery**, **pool/skySightArt**, **reading/meadowArt** |
 | `app/demo/renderDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/selfTest` | — (not a port) | 4 | 0 |  |
+| `app/demo/signDemo` | — (not a port) | 1 | 0 | **reading/readAlong**, **reading/sentenceSign** |
 | `app/dragonsAutopilot` | App/DragonsAutopilot.swift | 8 | 6 | game |
 | `app/finaleAutopilot` | App/FinaleAutopilot.swift | 8 | 6 | game |
 | `app/gameHost` | App/GameHostView.swift (GameHost) | 4 | 3 | gameAudio, world/level, hud/hudModel |
