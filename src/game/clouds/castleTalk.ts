@@ -1,7 +1,6 @@
 // Port of FairyWings/Game/Clouds/CastleTalk.swift
-// SKELETON: signatures only
 // The file's other type, `TalkRunner`, is its own module (talkRunner.ts).
-import { notPorted } from '../notPorted'
+import { f32 } from '../../engine/core/math'
 
 // The talking at Twinkle's castle (docs/level3/DESIGN.md §10.3): who says what, in order. Each
 // line's `seconds` is its recording's length (from `afinfo`): the scene waits that long, the
@@ -12,8 +11,15 @@ import { notPorted } from '../notPorted'
 export type Speaker = 'twinkle' | 'pip' | 'crystal' | 'everyone' | 'dragon' | 'rhonoa'
 
 /** The name a caption shows. */
-export function displayName(_speaker: Speaker): string {
-  return notPorted('CastleTalk.displayName')
+export function displayName(speaker: Speaker): string {
+  switch (speaker) {
+    case 'twinkle': return 'Twinkle'
+    case 'pip': return 'Pip'
+    case 'crystal': return 'Crystal'
+    case 'everyone': return 'Everyone'
+    case 'dragon': return 'The dragon'
+    case 'rhonoa': return 'Rhonoa'
+  }
 }
 
 export type Line = {
@@ -60,7 +66,9 @@ export const dragon: readonly Line[] = [
 /** Every line, preloaded at launch. */
 export const all: readonly Line[] = [...meeting, ...balcony, ...dragon]
 
-/** How long `lines` take, gaps included, seconds. */
-export function length(_lines: readonly Line[]): number {
-  return notPorted('CastleTalk.length')
+/** How long `lines` take, gaps included, seconds (summed in `Float`, as Swift does). */
+export function length(lines: readonly Line[]): number {
+  let sum = 0
+  for (const l of lines) sum = f32(sum + f32(l.seconds))
+  return f32(sum + f32(f32(gap) * Math.max(0, lines.length - 1)))
 }
