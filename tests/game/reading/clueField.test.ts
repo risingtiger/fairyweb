@@ -1,12 +1,19 @@
 // Port of the `ClueFieldTests` in FairyWingsTests/SpectacleTests.swift: the meadow's clue things.
-// The Swift cases lay a field out for every phrase of the pool (`Phrases.all`, `PhraseChoice`,
-// `PhraseWords`, `PhraseSettings`: other packages' bodies and data, not ported yet), so they are
-// written as todos naming what they need; the rules they check that do not need the pool run here
-// on fields laid out by hand (what `start` would do: things 430–600 apart, the target among them).
+// The Swift cases that lay a field out for every phrase of the pool (`Phrases.all`, `PhraseChoice`,
+// `PhraseWords`, `PhraseSettings`: other packages' bodies and data, not ported on this branch) are
+// todos naming what they need; `start` itself is checked against the real Swift for all 48 toy
+// phrases in golden.test.ts. The rules that need no pool run here on fields laid out by hand.
 import { expect, test } from 'bun:test'
+import * as Camera from '../../../src/engine/render/camera'
+import * as Phrase from '../../../src/game/pool/phrase'
+import * as PhraseChoice from '../../../src/game/pool/phraseChoice'
+import * as PhrasePool from '../../../src/game/pool/phrasePool'
+import * as Phrases from '../../../src/game/pool/phrases'
+import * as PhraseSettings from '../../../src/game/pool/phraseSettings'
+import * as PhraseWords from '../../../src/game/pool/phraseWords'
 import * as ClueField from '../../../src/game/reading/clueField'
 import * as ClueThing from '../../../src/game/reading/clueThing'
-import { toySight } from './fixtures'
+import { toyLook, toySight } from './fixtures'
 
 const dt = 1 / 120
 
@@ -27,11 +34,96 @@ function handField(): ClueField.ClueField {
   return f
 }
 
-test.todo('the layout is deterministic (needs pool/phrases data, pool/phraseChoice, pool/phraseWords)', () => {})
-test.todo('layout rules (needs pool/phrases data, pool/phraseChoice, pool/phraseWords)', () => {})
-test.todo('sentence zero layout (needs pool/phrases data, pool/phraseChoice)', () => {})
-test.todo('every thing stays in the lower half of the screen, for every phrase (needs pool/phrases data, ' +
-  'pool/skySightsFigures)', () => {})
+/** Every phrase of the reading pool, in its first word order, its pieces picked with seed 1 (Swift's
+ *  `ClueFieldTests.phrases`). */
+function poolChoices(): PhraseChoice.PhraseChoice[] {
+  const settings = PhraseSettings.create(false, 1)
+  return Phrases.all.map((phrase) => {
+    const words = Phrase.words(phrase, 0)
+    return PhraseChoice.create(phrase, 0, words, PhraseWords.pieces(words, PhrasePool.fewGaps, null, settings.rng))
+  })
+}
+
+const NEEDS_POOL = '(needs pool/phrases data, pool/phraseChoice, pool/phraseWords, pool/phraseSettings)'
+
+test.todo(`the layout is deterministic ${NEEDS_POOL}`, () => {
+  for (const s of poolChoices()) {
+    const a = ClueField.create()
+    const b = ClueField.create()
+    ClueField.start(a, s, 600)
+    ClueField.start(b, s, 600)
+    expect(a.things.map((t) => t.x)).toEqual(b.things.map((t) => t.x))
+    expect(a.things.map((t) => t.sight)).toEqual(b.things.map((t) => t.sight))
+    expect(a.things.map((t) => t.phase)).toEqual(b.things.map((t) => t.phase))
+    // Starting again gives the same layout too (the seed restarts).
+    ClueField.start(a, s, 600)
+    expect(a.things.map((t) => t.x)).toEqual(b.things.map((t) => t.x))
+  }
+})
+
+test.todo(`layout rules ${NEEDS_POOL}`, () => {
+  for (const s of poolChoices()) {
+    const f = ClueField.create()
+    ClueField.start(f, s, 600)
+    expect(f.things.length).toBe(9)
+    expect(f.things[0].homeX).toBe(600)
+    for (let i = 1; i < 9; i++) {
+      const gap = f.things[i].homeX - f.things[i - 1].homeX
+      expect(gap >= 430 && gap <= 600).toBe(true)
+      expect(gap).toBe(Math.round(gap)) // whole-number gaps
+    }
+    // The target is the 4th to 6th thing (index 3...5): 3 to 5 decoys come first.
+    expect(f.targetIndex >= 3 && f.targetIndex <= 5).toBe(true)
+    expect(f.things[f.targetIndex]).toBe(f.target as ClueThing.ClueThing)
+    for (const [i, t] of f.things.entries()) {
+      expect(t.isTarget).toBe(i === f.targetIndex)
+      if (t.isTarget) expect(t.sight).toEqual(PhraseChoice.sight(s))
+      else expect(s.phrase.decoys).toContainEqual(t.sight)
+      // A toy is a toy; any other picture has no toy look.
+      expect(ClueThing.look(t)).toEqual(t.sight.kind.kind === 'toy' ? t.sight.kind.look : null)
+    }
+    // Decoys cycle through the shuffled list: every decoy shows up before any repeats.
+    const decoys = f.things.filter((t) => !t.isTarget).map((t) => t.sight)
+    const shown = decoys.slice(0, Math.min(s.phrase.decoys.length, decoys.length))
+    for (let i = 0; i < shown.length; i++) {
+      for (let j = i + 1; j < shown.length; j++) expect(shown[i]).not.toEqual(shown[j]) // a near miss repeated too soon
+    }
+  }
+})
+
+test.todo(`sentence zero layout ${NEEDS_POOL}`, () => {
+  const zero = poolChoices()[0]
+  const f = ClueField.create()
+  ClueField.start(f, zero, 600)
+  // Pinned so a change to the layout rules (or the RNG) shows up; checked against the real Swift
+  // (golden.json: ClueThings.swift laid out over Swift's own near misses of the big pink ball).
+  expect(f.things.map((t) => Math.trunc(t.x))).toEqual([600, 1129, 1626, 2131, 2645, 3210, 3684, 4188, 4759])
+  expect(f.targetIndex).toBe(4)
+  const again = ClueField.create()
+  ClueField.start(again, zero, 600)
+  expect(again.things.map((t) => Math.trunc(t.x))).toEqual(f.things.map((t) => Math.trunc(t.x)))
+  expect(f.target?.sight).toEqual(PhraseChoice.sight(zero))
+  expect(f.target === null ? null : ClueThing.look(f.target)).toEqual(toyLook('ball', 'pink', { big: true }))
+})
+
+test.todo(`every thing stays in the lower half of the screen, for every phrase ${NEEDS_POOL}, pool/skySightsFigures`, () => {
+  const middle = -Camera.Tuning.restY
+  for (const sentence of poolChoices()) {
+    const f = ClueField.create()
+    ClueField.start(f, sentence, 600)
+    for (const thing of f.things) {
+      let highest = 0
+      for (let i = 0; i < 240; i++) {
+        highest = Math.max(highest, -ClueThing.centreYAt(thing, i / 120, 0) + ClueThing.size(thing) / 2)
+      }
+      expect(highest).toBeLessThan(middle)
+    }
+    const target = f.target as ClueThing.ClueThing
+    ClueField.catchRight(f, target)
+    for (let i = 0; i < Math.trunc(1.4 * 120); i++) ClueField.update(f, dt, -10_000)
+    expect(-target.centreY + ClueThing.size(target) / 2).toBeLessThan(middle) // opened
+  }
+})
 
 test('in front picks the nearest thing ahead', () => {
   const f = handField() // nothing high

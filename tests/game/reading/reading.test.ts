@@ -1,11 +1,16 @@
 // Port of FairyWingsTests/ReadingTests.swift: the read-along rules (spec 7.6), the sign's layout and
 // hit testing (spec 7.5), the lighter orb letters (≤ 56 orbs a letter, ≤ 1 200 a sentence). The
-// wand stream's and the star orbs' cases need fx/wandStream and fx/starOrbs (other packages); the
-// reading frame's cost is measured in allocation.test.ts.
+// wand stream's and the star orbs' cases need fx/wandStream and fx/starOrbs (other packages: todos);
+// the reading frame's cost is measured in allocation.test.ts.
 import { beforeEach, expect, test } from 'bun:test'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
 import { lerp, type Vec2 } from '../../../src/engine/core/math'
 import * as StrokeFont from '../../../src/engine/text/strokeFont'
+import * as ClimbSentences from '../../../src/game/climbReading/climbSentences'
+import * as PhonicsSettings from '../../../src/game/config/phonicsSettings'
+import * as StarOrbs from '../../../src/game/fx/starOrbs'
+import * as WandStream from '../../../src/game/fx/wandStream'
+import * as Phrases from '../../../src/game/pool/phrases'
 import * as AABB from '../../../src/engine/physics/aabb'
 import * as OrbGlyphs from '../../../src/game/reading/orbGlyphs'
 import * as ReadAlong from '../../../src/game/reading/readAlong'
@@ -85,7 +90,35 @@ test('only the current letter is underlined, then the whole word', () => {
 })
 
 test.todo('letters that sound as one are read as one when the grown-up chooses (needs config/phonicsSettings)', () => {
-  // PhonicsSettings.create, setGroupSounds, soundLength and sounds are another package's bodies.
+  const sign = makeSign(['The', 'Sheep', 'Sing'])
+  const settings = PhonicsSettings.create()
+  const reader = ReadAlong.create(sign)
+  reader.settings = settings
+  ReadAlong.begin(reader, 1)
+  expect(reader.soundCount).toBe(5) // every letter on its own by default
+  PhonicsSettings.setGroupSounds(settings, true)
+  ReadAlong.begin(reader, 1) // "Sheep": sh, ee, p
+  expect(reader.soundCount).toBe(3)
+  expect(sign.focusFirst).toBe(3)
+  expect(sign.focusCount).toBe(2) // s and h underlined together
+  ReadAlong.update(reader, tap(sign, 4)) // the h lights the whole sound
+  expect(reader.lit).toBe(3)
+  expect(sign.lit).toBe(3)
+  expect(sign.litCount).toBe(2)
+  expect(ReadAlong.confirm(reader)).toBe('sound')
+  expect(sign.focusFirst).toBe(5)
+  expect(sign.focusCount).toBe(2) // then e and e
+  ReadAlong.update(reader, tap(sign, 5))
+  ReadAlong.confirm(reader)
+  expect(sign.focusFirst).toBe(7)
+  expect(sign.focusCount).toBe(1) // then p
+  ReadAlong.update(reader, tap(sign, 7))
+  ReadAlong.confirm(reader)
+  expect(reader.step).toBe('word')
+  ReadAlong.begin(reader, 2) // "Sing": s, ing
+  expect(reader.soundCount).toBe(2) // the longest match wins: ing
+  expect(PhonicsSettings.sounds('Quick', true).map((s) => s.count)).toEqual([2, 1, 2])
+  expect(PhonicsSettings.sounds('Quick', false).length).toBe(5)
 })
 
 test('only the current letter can light', () => {
@@ -419,13 +452,66 @@ test('every spec sentence stays inside the orb budget', () => {
   }
 })
 
+// (Until the pool's data is ported, golden.test.ts runs the same check over the pool's sentences
+// read from the Swift source.)
 test.todo('every sentence of the reading pool stays inside the orb budget (needs pool/phrases data, ' +
   'climbReading/climbSentences finals)', () => {
-  // Swift: spec 7.1's, then Phrases.all's variants and ClimbSentences.finals' texts; the longest
-  // > 500 orbs. The same check runs over the pool's sentences read from the Swift source in
-  // golden.test.ts until the pool's data is ported.
+  const sign = SentenceSign.create()
+  let most = 0
+  const texts = [...specSentences, ...Phrases.all.flatMap((p) => p.variants), ...ClimbSentences.finals.map((f) => f.text)]
+  expect(texts.length).toBeGreaterThan(specSentences.length + 200)
+  for (const s of texts) {
+    SentenceSign.setSentence(sign, s.split(' '))
+    expect(SentenceSign.orbCount(sign)).toBeLessThanOrEqual(1200)
+    most = Math.max(most, SentenceSign.orbCount(sign))
+  }
+  expect(most).toBeGreaterThan(500) // still a full sentence of light
 })
 
-test.todo('the wand stream reaches out, splashes and lets go (needs fx/wandStream)', () => {})
+test.todo('the wand stream reaches out, splashes and lets go (needs fx/wandStream)', () => {
+  const stream = WandStream.create()
+  const target = { x: -200, y: -300 }
+  expect(WandStream.active(stream)).toBe(false)
+  for (let i = 0; i < 18; i++) WandStream.update(stream, dt, -500, 300, target)
+  expect(WandStream.active(stream)).toBe(true)
+  expect(Math.abs(stream.reach - (18 * dt) / 0.3)).toBeLessThanOrEqual(0.01)
+  for (let i = 0; i < 30; i++) WandStream.update(stream, dt, -500, 300, target)
+  expect(stream.reach).toBe(1)
+  const before = stream.particles.count
+  expect(before).toBeGreaterThan(6) // the splash and some shed glints
+  WandStream.update(stream, dt, -500, 300, null)
+  expect(WandStream.active(stream)).toBe(false)
+  expect(stream.reach).toBe(0)
+  expect(stream.particles.count).toBeGreaterThan(before + 30) // the lights turn into sparkles
+})
 
-test.todo('star orbs pop, wait and swirl (needs fx/starOrbs)', () => {})
+test.todo('star orbs pop, wait and swirl (needs fx/starOrbs)', () => {
+  const orbs = StarOrbs.create()
+  const p = { x: 0, y: 0 }
+  const distance = (i: number, x: number, y: number): number => {
+    StarOrbs.position(orbs, i, 1, p)
+    return Math.hypot(p.x - x, p.y - y)
+  }
+  StarOrbs.pop(orbs, 0, -100, 0, 0)
+  expect(orbs.count).toBe(1)
+  expect(StarOrbs.waiting(orbs)).toBe(true)
+  for (let i = 0; i < 240; i++) StarOrbs.update(orbs, dt, 500, 300)
+  expect(distance(0, 0, 0)).toBeLessThan(20) // waits bobbing at home
+  StarOrbs.roundUp(orbs)
+  expect(StarOrbs.waiting(orbs)).toBe(false)
+  StarOrbs.pop(orbs, 100, -100, 100, 0)
+  StarOrbs.pop(orbs, 200, -100, 200, 0) // the waiting one is rounded up first
+  expect(orbs.count).toBe(3)
+  expect(StarOrbs.swirling(orbs)).toBe(2)
+  StarOrbs.roundUp(orbs)
+  for (let i = 0; i < 600; i++) StarOrbs.update(orbs, dt, 500, 300)
+  for (let i = 0; i < orbs.count; i++) expect(distance(i, 500, 300)).toBeLessThan(320) // swirls round Twinkle
+  StarOrbs.escort(orbs, -800, -200, 300, 2)
+  for (let i = 0; i < 600; i++) StarOrbs.update(orbs, dt, 500, 300)
+  for (let i = 0; i < orbs.count; i++) expect(distance(i, -800, -200)).toBeLessThan(distance(i, 500, 300)) // follows the escort
+  StarOrbs.clearEscort(orbs)
+  StarOrbs.fling(orbs, -800, -200, 2000)
+  StarOrbs.update(orbs, dt, 500, 300)
+  StarOrbs.clear(orbs)
+  expect(orbs.count).toBe(0)
+})
