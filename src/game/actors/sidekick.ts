@@ -173,7 +173,7 @@ export function reacting(star: Sidekick): boolean {
   return star.reaction !== null
 }
 
-// Timers count in 32 bits (docs/PORTING.md §5): `reactionLeft` (a 0.5 s reaction is 60 steps).
+// Timers count in 32 bits (docs/PORTING.md §5): `reactionLeft` (a 0.5 s reaction shows 61 steps on iOS, 60 in doubles).
 
 /** One step: follow her on springs, pick the expression, shed trail sparkles. */
 export function update(star: Sidekick, dt: number, player: Player.Player): void {
