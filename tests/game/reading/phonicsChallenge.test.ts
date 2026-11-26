@@ -490,3 +490,34 @@ test.todo(`the stream and the sparkles first, then the sounds far to near, each 
   expect(all[ring[0] - 1].shape).toBe(Shape.disc)
   expect(all[ring[0] + 1].shape).toBe(Shape.orb)
 })
+
+test.todo(`a timer that lands exactly on its limit: the first sound leaves, a burst and a passed sound's grace don't end yet (${NEEDS})`, () => {
+  // One step as long as the limit lands on it exactly (Float), pinning Swift's `<= 0` and `>`.
+  const ch = PhonicsChallenge.create()
+  PhonicsChallenge.startRound(ch, 0, 0)
+  PhonicsChallenge.update(ch, 0.4, 0.4, null, null, 0, 0)
+  expect(ch.sent).toBe(1)
+  // A burst: exactly 0.7 s on it is still there; a moment more and it's gone.
+  const clock = { now: 1 }
+  const t = untilCandidate(ch, clock)
+  if (t === null) throw new Error('no sound')
+  PhonicsChallenge.update(ch, dt, clock.now, press(t.x, t.y, clock.now), null, 0, 0)
+  const it = ch.items[ch.picked]
+  PhonicsChallenge.grownUpOk(ch)
+  PhonicsChallenge.update(ch, 0.7, clock.now, null, null, 0, 0)
+  expect(it.used).toBe(true)
+  PhonicsChallenge.update(ch, 1e-6, clock.now, null, null, 0, 0)
+  expect(it.used).toBe(false)
+  // A sound rushing past: passed with exactly 0.9 s of grace counted, it stays; a moment more, gone.
+  const p = PhonicsChallenge.create()
+  PhonicsChallenge.startPieces(p, ['B'], 0)
+  let k = 0
+  while (!p.items.some((x) => x.used && x.delta < 0.3)) PhonicsChallenge.update(p, dt, ++k * dt, null, null, 0, 0)
+  const b = p.items.find((x) => x.used)
+  if (b === undefined) throw new Error('no sound')
+  PhonicsChallenge.update(p, PhonicsChallenge.Tuning.grace, k * dt, null, null, 0, 0)
+  expect(b.passed).toBe(true)
+  expect(b.used).toBe(true)
+  PhonicsChallenge.update(p, 1e-6, k * dt, null, null, 0, 0)
+  expect(b.used).toBe(false)
+})

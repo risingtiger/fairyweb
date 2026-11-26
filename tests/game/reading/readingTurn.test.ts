@@ -692,6 +692,18 @@ test.todo(`the screen: the shade, the sign's backdrop, the wand stream, the sign
   const gaps = drawnInOrder(g)
   expect([gaps.parts[0].length, gaps.parts[4].length, gaps.parts[5].length].every((n) => n > 0)).toBe(true)
   expect(gaps.all).toEqual(gaps.parts.flat())
+  // Switched to the gaps way part way through: the shade coming up over the whole sentence's
+  // backdrop as that fades away.
+  const s = rig()
+  const way = settings(null)
+  ReadingTurn.setSettings(s.turn, way)
+  reading(s)
+  PhonicsSettings.setMode(way, 'fillGaps')
+  s.step(0.25)
+  expect(s.turn.phase).toBe('fly')
+  const switched = drawnInOrder(s)
+  expect([switched.parts[0].length, switched.parts[1].length].every((n) => n > 0)).toBe(true)
+  expect(switched.all).toEqual(switched.parts.flat())
 })
 
 // MARK: From afar (CompanionTests.swift, at the turn: `confirm` stays for the HUD's ✓)
@@ -771,4 +783,42 @@ test.todo(`confirming the sentence while the letters fly fills every gap (${NEED
   expect(r.turn.phase).toBe('allRead')
   expect(GapSentence.gapsLeft(r.turn.gaps)).toBe(0)
   expect(r.turn.stars).toBe(ReadingTurn.starGoal(r.turn))
+})
+
+test.todo(`a timer that lands exactly on its limit: the cheers and the dissolve end, the letters' wait doesn't yet, the star comes (${NEEDS_GAPS})`, () => {
+  // One step as long as the limit lands on it exactly (Float: f32(0) + f32(limit) is f32(limit)), so
+  // these pin each comparison (Swift's `>=`, `>`, `<= 0`) where the 1/120 steps never land on it.
+  const r = rig()
+  const stepBy = (step: number): void => {
+    r.now += step
+    ReadingTurn.update(r.turn, step, r.now, r.view, null, null)
+  }
+  reading(r)
+  ReadingTurn.confirm(r.turn, 'word')
+  stepBy(ReadingQuest.Tuning.starRise) // the star pops and its 1.1 s run out in the one step: `<= 0`
+  expect(r.turn.phase).toBe('wordCheer')
+  expect(r.turn.stars).toBe(1)
+  stepBy(ReadingQuest.Tuning.wordCheerFor) // exactly 0.2: `>=`, the next word
+  expect(r.turn.phase).toBe('read')
+  ReadingTurn.confirm(r.turn, 'sentence')
+  r.step(dt)
+  expect(r.turn.phase).toBe('allRead')
+  stepBy(ReadingTurn.Tuning.allReadFor)
+  expect(r.turn.phase).toBe('dissolve')
+  stepBy(ReadingTurn.Tuning.dissolveFor)
+  expect(r.turn.phase).toBe('done')
+  // The letters all caught: exactly 0.8 s later it still waits (`>`), a moment more and it rises.
+  const g = rig()
+  ReadingTurn.setSettings(g.turn, settings('fillGaps'))
+  ReadingTurn.prepare(g.turn, 'a-big-pink-ball', WORDS, PIECES)
+  ReadingTurn.toss(g.turn, g.view)
+  stepsUntil(g, () => {
+    ReadingTurn.confirm(g.turn, 'letters')
+    return g.turn.flying.phase === 'finished'
+  })
+  g.now += ReadingTurn.Tuning.sentenceAfter
+  ReadingTurn.update(g.turn, ReadingTurn.Tuning.sentenceAfter, g.now, g.view, null, null)
+  expect(g.turn.phase).toBe('fly')
+  ReadingTurn.update(g.turn, 1e-6, g.now, g.view, null, null)
+  expect(g.turn.phase).toBe('rise')
 })

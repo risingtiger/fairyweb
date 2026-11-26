@@ -484,9 +484,29 @@ test.todo(`pick the word: the slot, then each word's dark plate, its glow, then 
   expect(plates.length).toBe(3)
   expect(slot[0]).toBeLessThan(plates[0])
   expect(all[slot[0] + 1].shape).toBe(Shape.glow) // the slot's glow with it
+  expect(Math.min(...where(all, (q) => q.shape === Shape.orb))).toBeGreaterThan(slot[0] + 1) // under the sentence's letters
   for (const p of plates) {
     expect(all[p + 1].shape).toBe(Shape.glow)
     expect(hasColour(all[p + 1], 255, 220, 250)).toBe(true)
     expect(all[p + 2].shape).toBe(Shape.disc)
   }
+})
+
+test.todo(`a timer that lands exactly on its limit ends: the cheer, a piece's flight back (${NEEDS_SIGN})`, () => {
+  // One step as long as the limit lands on it exactly (Float), pinning Swift's `>=`.
+  const d = filling()
+  const g = d.g
+  const from = right(g)
+  d.step(dt, { x: from.x, y: from.y, pressX: from.x, pressY: from.y, pressed: true, pressedAt: d.now + 0.001 })
+  expect(GapSentence.isDragging(g)).toBe(true)
+  const i = g.dragging
+  GapSentence.update(g, GapSentence.Tuning.backFor, d.now, null, null, 1440) // let go away from the gap
+  expect(g.tiles[i].mode).toBe('tray') // back on the step its 0.4 s are up
+  for (let k = 0; k < PIECES.length; k++) {
+    GapSentence.fillCurrent(g)
+    d.step(0.5)
+  }
+  GapSentence.grownUpOk(g)
+  GapSentence.update(g, GapSentence.Tuning.cheerFor, d.now, null, null, 1440)
+  expect(g.phase).toBe('done')
 })
