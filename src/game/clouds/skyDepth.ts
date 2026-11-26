@@ -1,6 +1,4 @@
 // Port of FairyWings/Game/Clouds/SkyDepth.swift
-// SKELETON: signatures only
-import { notPorted } from '../notPorted'
 
 // The fake depth of the cloud level (docs/level3/DESIGN.md §2). Every row of clouds is a flat 2D
 // world of its own (x right, y down, the clouds' tops near y = 0), set at a **depth**: row k at
@@ -28,11 +26,11 @@ export const Tuning = {
 } as const
 
 /** How many times its size something `delta` rows ahead of the camera is drawn. Frame path. */
-export function scale(_delta: number): number {
-  return notPorted('SkyDepth.scale')
+export function scale(delta: number): number {
+  return (1 + Tuning.z0) / (Math.max(delta, Tuning.nearest) + Tuning.z0)
 }
 
 /** How many rows ahead something drawn `s` times its size is (`scale`'s inverse). Frame path. */
-export function delta(_s: number): number {
-  return notPorted('SkyDepth.delta')
+export function delta(s: number): number {
+  return (1 + Tuning.z0) / Math.max(s, 0.001) - Tuning.z0
 }
