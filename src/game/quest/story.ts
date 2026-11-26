@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/Quest/Story.swift
-// SKELETON: signatures only
 import type * as InputState from '../../engine/input/inputState'
 import type * as Pointer from '../../engine/input/pointer'
 import type * as Terrain from '../../engine/physics/terrain'
@@ -22,7 +21,6 @@ import type * as LeftWall from '../world/leftWall'
 import type * as Level from '../world/level'
 import type * as LevelExit from '../world/levelExit'
 import type * as ObstacleCourse from '../world/obstacleCourse'
-import { notPorted } from '../notPorted'
 import type * as VoiceCues from './voiceCues'
 import type * as PhraseChoice from '../pool/phraseChoice'
 
@@ -48,14 +46,12 @@ export type QuestView = {
 
 /** Swift `QuestView(x:y:width:height:)`. Load or event time. */
 export function createQuestView(x: number, y: number, width: number, height = 1080): QuestView {
-  void [x, y, width, height]
-  return notPorted('QuestView.init')
+  return { x, y, width, height }
 }
 
 /** Swift `QuestView(_ view: CameraView)`: a new record. Load or event time. */
 export function createQuestViewCamera(view: Camera.CameraView): QuestView {
-  void view
-  return notPorted('QuestView.initCamera')
+  return { x: view.x, y: view.y, width: view.width, height: view.height }
 }
 
 /**
@@ -63,8 +59,11 @@ export function createQuestViewCamera(view: Camera.CameraView): QuestView {
  * keeps) and returns it. The clouds' and the fights' `update` make one every step.
  */
 export function setQuestView(out: QuestView, x: number, y: number, width: number, height = 1080): QuestView {
-  void [out, x, y, width, height]
-  return notPorted('QuestView.set')
+  out.x = x
+  out.y = y
+  out.width = width
+  out.height = height
+  return out
 }
 
 /**
@@ -72,8 +71,7 @@ export function setQuestView(out: QuestView, x: number, y: number, width: number
  * caller keeps) and returns it. `Game.step` makes one of these every step.
  */
 export function setQuestViewCamera(out: QuestView, view: Camera.CameraView): QuestView {
-  void [out, view]
-  return notPorted('QuestView.setCamera')
+  return setQuestView(out, view.x, view.y, view.width, view.height)
 }
 
 /**
@@ -292,17 +290,114 @@ export const StoryDefaults = {
  * `drawWorldAlpha`. Load time.
  */
 export function withDefaults(parts: StoryParts): Story {
-  void parts
-  return notPorted('Story.withDefaults')
+  const story: Story = {
+    start: parts.start,
+    update: parts.update,
+    makeCamera: parts.makeCamera ?? noCamera,
+    starSwirl: parts.starSwirl ?? noStarSwirl,
+    beforePlayer: parts.beforePlayer ?? nothingDt,
+    afterPlayer: parts.afterPlayer ?? nothingDt,
+    cameraTarget: parts.cameraTarget ?? baseTarget,
+    drawBackdrop: parts.drawBackdrop ?? keepParallax,
+    // The default draws the meadow's form, without the view (made once, so no closure per frame).
+    drawWorld: parts.drawWorld ?? ((r, _view, alpha) => story.drawWorldAlpha(r, alpha)),
+    drawWorldAlpha: parts.drawWorldAlpha ?? nothingDrawn,
+    drawFront: parts.drawFront ?? nothingInFront,
+    drawScreen: parts.drawScreen ?? nothingDrawn,
+    phaseNames: parts.phaseNames ?? defaultPhaseNames,
+    phaseIndex: parts.phaseIndex ?? zero,
+    phaseTime: parts.phaseTime ?? zero,
+    talking: parts.talking ?? no,
+    skipTalk: parts.skipTalk ?? nothing,
+    grownUpOk: parts.grownUpOk ?? nothing,
+    grownUpNo: parts.grownUpNo ?? nothing,
+    canSkipReading: parts.canSkipReading ?? no,
+    skipReading: parts.skipReading ?? nothing,
+    confirmReading: parts.confirmReading ?? nothingConfirmed,
+    readingMode: parts.readingMode ?? wholeSentence,
+    wantsPad: parts.wantsPad ?? no,
+    musicSet: parts.musicSet ?? levelMusic,
+    musicHushed: parts.musicHushed ?? no,
+    ending: parts.ending ?? zero,
+    whiteout: parts.whiteout ?? zero,
+    attacked: parts.attacked ?? nothingFacing,
+    captured: parts.captured ?? nothingFacing,
+  }
+  return story
 }
+
+// The Swift protocol extension's defaults.
+
+/** The meadow's side-scrolling camera. */
+function noCamera(_level: Level.Level): Camera.LevelCamera | null {
+  return null
+}
+
+/** No stars to swirl. */
+function noStarSwirl(): StarOrbs.StarOrbs | null {
+  return null
+}
+
+function nothingDt(_dt: number): void {}
+
+/** The game's own target, unchanged (copied into `out`, field by field). */
+function baseTarget(base: Camera.CameraTarget, out: Camera.CameraTarget): Camera.CameraTarget {
+  out.x = base.x
+  out.y = base.y
+  out.vx = base.vx
+  out.facing = base.facing
+  out.frozen = base.frozen
+  out.flying = base.flying
+  out.ceremonyY = base.ceremonyY
+  return out
+}
+
+/** Keeps the level's parallax layers. */
+function keepParallax(_r: Quads.Quads, _view: Camera.CameraView, _alpha: number): boolean {
+  return false
+}
+
+function nothingDrawn(_r: Quads.Quads, _alpha: number): void {}
+
+function nothingInFront(_r: Quads.Quads, _view: Camera.CameraView, _alpha: number): void {}
+
+/** One phase, "play". */
+function defaultPhaseNames(): readonly string[] {
+  return StoryDefaults.phaseNames
+}
+
+function zero(): number {
+  return 0
+}
+
+function no(): boolean {
+  return false
+}
+
+function nothing(): void {}
+
+function nothingConfirmed(_what: ReadingTurn.ReadingConfirm): void {}
+
+/** The whole sentence, word by word. */
+function wholeSentence(): PhonicsSettings.ReadingMode {
+  return 'wholeSentence'
+}
+
+/** The level's own music, at its usual level. */
+function levelMusic(): string | null {
+  return null
+}
+
+function nothingFacing(_facing: number): void {}
 
 /**
  * The current phase's name (for logs and the autopilot's beats): `phaseNames()[phaseIndex()]`, or
  * "" when out of range. Allocates nothing. (A Swift extension member, not a requirement.)
  */
 export function phaseName(story: Story): string {
-  void story
-  return notPorted('Story.phaseName')
+  const names = story.phaseNames()
+  const i = story.phaseIndex()
+  return i >= 0 && i < names.length ? names[i]! : ''
 }
 
 /**

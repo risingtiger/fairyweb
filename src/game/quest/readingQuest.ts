@@ -1,34 +1,41 @@
 // Port of FairyWings/Game/Quest/ReadingQuest.swift
-// SKELETON: signatures only
+import { f32, f32Add, f32Sub, sat } from '../../engine/core/math'
+import type { Vec2 } from '../../engine/core/math'
 import type * as InputState from '../../engine/input/inputState'
 import type * as Pointer from '../../engine/input/pointer'
 import type * as Camera from '../../engine/render/camera'
 import type * as Quads from '../../engine/render/quads'
-import type * as Player from '../actors/player'
+import * as Player from '../actors/player'
 import * as Npc from '../actors/npc'
-import type * as Sidekick from '../actors/sidekick'
+import * as Sidekick from '../actors/sidekick'
+import * as StarFace from '../actors/starFace'
 import type * as ClueProtocols from '../climbReading/clueProtocols'
+import * as ReadingCast from '../climbReading/readingCast'
 import * as AudioMix from '../config/audioMix'
+import * as PhonicsSettings from '../config/phonicsSettings'
 import type * as Effects from '../fx/effects'
 import * as Party from '../fx/party'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
 import type * as StarOrbs from '../fx/starOrbs'
 import type * as WandStream from '../fx/wandStream'
-import type * as Game from '../game'
-import { notPorted } from '../notPorted'
+import * as Game from '../game'
+import * as PhraseChoice from '../pool/phraseChoice'
+import * as PhrasePool from '../pool/phrasePool'
+import * as Phrases from '../pool/phrases'
+import * as PhraseSettings from '../pool/phraseSettings'
 import type * as SkySightArt from '../pool/skySightArt'
-import type * as WingCharm from '../prizes/wingCharm'
-import type * as ClueField from '../reading/clueField'
+import * as WingCharm from '../prizes/wingCharm'
+import * as ClueField from '../reading/clueField'
+import * as ClueThing from '../reading/clueThing'
 import type * as MeadowArt from '../reading/meadowArt'
 import type * as ReadAlong from '../reading/readAlong'
-import type * as ReadingTurn from '../reading/readingTurn'
+import * as ReadingTurn from '../reading/readingTurn'
 import * as SentenceSign from '../reading/sentenceSign'
 import type * as LeftWall from '../world/leftWall'
-import type * as LevelExit from '../world/levelExit'
-import type * as ObstacleCourse from '../world/obstacleCourse'
-import type * as Story from './story'
-import type * as VoiceCues from './voiceCues'
-import type * as PhraseChoice from '../pool/phraseChoice'
+import * as LevelExit from '../world/levelExit'
+import * as ObstacleCourse from '../world/obstacleCourse'
+import * as Story from './story'
+import * as VoiceCues from './voiceCues'
 
 /**
  * The people and things the meadow's story directs. The game makes them; the quest only
@@ -192,6 +199,13 @@ export const Tuning = {
   farewellBack: 420,
 } as const
 
+/**
+ * Her two answers' lengths as the Swift's `Float` sums (`seconds + pause`), the limits the phase
+ * timer is compared with (docs/PORTING.md §5 "Timers count in 32 bits").
+ */
+const REPLY_FOR = f32Add(f32(AudioMix.Voice.crystalAccept.seconds), Tuning.replyPause)
+const WINGS_REPLY_FOR = f32Add(f32(AudioMix.Voice.crystalWings.seconds), Tuning.wingsReplyPause)
+
 /** The phases where she can't walk (her reply, reading and its party; spec 4.11). */
 export const stillPhases: ReadonlySet<Phase> = new Set<Phase>(['reply', 'toss', 'read', 'wordCheer', 'party', 'walkOff'])
 /** The phases where the elf moves on his own (otherwise he turns to look at her). */
@@ -266,8 +280,34 @@ export type ReadingQuest = {
   readonly cues: VoiceCues.VoiceCues
   /** Where the story reports to (the game); null until `start`. */
   events: Story.StoryEvents | null
-  // + private state
+  // Private.
+  /** The phrase was given (tests, `?sentence=`): the pool doesn't pick another at the start. */
+  readonly phraseGiven: boolean
+  skipReadingPending: boolean
+  movedAt: number | null
+  charmsSent: number
+  startX: number
+  hopTimer: number
+  fieldGoal: number
+  walkedOver: boolean
+  farewellPlaced: boolean
+  /** Where she stood as they set off walking (the camera holds on it), world x. */
+  walkOffFrom: number
+  lastNow: number
+  /** The elf's hand, for the toss (scratch). */
+  readonly hand: Vec2
+  /** The ceremony's "she's back on the grass" callback (made once). */
+  readonly onWingsArrived: () => void
+  /** The `Story` record and the `ClimbReadingEvents` record (made once). */
+  storyRecord: Story.Story | null
+  readonly readingEvents: ClueProtocols.ClimbReadingEvents
 }
+
+/** Each phase's place in `phaseNames`. */
+const phaseIndexes: ReadonlyMap<Phase, number> = new Map(allPhases.map((p, i) => [p, i]))
+
+/** Which quest each `Story` record made by `story` belongs to (Swift's `as? ReadingQuest`). */
+const quests = new WeakMap<Story.Story, ReadingQuest>()
 
 /**
  * Makes the meadow's story for `cast`. `phrase` is the phrase when it's given (tests,
@@ -281,14 +321,55 @@ export function create(
   cast: QuestCast, phrase: PhraseChoice.PhraseChoice | null = null, art: MeadowArt.MeadowArt | null = null,
   sightArt: SkySightArt.SkySightArt | null = null,
 ): ReadingQuest {
-  void [cast, phrase, art, sightArt]
-  return notPorted('ReadingQuest.init')
+  const chosen = phrase ?? PhrasePool.pickOne(PhraseSettings.create(), 'wholeSentence', PhrasePool.fewGaps)
+    ?? PhrasePool.choice(Phrases.all[0]!, PhraseSettings.create(), 'wholeSentence', PhrasePool.fewGaps)
+  const turn = ReadingTurn.create(ReadingCast.create(cast.player, cast.star, cast.effects, cast.sound))
+  const quest: ReadingQuest = {
+    phase: 'greet', phaseTime: 0, clock: 0, phrase: chosen, sentenceLocked: false, wingsGone: false, greeted: false,
+    ending: 0, usesDoor: Tuning.usesDoor, cast, turn, field: ClueField.create(cast.effects, art, sightArt),
+    cues: VoiceCues.create(cast.voice), events: null, phraseGiven: phrase !== null, skipReadingPending: false,
+    movedAt: null, charmsSent: 0, startX: 0, hopTimer: 0, fieldGoal: 0, walkedOver: false, farewellPlaced: false,
+    walkOffFrom: 0, lastNow: 0, hand: { x: 0, y: 0 },
+    onWingsArrived: () => wingsArrived(quest),
+    storyRecord: null,
+    readingEvents: {
+      readingStars: (count, goal) => readingStars(quest, count, goal),
+      readingSentence: (id, locked) => readingSentence(quest, id, locked),
+      readingFinished: (stop) => readingFinished(quest, stop),
+    },
+  }
+  turn.dissolves = false
+  ReadingTurn.preparePhrase(turn, chosen)
+  turn.onWordRead = (_word) => Npc.wave(cast.elf, Tuning.wordWave)
+  return quest
 }
 
 /** The `Story` the game runs: this quest's hooks, the rest defaulted (`Story.withDefaults`). Load time. */
 export function story(quest: ReadingQuest): Story.Story {
-  void quest
-  return notPorted('ReadingQuest.story')
+  if (quest.storyRecord !== null) return quest.storyRecord
+  const s = Story.withDefaults({
+    start: (game) => start(quest, game),
+    update: (dt, now, view, aim, input) => update(quest, dt, now, view, aim, input),
+    starSwirl: () => starSwirl(quest),
+    cameraTarget: (base, out) => cameraTarget(quest, base, out),
+    drawWorldAlpha: (r, alpha) => drawWorldAlpha(quest, r, alpha),
+    drawScreen: (r, alpha) => drawScreen(quest, r, alpha),
+    phaseNames: () => phaseNames,
+    phaseIndex: () => phaseIndex(quest),
+    phaseTime: () => quest.phaseTime,
+    talking: () => talking(quest),
+    skipTalk: () => skipTalk(quest),
+    grownUpOk: () => grownUpOk(quest),
+    canSkipReading: () => canSkipReading(quest),
+    skipReading: () => skipReading(quest),
+    confirmReading: (what) => confirmReading(quest, what),
+    ending: () => quest.ending,
+    attacked: (facing) => attacked(quest, facing),
+    captured: (facing) => captured(quest, facing),
+  })
+  quest.storyRecord = s
+  quests.set(s, quest)
+  return s
 }
 
 /**
@@ -296,104 +377,102 @@ export function story(quest: ReadingQuest): Story.Story {
  * `story as? ReadingQuest`; `Game.readingQuest` and the autopilot use it).
  */
 export function fromStory(story: Story.Story): ReadingQuest | null {
-  void story
-  return notPorted('ReadingQuest.fromStory')
+  return quests.get(story) ?? null
 }
 
 // Read-only views for the game and the HUD
 
 /** The word being read (or just read). */
 export function currentWord(quest: ReadingQuest): number {
-  void quest
-  return notPorted('ReadingQuest.currentWord')
+  return quest.turn.currentWord
 }
 
 /** Stars earned (one per word, counted as each star orb joins Twinkle's swirl). */
 export function stars(quest: ReadingQuest): number {
-  void quest
-  return notPorted('ReadingQuest.stars')
+  return quest.turn.stars
 }
 
 /** The whole sentence in the sky. */
 export function sign(quest: ReadingQuest): SentenceSign.SentenceSign {
-  void quest
-  return notPorted('ReadingQuest.sign')
+  return quest.turn.sign
 }
 
 /** The rules for reading it. */
 export function reader(quest: ReadingQuest): ReadAlong.ReadAlong {
-  void quest
-  return notPorted('ReadingQuest.reader')
+  return quest.turn.reader
 }
 
 /** The magic from her wand to the lit letter. */
 export function stream(quest: ReadingQuest): WandStream.WandStream {
-  void quest
-  return notPorted('ReadingQuest.stream')
+  return quest.turn.stream
 }
 
 /** The stars she earns, swirling round Twinkle. */
 export function starOrbs(quest: ReadingQuest): StarOrbs.StarOrbs {
-  void quest
-  return notPorted('ReadingQuest.starOrbs')
+  return quest.turn.starOrbs
 }
 
 /** True while the elf or Crystal is in a talking phase (the HUD's Skip button). */
 export function talking(quest: ReadingQuest): boolean {
-  void quest
-  return notPorted('ReadingQuest.talking')
+  return talkPhases.has(quest.phase)
 }
 
 /** One star per word. */
 export function starGoal(quest: ReadingQuest): number {
-  void quest
-  return notPorted('ReadingQuest.starGoal')
+  return ReadingTurn.starGoal(quest.turn)
 }
 
 /** The grown-up may still skip the reading (until every word is read). */
 export function canSkipReading(quest: ReadingQuest): boolean {
-  void quest
-  return notPorted('ReadingQuest.canSkipReading')
+  return beforeReadPhases.has(quest.phase)
 }
 
 /** She is frozen in place (reading). */
 export function still(quest: ReadingQuest): boolean {
-  void quest
-  return notPorted('ReadingQuest.still')
+  return stillPhases.has(quest.phase)
 }
 
 /** True if the story is in one of `phases`. */
 export function inPhase(quest: ReadingQuest, phases: ReadonlySet<Phase>): boolean {
-  void [quest, phases]
-  return notPorted('ReadingQuest.inPhase')
+  return phases.has(quest.phase)
 }
 
 // Story hooks (stats, logs, the HUD, the ceremony)
 
 /** The phase's place in `phaseNames`. */
 export function phaseIndex(quest: ReadingQuest): number {
-  void quest
-  return notPorted('ReadingQuest.phaseIndex')
+  return phaseIndexes.get(quest.phase) ?? 0
 }
 
 /** The stars she earns swirl round Twinkle. */
 export function starSwirl(quest: ReadingQuest): StarOrbs.StarOrbs | null {
-  void quest
-  return notPorted('ReadingQuest.starSwirl')
+  return starOrbs(quest)
 }
 
 // Story
 
 /** Wires the quest to the game (its events, the HUD's phonics and pool) and picks the phrase. */
 export function start(quest: ReadingQuest, game: Game.Game): void {
-  void [quest, game]
-  return notPorted('ReadingQuest.start')
+  quest.events = Game.storyEvents(game)
+  quest.turn.events = quest.readingEvents
+  ReadingTurn.setSettings(quest.turn, game.hud === null ? null : game.hud.phonics)
+  quest.startX = quest.cast.player.x
+  if (!quest.phraseGiven && game.hud !== null) {
+    // The meadow keeps the protocol's default reading mode (the whole sentence).
+    const mode = PhonicsSettings.modeLevelDefault(game.hud.phonics, 'wholeSentence')
+    const next = PhrasePool.pickOne(game.hud.pool, mode, PhrasePool.fewGaps)
+    if (next !== null) {
+      quest.phrase = next
+      ReadingTurn.preparePhrase(quest.turn, next)
+    }
+  }
+  quest.events.storySentence(PhraseChoice.id(quest.phrase), false)
+  quest.events.storyStars(0, starGoal(quest))
 }
 
 /** The grown-up's ✓. */
 export function grownUpOk(quest: ReadingQuest): void {
-  void quest
-  return notPorted('ReadingQuest.grownUpOk')
+  ReadingTurn.grownUpOk(quest.turn)
 }
 
 /**
@@ -401,8 +480,7 @@ export function grownUpOk(quest: ReadingQuest): void {
  * otherwise).
  */
 export function confirmReading(quest: ReadingQuest, what: ReadingTurn.ReadingConfirm): void {
-  void [quest, what]
-  return notPorted('ReadingQuest.confirmReading')
+  ReadingTurn.confirm(quest.turn, what)
 }
 
 /**
@@ -411,26 +489,58 @@ export function confirmReading(quest: ReadingQuest, what: ReadingTurn.ReadingCon
  * earn join Twinkle's swirl and the party starts.
  */
 export function skipReading(quest: ReadingQuest): void {
-  void quest
-  return notPorted('ReadingQuest.skipReading')
+  quest.skipReadingPending = true
 }
 
 /** A grown-up skipped the talking (hello, reply, wingsTalk, wingsReply). */
 export function skipTalk(quest: ReadingQuest): void {
-  void quest
-  return notPorted('ReadingQuest.skipTalk')
+  if (!talking(quest)) return
+  VoiceCues.skip(quest.cues)
+  switch (quest.phase) {
+    case 'hello':
+      quest.phaseTime = Math.max(quest.phaseTime, f32(Tuning.helloFor))
+      Npc.wave(quest.cast.elf, Tuning.waveAfterHello)
+      return
+    case 'reply':
+      quest.phaseTime = Math.max(quest.phaseTime, REPLY_FOR)
+      return
+    case 'wingsTalk':
+      quest.phaseTime = Math.max(quest.phaseTime, f32(Tuning.wingsTalkFor))
+      return
+    case 'wingsReply':
+      quest.phaseTime = Math.max(quest.phaseTime, WINGS_REPLY_FOR)
+      return
+    default:
+      return
+  }
 }
 
 /** She waved her wand facing ±1 (bops a clue thing in the catch phases). */
 export function attacked(quest: ReadingQuest, facing: number): void {
-  void [quest, facing]
-  return notPorted('ReadingQuest.attacked')
+  if (!catchPhases.has(quest.phase)) return
+  const p = quest.cast.player
+  const thing = ClueField.inFront(quest.field, p.x, p.y, facing)
+  if (thing === null) return
+  ClueField.bop(quest.field, thing)
+  play(quest, 'stomp', 0.6, 1.3)
 }
 
 /** She tried to catch something facing ±1 (a clue thing in the catch phases). */
 export function captured(quest: ReadingQuest, facing: number): void {
-  void [quest, facing]
-  return notPorted('ReadingQuest.captured')
+  if (!catchPhases.has(quest.phase)) return
+  const p = quest.cast.player
+  const thing = ClueField.inFront(quest.field, p.x, p.y, facing)
+  if (thing === null) return
+  if (thing.isTarget) {
+    ClueField.catchRight(quest.field, thing)
+    play(quest, 'collect')
+    Sidekick.react(quest.cast.star, StarFace.StarFace.spin, 1.2, StarFace.StarFace.cheer, 1.2)
+    enter(quest, 'opening')
+    return
+  }
+  ClueField.catchWrong(quest.field, thing, p.x)
+  Sidekick.react(quest.cast.star, StarFace.StarFace.curious, 0.9)
+  Player.hurtFrom(p, thing.x)
 }
 
 /** One step of the plot (see `Story.update`). */
@@ -438,8 +548,171 @@ export function update(
   quest: ReadingQuest, dt: number, now: number, view: Story.QuestView, aim: Pointer.PointerAim | null,
   input: InputState.InputState | null,
 ): void {
-  void [quest, dt, now, view, aim, input]
-  return notPorted('ReadingQuest.update')
+  quest.lastNow = now
+  const player = quest.cast.player
+  const elf = quest.cast.elf
+  quest.clock = f32Add(quest.clock, dt)
+  quest.phaseTime = f32Add(quest.phaseTime, dt)
+
+  if (quest.skipReadingPending) {
+    quest.skipReadingPending = false
+    if (canSkipReading(quest)) skipToAllRead(quest, view)
+  }
+
+  // Always (spec 8.2).
+  const d = Math.abs(player.x - elf.x)
+  const nearElf = d < Tuning.talkRange && player.y > Tuning.talkBelow
+  if (!elfOwnPhases.has(quest.phase)) Npc.lookAt(elf, player.x)
+  Npc.setGreeting(elf, quest.phase === 'greet' && d < (elf.greeting ? Tuning.greetLeave : Tuning.greetRange)
+    && player.y > Tuning.greetBelow)
+  player.still = stillPhases.has(quest.phase)
+  updateWingsLeaving(quest, player)
+
+  // This phase.
+  stepPhase(quest, dt, view, d, nearElf)
+
+  // After the phase: the reading (and the phase following it), the field, the voice.
+  ReadingTurn.update(quest.turn, dt, now, view, aim, input)
+  followTurn(quest)
+  if (quest.field.started) ClueField.update(quest.field, dt, quest.cast.wall.wallX)
+  VoiceCues.update(quest.cues, quest.phase, quest.phaseTime, now, elf)
+}
+
+/** The current phase's work for one step. */
+function stepPhase(quest: ReadingQuest, dt: number, view: Story.QuestView, d: number, nearElf: boolean): void {
+  const player = quest.cast.player
+  const elf = quest.cast.elf
+  switch (quest.phase) {
+    case 'greet':
+      if (nearElf) meet(quest)
+      return
+    case 'hello':
+      if (quest.phaseTime < f32(Tuning.helloFor)) return
+      Npc.talk(elf, false)
+      enter(quest, d < Tuning.greetLeave ? 'reply' : 'greet')
+      return
+    case 'reply':
+      if (quest.phaseTime >= REPLY_FOR) toss(quest, view)
+      return
+    case 'toss':
+    case 'read':
+    case 'wordCheer':
+      return
+    case 'party':
+      stepParty(quest, dt)
+      return
+    case 'lead':
+      stepLead(quest, dt, view)
+      return
+    case 'seek':
+    case 'wings':
+      Npc.follow(elf, player, null, dt, Tuning.followBehind, Tuning.followSpeed)
+      return
+    case 'free':
+      if (LevelExit.isOpen(quest.cast.exit)) {
+        quest.farewellPlaced = false
+        enter(quest, 'farewell')
+        return
+      }
+      Npc.follow(elf, player, null, dt, Tuning.followBehind, Tuning.followSpeed)
+      return
+    case 'farewell':
+      stepFarewell(quest, dt)
+      return
+    case 'opening': {
+      Npc.follow(elf, player, null, dt, Tuning.followBehind, Tuning.followSpeed)
+      const thing = quest.field.target
+      if (thing !== null && ClueThing.isOpened(thing)) burstOpen(quest, thing)
+      return
+    }
+    case 'wingsTalk':
+      stepWingsTalk(quest, dt)
+      return
+    case 'wingsReply':
+      if (quest.phaseTime >= WINGS_REPLY_FOR) answered(quest)
+      return
+    case 'walkOff':
+      stepWalkOff(quest, dt)
+      return
+  }
+}
+
+/** Near the elf: the hello the first time, her reply after that. */
+function meet(quest: ReadingQuest): void {
+  if (quest.greeted) {
+    enter(quest, 'reply')
+    return
+  }
+  quest.greeted = true
+  Npc.wave(quest.cast.elf, Tuning.helloFor + Tuning.waveAfterHello)
+  enter(quest, 'hello')
+}
+
+/** The elf hops for joy, then sets off once the party is over and he's down. */
+function stepParty(quest: ReadingQuest, dt: number): void {
+  const elf = quest.cast.elf
+  quest.hopTimer = f32Sub(quest.hopTimer, dt)
+  if (quest.phaseTime < f32(Tuning.hopUntil) && quest.hopTimer <= 0 && !Npc.airborne(elf)) {
+    Npc.hop(elf, Tuning.hopSpeed, Tuning.hopGravity)
+    quest.hopTimer = f32(Tuning.hopEvery)
+  }
+  if (quest.phaseTime >= f32(Tuning.partyFor) && !Npc.airborne(elf)) setOff(quest)
+}
+
+/** He leads her toward the field. */
+function stepLead(quest: ReadingQuest, dt: number, view: Story.QuestView): void {
+  const event = Npc.lead(quest.cast.elf, quest.cast.player, quest.fieldGoal, dt, view.width)
+  if (event === 'fetched') Sidekick.react(quest.cast.star, StarFace.StarFace.curious, 0.8)
+  if (event === 'reachedGoal') enter(quest, 'seek')
+}
+
+/** He stays behind on the grass, looking up at her and waving goodbye. */
+function stepFarewell(quest: ReadingQuest, dt: number): void {
+  const elf = quest.cast.elf
+  if (!quest.farewellPlaced) {
+    const spot = Math.min(elf.x, quest.cast.exit.island.middle - Tuning.farewellBack)
+    quest.farewellPlaced = Npc.walkTo(elf, spot, dt, Tuning.elfRunSpeed)
+  }
+  if (!quest.farewellPlaced) return
+  Npc.lookAt(elf, quest.cast.player.x)
+  Npc.wave(elf, 1)
+}
+
+/** He walks over to her (for up to 2 s), looks at her, and the line runs its length. */
+function stepWingsTalk(quest: ReadingQuest, dt: number): void {
+  const elf = quest.cast.elf
+  const player = quest.cast.player
+  if (!quest.walkedOver) {
+    const arrived = Npc.walkTo(elf, player.x - player.facing * Tuning.followBehind, dt, Tuning.elfRunSpeed)
+    if (arrived || quest.phaseTime >= f32(Tuning.wingsTalkWalkFor)) {
+      quest.walkedOver = true
+      Npc.stand(elf)
+    }
+  }
+  if (quest.walkedOver) Npc.lookAt(elf, player.x)
+  if (quest.phaseTime >= f32(Tuning.wingsTalkFor)) enter(quest, 'wingsReply')
+}
+
+/** Her answer is over: free play to the door, or the walk off. */
+function answered(quest: ReadingQuest): void {
+  if (!quest.usesDoor) {
+    setOffWalking(quest)
+    return
+  }
+  Npc.wave(quest.cast.elf, Tuning.wingsTalkWave)
+  enter(quest, 'free')
+  if (quest.events !== null) quest.events.storyShowExit()
+}
+
+/** They walk off to the right; the scene fades and blurs out, then the level is over. */
+function stepWalkOff(quest: ReadingQuest, dt: number): void {
+  const player = quest.cast.player
+  Player.walk(player, quest.walkOffFrom + Tuning.walkOffBy)
+  Npc.follow(quest.cast.elf, player, null, dt, Tuning.walkOffBehind, Tuning.followSpeed)
+  if (quest.ending >= 1) return
+  // In Float, as the Swift: its crossing of 1 ends the level on the step iOS does.
+  quest.ending = f32(sat(f32(f32Sub(quest.phaseTime, Tuning.walkOffFadeAfter) / f32(Tuning.walkOffFadeFor))))
+  if (quest.ending >= 1 && quest.events !== null) quest.events.storyEnded()
 }
 
 /**
@@ -447,43 +720,194 @@ export function update(
  * `base` copied into `out`, changed then. Frame path.
  */
 export function cameraTarget(quest: ReadingQuest, base: Camera.CameraTarget, out: Camera.CameraTarget): Camera.CameraTarget {
-  void [quest, base, out]
-  return notPorted('ReadingQuest.cameraTarget')
+  out.x = base.x
+  out.y = base.y
+  out.vx = base.vx
+  out.facing = base.facing
+  out.frozen = base.frozen
+  out.flying = base.flying
+  out.ceremonyY = base.ceremonyY
+  if (quest.phase !== 'walkOff') return out
+  out.x = quest.walkOffFrom
+  out.vx = 0
+  out.frozen = true
+  return out
 }
 
 // Drawing
 
 /** The clue field (Swift `drawWorld(_:alpha:)`, the `Story.drawWorldAlpha` slot). */
 export function drawWorldAlpha(quest: ReadingQuest, r: Quads.Quads, alpha: number): void {
-  void [quest, r, alpha]
-  return notPorted('ReadingQuest.drawWorld')
+  ClueField.draw(quest.field, r, alpha)
 }
 
 /** The reading turn's screen layer (the sentence, the wand stream…). */
 export function drawScreen(quest: ReadingQuest, r: Quads.Quads, alpha: number): void {
-  void [quest, r, alpha]
-  return notPorted('ReadingQuest.drawScreen')
+  ReadingTurn.drawScreen(quest.turn, r, alpha)
+}
+
+// Beats
+
+function enter(quest: ReadingQuest, p: Phase): void {
+  quest.phase = p
+  quest.phaseTime = 0
+}
+
+/** 1.6 s after she first moves, both pairs of wings flutter off (one after the other) to hide. */
+function updateWingsLeaving(quest: ReadingQuest, player: Player.Player): void {
+  const charms = quest.cast.charms
+  if (quest.movedAt === null && (Math.abs(player.x - quest.startX) > Tuning.movedFrom || !player.grounded)) {
+    quest.movedAt = quest.clock
+  }
+  const m = quest.movedAt
+  if (m === null || quest.charmsSent >= charms.length) return
+  const due = f32(f32Add(m, Tuning.wingsLeaveAfter) + f32(quest.charmsSent * f32(Tuning.wingsLeaveStagger)))
+  if (quest.clock < due) return
+  const charm = charms[quest.charmsSent]!
+  const k = quest.charmsSent
+  WingCharm.flyAway(charm, charm.x + Tuning.wingsHideRight + k * Tuning.wingsHideStep.x,
+    Tuning.wingsHideY + k * Tuning.wingsHideStep.y)
+  if (quest.charmsSent === 0) Sidekick.react(quest.cast.star, StarFace.StarFace.curious, 1.2)
+  quest.charmsSent += 1
+  quest.wingsGone = quest.charmsSent >= charms.length
+}
+
+/**
+ * The elf throws the sentence into the sky from his hand (spec 8.3 toss; the turn bursts the
+ * magic there and locks it).
+ */
+function toss(quest: ReadingQuest, view: Story.QuestView): void {
+  enter(quest, 'toss')
+  const elf = quest.cast.elf
+  Npc.talk(elf, false)
+  Npc.toss(elf)
+  const hand = Npc.handPoint(elf, quest.hand)
+  quest.sentenceLocked = true
+  ReadingTurn.tossFrom(quest.turn, hand.x - view.x, hand.y - view.y, view)
+}
+
+/**
+ * The reading was skipped: the talking stops and the sentence goes up if it hasn't, and every
+ * word counts as read (once it's in place).
+ */
+function skipToAllRead(quest: ReadingQuest, view: Story.QuestView): void {
+  quest.greeted = true
+  if (talking(quest)) VoiceCues.skip(quest.cues)
+  if (!quest.sentenceLocked) toss(quest, view)
+  ReadingTurn.skipReading(quest.turn)
+}
+
+/**
+ * While she reads, the story's phase follows the turn's (the gaps way counts as reading); once
+ * every word is read the party starts.
+ */
+function followTurn(quest: ReadingQuest): void {
+  if (quest.phase !== 'toss' && quest.phase !== 'read' && quest.phase !== 'wordCheer') return
+  const next = phaseOfTurn(quest.turn.phase)
+  if (next === null) {
+    startParty(quest)
+    return
+  }
+  if (next !== quest.phase) enter(quest, next)
+}
+
+/** The story's phase for the turn's (null: every word is read). */
+function phaseOfTurn(p: ReadingTurn.Phase): Phase | null {
+  switch (p) {
+    case 'idle':
+    case 'toss':
+      return 'toss'
+    case 'read':
+    case 'fly':
+    case 'rise':
+    case 'fill':
+    case 'readAll':
+      return 'read'
+    case 'wordCheer':
+      return 'wordCheer'
+    case 'allRead':
+    case 'dissolve':
+    case 'done':
+      return null
+  }
+}
+
+/**
+ * Every word read: the party starts at once (spec 8.3, 10.7); the elf's "You found all the
+ * words!" comes a second in (`VoiceCues`).
+ */
+function startParty(quest: ReadingQuest): void {
+  enter(quest, 'party')
+  const shown = ReadingTurn.shownSign(quest.turn)
+  if (shown !== null) SentenceSign.celebrateAll(shown)
+  Party.start(quest.cast.party)
+  Sidekick.react(quest.cast.star, StarFace.StarFace.spin, 1.5, StarFace.StarFace.cheer, 2.5)
+  play(quest, 'star')
+  Npc.wave(quest.cast.elf, Tuning.partyFor)
+  quest.hopTimer = f32(Tuning.firstHop)
+}
+
+/**
+ * The party is over: the course and the field are laid out ahead of them and the elf sets off
+ * to lead her, talking as he goes ("Let's go get the wings!" follows his line).
+ */
+function setOff(quest: ReadingQuest): void {
+  const cast = quest.cast
+  Npc.stand(cast.elf)
+  const x0 = Math.max(cast.player.x, cast.elf.x)
+  ObstacleCourse.start(cast.course, x0)
+  ClueField.start(quest.field, quest.phrase, cast.course.fieldX)
+  const things = quest.field.things
+  quest.fieldGoal = (things.length > 0 ? things[0]!.x : cast.course.fieldX) - Tuning.goalShort
+  Npc.startLead(cast.elf)
+  Sidekick.react(cast.star, StarFace.StarFace.cheer, 1)
+  enter(quest, 'lead')
+}
+
+/**
+ * The right thing has finished opening: it bursts, the sentence swirls away and the wings
+ * emerge for the ceremony.
+ */
+function burstOpen(quest: ReadingQuest, thing: ClueThing.ClueThing): void {
+  const p = ClueField.burst(quest.field, thing)
+  play(quest, 'star')
+  ReadingTurn.hide(quest.turn)
+  enter(quest, 'wings')
+  if (quest.events !== null) quest.events.storyWingsFound(p.x, p.y, quest.onWingsArrived)
+}
+
+/** The ceremony is over: she's on the grass wearing the wings. */
+function wingsArrived(quest: ReadingQuest): void {
+  if (quest.phase !== 'wings') return
+  quest.walkedOver = false
+  enter(quest, 'wingsTalk')
+}
+
+/** Her answer is over: the story takes them both over and they walk off to the right together. */
+function setOffWalking(quest: ReadingQuest): void {
+  quest.walkOffFrom = quest.cast.player.x
+  Npc.stand(quest.cast.elf)
+  Sidekick.react(quest.cast.star, StarFace.StarFace.happy, 1)
+  enter(quest, 'walkOff')
+}
+
+function play(quest: ReadingQuest, name: AudioMix.SoundName, volume = 1, rate = 1): void {
+  if (quest.cast.sound !== null) quest.cast.sound.play(name, volume, rate)
 }
 
 // The reading's reports (Swift `extension ReadingQuest: ClimbReadingEvents`)
 
 export function readingStars(quest: ReadingQuest, count: number, goal: number): void {
-  void [quest, count, goal]
-  return notPorted('ReadingQuest.readingStars')
+  if (quest.events !== null) quest.events.storyStars(count, goal)
 }
 
 export function readingSentence(quest: ReadingQuest, id: string, locked: boolean): void {
-  void [quest, id, locked]
-  return notPorted('ReadingQuest.readingSentence')
+  if (quest.events !== null) quest.events.storySentence(id, locked)
 }
 
-export function readingFinished(quest: ReadingQuest, stop: number): void {
-  void [quest, stop]
-  return notPorted('ReadingQuest.readingFinished')
-}
+export function readingFinished(_quest: ReadingQuest, _stop: number): void {}
 
 /** The quest as its reading turn's `ClimbReadingEvents` (the conformance). Load time. */
 export function climbReadingEvents(quest: ReadingQuest): ClueProtocols.ClimbReadingEvents {
-  void quest
-  return notPorted('ReadingQuest.climbReadingEvents')
+  return quest.readingEvents
 }

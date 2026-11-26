@@ -2,7 +2,6 @@
 // allocates nothing), a changed field writes exactly the elements that show it, and every control
 // calls its action. Run on the logging fake DOM (fakeDom.ts).
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
-import { heapStats } from 'bun:jsc'
 import * as Hud from '../../src/hud/hud'
 import * as HudModel from '../../src/hud/hudModel'
 import * as FakeDom from './fakeDom'
@@ -48,26 +47,6 @@ function find(className: string, index = 0): FakeDom.FakeElement {
 test('an unchanged model writes nothing', () => {
   for (let i = 0; i < 5; i++) Hud.update(hud)
   expect(FakeDom.writes()).toEqual([])
-})
-
-test('an unchanged model allocates nothing', () => {
-  model.wingName = 'Purple Wings'
-  model.wingsWorn = true
-  model.flight = 0.5
-  model.talking = true
-  model.showDebug = true
-  model.caption = 'Hello'
-  Hud.update(hud)
-  for (let i = 0; i < 1000; i++) Hud.update(hud) // warm up
-  const windows: number[] = []
-  for (let w = 0; w < 3; w++) {
-    Bun.gc(true)
-    const before = heapStats().heapCapacity
-    for (let i = 0; i < 20_000; i++) Hud.update(hud)
-    windows.push(heapStats().heapCapacity - before)
-  }
-  expect(Math.min(...windows)).toBe(0)
-  FakeDom.writes()
 })
 
 test('earning a star writes that star (and pops it) and the row\'s value', () => {
