@@ -1,12 +1,10 @@
 // Port of FairyWings/Game/Pool/Picture.swift
-// SKELETON: signatures only
 
 // The picture a reading phrase describes, or a near miss of it (one part different): what every
 // level shows for her to find once she has read the phrase. The file's two types with methods are
 // their own modules: `SkySight` (`pool/skySight.ts`) and `Figure` (`pool/figure.ts`). The file's
 // `extension ThingLook { func differences(from:) }` is `differences(look, other)` here.
 
-import { notPorted } from '../notPorted'
 import type * as Sentences from '../reading/sentences'
 import type * as ThingLook from '../reading/thingLook'
 
@@ -86,12 +84,35 @@ export const allMotions: readonly Motion[] = [
 ]
 
 /** The toy's move as a picture motion (Swift `Motion.init(_ move: ThingMove)`). */
-export function createMotion(_move: Sentences.ThingMove): Motion {
-  return notPorted('Motion.init')
+export function createMotion(move: Sentences.ThingMove): Motion {
+  switch (move) {
+    case 'still':
+      return 'still'
+    case 'hop':
+      return 'hop'
+    case 'spin':
+      return 'spin'
+    case 'zoom':
+      return 'zoom'
+  }
 }
 
 /** How many parts `look` differs from `other` in: shape, colour, size, move and each add-on (Swift
  *  `extension ThingLook { func differences(from:) }`, declared in Picture.swift). */
-export function differences(_look: ThingLook.ThingLook, _other: ThingLook.ThingLook): number {
-  return notPorted('ThingLook.differences')
+export function differences(look: ThingLook.ThingLook, other: ThingLook.ThingLook): number {
+  let n = 0
+  if (look.shape !== other.shape) n += 1
+  if (look.color !== other.color) n += 1
+  if (look.big !== other.big) n += 1
+  if (look.move !== other.move) n += 1
+  if (look.high !== other.high) n += 1
+  if (look.sparkles !== other.sparkles) n += 1
+  if (look.dots !== other.dots) n += 1
+  if (look.hat !== other.hat) n += 1
+  if (look.grin !== other.grin) n += 1
+  if (look.tooth !== other.tooth) n += 1
+  if (look.chick !== other.chick) n += 1
+  if (look.dish !== other.dish) n += 1
+  if (look.bench !== other.bench) n += 1
+  return n
 }

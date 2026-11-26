@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**184 modules, 2099 exported members, 1176 `notPorted` bodies left** (132 modules still marked `// SKELETON`).
+**185 modules, 2104 exported members, 1060 `notPorted` bodies left** (113 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -19,15 +19,15 @@ fails while this page is stale). The conventions every module follows are checke
 | config | 3 | 33 | 0 |
 | adapters | 8 | 46 | 0 |
 | quest | 5 | 135 | 102 |
-| reading | 17 | 256 | 202 |
-| pool | 13 | 151 | 95 |
+| reading | 17 | 257 | 181 |
+| pool | 13 | 154 | 0 |
 | fx | 9 | 106 | 72 |
 | climb | 27 | 247 | 163 |
 | climbReading | 9 | 94 | 74 |
 | clouds | 22 | 258 | 165 |
 | battle | 20 | 341 | 228 |
 | hud | 2 | 34 | 25 |
-| app | 17 | 79 | 50 |
+| app | 18 | 80 | 50 |
 
 ### Swift files with no module
 
@@ -86,6 +86,7 @@ Each is marked by a `NOTE` (or a "Not ported" comment) where it would have been:
 
 ### Import cycles and reads at load
 
+- Cycle: `pool/skySights` ↔ `pool/skySightsFigures`.
 - Cycle: `quest/climbStory` ↔ `world/tree`.
 
 What modules read from other game modules while they load (top-level code; everything else runs inside functions). None of these is a read inside an import cycle, and every module loads first in a fresh process (tests/game/imports.test.ts):
@@ -102,6 +103,7 @@ What modules read from other game modules while they load (top-level code; every
 - `climbReading/guideOrb`: `climb/perchColor.allPerchColors`
 - `clouds/cloudPip`: `climb/pipWings.Tuning`
 - `clouds/cloudsStory`: `clouds/wingTrophy.Tuning`, `config/audioMix.Voice`
+- `pool/phrases`: `pool/figure.create`, `reading/thingLook.create`, `pool/skySight.one()`, `pool/skySight.two()`, `pool/skySight.red`, `pool/skySight.blue`, `pool/skySight.pink`, `pool/skySight.gold`, `pool/skySight.black`, `pool/skySight.yellow`, `pool/skySight.create()`
 - `pool/skySightArt`: `world/assetRef.optional()`, `clouds/cloudsArt.folder()`, `reading/meadowArt.atlas`, `reading/meadowArt.folder`
 - `prizes/wingStyle`: `prizes/flightAbility.create()`
 - `quest/climbStory`: `actors/player.Tuning`, `climb/climbPlayfield.start`, `climb/climbPlayfield.pipStart`
@@ -199,9 +201,9 @@ What modules read from other game modules while they load (top-level code; every
 |---|---|---:|---:|---|
 | `reading/clueField` | Game/Reading/ClueThings.swift (ClueField) | 11 | 9 | fx/effects, pool/phraseChoice, pool/skySightArt |
 | `reading/clueThing` | Game/Reading/ClueThings.swift (ClueThing) | 34 | 25 | pool/skySight, pool/skySightArt |
-| `reading/gapRules` | Game/Reading/MarkedSentence.swift (GapRules) | 5 | 3 |  |
+| `reading/gapRules` | Game/Reading/MarkedSentence.swift (GapRules) | 5 | 0 | **config/phonicsSettings** |
 | `reading/gapSentence` | Game/Reading/GapSentence.swift | 28 | 25 |  |
-| `reading/markedSentence` | Game/Reading/MarkedSentence.swift | 8 | 5 |  |
+| `reading/markedSentence` | Game/Reading/MarkedSentence.swift | 8 | 0 |  |
 | `reading/meadowArt` | Game/Reading/MeadowArt.swift | 8 | 4 | assets, clouds/skyFrame |
 | `reading/orbGlyphs` | Game/Reading/OrbLetter.swift (OrbGlyphs) | 2 | 1 |  |
 | `reading/orbLetter` | Game/Reading/OrbLetter.swift | 16 | 13 |  |
@@ -209,29 +211,29 @@ What modules read from other game modules while they load (top-level code; every
 | `reading/readAlong` | Game/Reading/ReadAlong.swift | 15 | 11 | config/phonicsSettings |
 | `reading/readingTurn` | Game/Reading/ReadingTurn.swift | 33 | 28 | climbReading/clueProtocols, climbReading/readingCast, config/phonicsSettings, fx/starOrbs, fx/wandStream, pool/phraseChoice, quest/story |
 | `reading/sentenceSign` | Game/Reading/SentenceSign.swift | 44 | 41 |  |
-| `reading/sentences` | Game/Reading/Sentences.swift | 4 | 2 |  |
-| `reading/thingColor` | Game/Reading/Sentences.swift (ThingColor) | 4 | 2 |  |
-| `reading/thingLook` | Game/Reading/Sentences.swift (ThingLook) | 10 | 8 |  |
-| `reading/thingShape` | Game/Reading/Sentences.swift (ThingShape) | 3 | 1 |  |
+| `reading/sentences` | Game/Reading/Sentences.swift | 4 | 0 |  |
+| `reading/thingColor` | Game/Reading/Sentences.swift (ThingColor) | 4 | 0 |  |
+| `reading/thingLook` | Game/Reading/Sentences.swift (ThingLook) | 11 | 0 |  |
+| `reading/thingShape` | Game/Reading/Sentences.swift (ThingShape) | 3 | 0 |  |
 | `reading/wordPick` | Game/Reading/WordPick.swift | 8 | 5 |  |
 
 ### pool: the phrases and their pictures
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `pool/figure` | Game/Pool/Picture.swift (Figure) | 5 | 3 | reading/thingColor |
-| `pool/phrase` | Game/Pool/Phrases.swift (Phrase) | 4 | 3 |  |
-| `pool/phraseChoice` | Game/Pool/PhrasePool.swift (PhraseChoice) | 7 | 6 | reading/markedSentence |
-| `pool/phrasePool` | Game/Pool/PhrasePool.swift | 13 | 10 | config/phonicsSettings, hud/sentenceOption |
-| `pool/phraseSettings` | Game/Pool/PhrasePool.swift (PhraseSettings) | 23 | 17 |  |
-| `pool/phraseWords` | Game/Pool/PhraseWords.swift | 6 | 3 | reading/markedSentence |
-| `pool/phrases` | Game/Pool/Phrases.swift | 8 | 1 |  |
-| `pool/picture` | Game/Pool/Picture.swift | 7 | 2 | reading/sentences, reading/thingLook |
-| `pool/pictureGallery` | Game/Pool/PictureGallery.swift | 5 | 3 |  |
-| `pool/skySight` | Game/Pool/Picture.swift (SkySight) | 15 | 5 | reading/thingLook |
-| `pool/skySightArt` | Game/Pool/SkySights.swift (SkySightArt) | 10 | 6 | assets, **clouds/cloudsArt**, clouds/skyFrame, **reading/meadowArt**, **world/assetRef** |
-| `pool/skySights` | Game/Pool/SkySights.swift (SkySights) | 16 | 10 | clouds/skyFrame |
-| `pool/skySightsFigures` | Game/Pool/SkySights+Figures.swift | 32 | 26 | reading/meadowArt, reading/thingColor, reading/thingLook |
+| `pool/figure` | Game/Pool/Picture.swift (Figure) | 6 | 0 | reading/thingColor |
+| `pool/phrase` | Game/Pool/Phrases.swift (Phrase) | 4 | 0 | **reading/sentenceSign** |
+| `pool/phraseChoice` | Game/Pool/PhrasePool.swift (PhraseChoice) | 7 | 0 | reading/markedSentence |
+| `pool/phrasePool` | Game/Pool/PhrasePool.swift | 13 | 0 | **climbReading/climbSentences**, config/phonicsSettings, reading/markedSentence, **hud/sentenceOption** |
+| `pool/phraseSettings` | Game/Pool/PhrasePool.swift (PhraseSettings) | 23 | 0 |  |
+| `pool/phraseWords` | Game/Pool/PhraseWords.swift | 6 | 0 | **reading/gapSentence**, **reading/markedSentence**, **reading/sentenceSign** |
+| `pool/phrases` | Game/Pool/Phrases.swift | 8 | 0 | **reading/sentences**, **reading/thingColor**, **reading/thingLook** |
+| `pool/picture` | Game/Pool/Picture.swift | 7 | 0 | reading/sentences, reading/thingLook |
+| `pool/pictureGallery` | Game/Pool/PictureGallery.swift | 5 | 0 |  |
+| `pool/skySight` | Game/Pool/Picture.swift (SkySight) | 16 | 0 | **reading/thingLook** |
+| `pool/skySightArt` | Game/Pool/SkySights.swift (SkySightArt) | 10 | 0 | **assets**, **clouds/cloudsArt**, **clouds/skyAtlas**, clouds/skyFrame, **reading/meadowArt**, **world/assetRef** |
+| `pool/skySights` | Game/Pool/SkySights.swift (SkySights) | 17 | 0 | **clouds/cloudsArt**, clouds/skyFrame, **reading/meadowArt** |
+| `pool/skySightsFigures` | Game/Pool/SkySights+Figures.swift | 32 | 0 | clouds/skyFrame, **reading/clueField**, **reading/clueThing**, reading/meadowArt, reading/thingColor, reading/thingLook |
 
 ### fx: effects, the ceremony, the party, the door
 
@@ -363,6 +365,7 @@ What modules read from other game modules while they load (top-level code; every
 | `app/cloudsAutopilot` | App/CloudsAutopilot.swift | 8 | 6 | game |
 | `app/demo/audioDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/inputDemo` | — (not a port) | 1 | 0 |  |
+| `app/demo/picturesDemo` | — (not a port) | 1 | 0 | assets, **pool/pictureGallery**, **pool/skySightArt**, **reading/meadowArt** |
 | `app/demo/renderDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/selfTest` | — (not a port) | 4 | 0 |  |
 | `app/dragonsAutopilot` | App/DragonsAutopilot.swift | 8 | 6 | game |
