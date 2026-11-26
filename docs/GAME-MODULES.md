@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**186 modules, 2105 exported members, 988 `notPorted` bodies left** (104 modules still marked `// SKELETON`).
+**207 modules, 2235 exported members, 963 `notPorted` bodies left** (102 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -26,8 +26,8 @@ fails while this page is stale). The conventions every module follows are checke
 | climbReading | 9 | 94 | 74 |
 | clouds | 22 | 258 | 165 |
 | battle | 20 | 341 | 228 |
-| hud | 2 | 34 | 25 |
-| app | 19 | 81 | 50 |
+| hud | 22 | 163 | 0 |
+| app | 20 | 82 | 50 |
 
 ### Swift files with no module
 
@@ -45,22 +45,6 @@ Deliberately not ported:
 
 Not in this skeleton yet:
 
-- `FairyWings/HUD/ControlsHelpPanel.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/EndingVeil.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/GrownUpsPanel.swift`: a HUD view: a DOM builder in src/hud (without its companion section).
-- `FairyWings/HUD/HudArt.swift`: the HUD's pictures: src/hud.
-- `FairyWings/HUD/HudShapes.swift`: the HUD's vector shapes: src/hud (SVG or CSS).
-- `FairyWings/HUD/HudStyle.swift`: the HUD's styles: src/hud/hud.css.
-- `FairyWings/HUD/HudView.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/KeyboardCornerHint.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/LoadingAndErrorCards.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/PhrasePoolPanels.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/SkipTalkingButton.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/SpeechCaption.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/StarRow.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/StatsOverlay.swift`: a HUD view: a DOM builder in src/hud (no GPU time: no portable GPU timer).
-- `FairyWings/HUD/TurnSidewaysCard.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/WingBadge.swift`: a HUD view: a DOM builder in src/hud.
 
 <!-- /generated:summary -->
 
@@ -111,6 +95,8 @@ What modules read from other game modules while they load (top-level code; every
 - `quest/readingQuest`: `reading/sentenceSign.Tuning`, `config/audioMix.Voice`, `fx/party.Tuning`, `actors/npc.Tuning`
 - `world/clouds`: `prizes/flightAbility.create()`
 - `world/tree`: `climb/climbLayout.Tuning`, `climb/perchMetrics.of()`
+- `hud/hudView`: `hud/endingVeil.fullBlur`, `hud/endingVeil.maxBlur`
+- `app/demo/hudDemo`: `hud/hudModel.setStarGoal()`, `hud/hudModel.setStars()`, `hud/hudModel.setFlight()`
 
 ### core: the game, its assets and audio
 
@@ -351,8 +337,28 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `hud/hudModel` | HUD/HudModel.swift | 29 | 21 | **config/phonicsSettings**, **pool/phraseSettings** |
-| `hud/sentenceOption` | HUD/HudModel.swift (SentenceOption) | 5 | 4 |  |
+| `hud/controlsHelpPanel` | HUD/ControlsHelpPanel.swift | 8 | 0 |  |
+| `hud/dom` | — (not a port) | 4 | 0 |  |
+| `hud/endingVeil` | HUD/EndingVeil.swift | 8 | 0 |  |
+| `hud/grownUpsPanel` | HUD/GrownUpsPanel.swift | 25 | 0 | **config/phonicsSettings**, **pool/phrasePool**, **pool/phrases**, **pool/phraseSettings** |
+| `hud/hud` | — (not a port) | 7 | 0 | **config/phonicsSettings**, pool/phrase, **pool/phraseSettings** |
+| `hud/hudArt` | HUD/HudArt.swift | 2 | 0 |  |
+| `hud/hudModel` | HUD/HudModel.swift | 29 | 0 | **config/phonicsSettings**, **pool/phraseSettings** |
+| `hud/hudShapes` | HUD/HudShapes.swift | 2 | 0 |  |
+| `hud/hudStyle` | HUD/HudStyle.swift | 7 | 0 |  |
+| `hud/hudView` | HUD/HudView.swift | 5 | 0 |  |
+| `hud/keyboardCornerHint` | HUD/KeyboardCornerHint.swift | 2 | 0 |  |
+| `hud/loadingAndErrorCards` | HUD/LoadingAndErrorCards.swift | 6 | 0 |  |
+| `hud/phrasePoolPanels` | HUD/PhrasePoolPanels.swift | 17 | 0 | **pool/phrase**, **pool/phrases**, **pool/phraseSettings**, **pool/phraseWords** |
+| `hud/sentenceOption` | HUD/HudModel.swift (SentenceOption) | 5 | 0 |  |
+| `hud/skipTalkingButton` | HUD/SkipTalkingButton.swift | 3 | 0 |  |
+| `hud/speechCaption` | HUD/SpeechCaption.swift | 3 | 0 |  |
+| `hud/starRow` | HUD/StarRow.swift | 5 | 0 |  |
+| `hud/statsOverlay` | HUD/StatsOverlay.swift | 3 | 0 |  |
+| `hud/symbols` | — (not a port) | 2 | 0 |  |
+| `hud/systemControls` | — (not a port) | 13 | 0 |  |
+| `hud/turnSidewaysCard` | HUD/TurnSidewaysCard.swift | 2 | 0 |  |
+| `hud/wingBadge` | HUD/WingBadge.swift | 5 | 0 |  |
 
 ### app: the boot, the play scene, the autopilots
 
@@ -365,6 +371,7 @@ What modules read from other game modules while they load (top-level code; every
 | `app/cloudsAutopilot` | App/CloudsAutopilot.swift | 8 | 6 | game |
 | `app/demo/audioDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/fxDemo` | — (not a port) | 1 | 0 | **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/orbDoor**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, **fx/wandStream** |
+| `app/demo/hudDemo` | — (not a port) | 1 | 0 | **config/phonicsSettings**, **pool/phrasePool**, **pool/phraseSettings**, **hud/endingVeil**, **hud/hud**, **hud/hudModel**, **hud/sentenceOption** |
 | `app/demo/inputDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/picturesDemo` | — (not a port) | 1 | 0 | assets, **pool/pictureGallery**, **pool/skySightArt**, **reading/meadowArt** |
 | `app/demo/renderDemo` | — (not a port) | 1 | 0 |  |
