@@ -44,9 +44,8 @@ function poolChoices(): PhraseChoice.PhraseChoice[] {
   })
 }
 
-const NEEDS_POOL = '(needs pool/phrases data, pool/phraseChoice, pool/phraseWords, pool/phraseSettings)'
 
-test.todo(`the layout is deterministic ${NEEDS_POOL}`, () => {
+test(`the layout is deterministic`, () => {
   for (const s of poolChoices()) {
     const a = ClueField.create()
     const b = ClueField.create()
@@ -61,7 +60,7 @@ test.todo(`the layout is deterministic ${NEEDS_POOL}`, () => {
   }
 })
 
-test.todo(`layout rules ${NEEDS_POOL}`, () => {
+test(`layout rules`, () => {
   for (const s of poolChoices()) {
     const f = ClueField.create()
     ClueField.start(f, s, 600)
@@ -91,7 +90,7 @@ test.todo(`layout rules ${NEEDS_POOL}`, () => {
   }
 })
 
-test.todo(`sentence zero layout ${NEEDS_POOL}`, () => {
+test(`sentence zero layout`, () => {
   const zero = poolChoices()[0]
   const f = ClueField.create()
   ClueField.start(f, zero, 600)
@@ -106,7 +105,7 @@ test.todo(`sentence zero layout ${NEEDS_POOL}`, () => {
   expect(f.target === null ? null : ClueThing.look(f.target)).toEqual(toyLook('ball', 'pink', { big: true }))
 })
 
-test.todo(`every thing stays in the lower half of the screen, for every phrase ${NEEDS_POOL}, pool/skySightsFigures`, () => {
+test(`every thing stays in the lower half of the screen, for every phrase`, () => {
   const middle = -Camera.Tuning.restY
   for (const sentence of poolChoices()) {
     const f = ClueField.create()

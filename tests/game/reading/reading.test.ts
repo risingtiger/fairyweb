@@ -89,7 +89,7 @@ test('only the current letter is underlined, then the whole word', () => {
   expect(sign.focusWord).toBe(1)
 })
 
-test.todo('letters that sound as one are read as one when the grown-up chooses (needs config/phonicsSettings)', () => {
+test('letters that sound as one are read as one when the grown-up chooses', () => {
   const sign = makeSign(['The', 'Sheep', 'Sing'])
   const settings = PhonicsSettings.create()
   const reader = ReadAlong.create(sign)
@@ -468,7 +468,7 @@ test.todo('every sentence of the reading pool stays inside the orb budget (needs
   expect(most).toBeGreaterThan(500) // still a full sentence of light
 })
 
-test.todo('the wand stream reaches out, splashes and lets go (needs fx/wandStream)', () => {
+test('the wand stream reaches out, splashes and lets go', () => {
   const stream = WandStream.create()
   const target = { x: -200, y: -300 }
   expect(WandStream.active(stream)).toBe(false)
@@ -485,7 +485,7 @@ test.todo('the wand stream reaches out, splashes and lets go (needs fx/wandStrea
   expect(stream.particles.count).toBeGreaterThan(before + 30) // the lights turn into sparkles
 })
 
-test.todo('star orbs pop, wait and swirl (needs fx/starOrbs)', () => {
+test('star orbs pop, wait and swirl', () => {
   const orbs = StarOrbs.create()
   const p = { x: 0, y: 0 }
   const distance = (i: number, x: number, y: number): number => {

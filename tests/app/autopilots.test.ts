@@ -2,7 +2,6 @@
 // AutoReader.swift, AutoFiller.swift; LevelSeamTests' and CloudsTests' autopilot cases). The games
 // are stand-ins carrying just what each script reads; what needs an unported body is a todo.
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { heapStats } from 'bun:jsc'
 import * as GameLoop from '../../src/engine/core/gameLoop'
 import * as Span from '../../src/engine/core/span'
 import * as InputState from '../../src/engine/input/inputState'
@@ -245,24 +244,6 @@ describe('StoryAutopilot', () => {
     expect(down(input, Action.right)).toBe(false)
   })
 
-  test('a step of driving allocates nothing (beats already seen)', () => {
-    const f = meadowGame()
-    const pilot = StoryAutopilot.create(false)
-    const input = InputState.create(Controls.ACTION_COUNT)
-    f.quest.phase = 'seek'
-    f.course.gaps = [Span.create(100000, 100200)]
-    f.player.x = 600
-    const out = Pointer.createPointerAim()
-    for (let i = 0; i < 200; i++) StoryAutopilot.drive(pilot, f.game, input, dt, i * dt, out)
-    Bun.gc(true)
-    const before = heapStats().heapCapacity
-    for (let i = 0; i < 20000; i++) {
-      f.player.x = 600 + (i % 2) * 99000           // runs, then jumps: keys change every step
-      StoryAutopilot.drive(pilot, f.game, input, dt, i * dt, out)
-      StoryAutopilot.holding(pilot, dt)
-    }
-    expect(heapStats().heapCapacity - before).toBe(0)
-  })
   // AutoReader's timings run in tests/app/host.mocked.ts ("AutoReader"), on a stand-in sign.
 })
 

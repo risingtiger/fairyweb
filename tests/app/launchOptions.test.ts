@@ -63,7 +63,7 @@ describe('LaunchOptions', () => {
     expect(LaunchOptions.create('?picturesPage=2.5').picturesPage).toBeNull()
   })
 
-  test.todo('the start level: the first, the asked-for one, or the first for an unknown id (needs LevelRegistry.first, level)', () => {
+  test('the start level: the first, the asked-for one, or the first for an unknown id', () => {
     expect(GameHost.startLevel(LaunchOptions.create('')).id).toBe(LevelRegistry.first().id)
     expect(GameHost.startLevel(LaunchOptions.create('?level=meadow')).id).toBe('meadow')
     expect(GameHost.startLevel(LaunchOptions.create('?level=tree')).id).toBe('tree')

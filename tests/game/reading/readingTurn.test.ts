@@ -35,10 +35,6 @@ import { floatCountdown, floatStep } from './floatSteps'
 import { type LoggedQuad, logQuads } from './quadLog'
 
 const dt = GameLoop.dt
-const NEEDS = 'needs SentenceSign, ReadAlong, OrbLetter (sign), WandStream, StarOrbs, Effects (fx), '
-  + 'PhonicsSettings (world)'
-const NEEDS_GAPS = `${NEEDS}, MarkedSentence (pool)`
-const NEEDS_PICK = `${NEEDS}, WordPick (sign), GapRules, Phrases (pool)`
 
 // MARK: Helpers
 
@@ -138,7 +134,7 @@ test('Tuning keeps the Swift values; the phases in their Swift order', () => {
 
 // MARK: Whole sentence
 
-test.todo(`prepare: idle and unlocked, no stars yet; the toss locks it and its letters fly up (${NEEDS})`, () => {
+test(`prepare: idle and unlocked, no stars yet; the toss locks it and its letters fly up`, () => {
   const r = rig()
   const t = r.turn
   expect(t.sentenceId).toBe('')
@@ -163,7 +159,7 @@ test.todo(`prepare: idle and unlocked, no stars yet; the toss locks it and its l
   expect(idle.turn.tossed).toBe(false)
 })
 
-test.todo(`settled, her first word begins (${NEEDS})`, () => {
+test(`settled, her first word begins`, () => {
   const r = rig()
   reading(r)
   expect(r.turn.currentWord).toBe(0)
@@ -174,7 +170,7 @@ test.todo(`settled, her first word begins (${NEEDS})`, () => {
   expect(ReadingTurn.gapSentenceUp(r.turn)).toBe(false)
 })
 
-test.todo(`the HUD ✓ counts only while she reads a word, with something lit (${NEEDS})`, () => {
+test(`the HUD ✓ counts only while she reads a word, with something lit`, () => {
   const r = rig()
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
   ReadingTurn.toss(r.turn, r.view)
@@ -192,7 +188,7 @@ test.todo(`the HUD ✓ counts only while she reads a word, with something lit ($
   expect(r.words).toEqual([0])
 })
 
-test.todo(`a typed "ok" counts for the lit letter and swallows a spell pressed just before (${NEEDS})`, () => {
+test(`a typed "ok" counts for the lit letter and swallows a spell pressed just before`, () => {
   const r = rig()
   const input = InputState.create(Controls.ACTION_COUNT)
   reading(r)
@@ -217,7 +213,7 @@ test.todo(`a typed "ok" counts for the lit letter and swallows a spell pressed j
   expect(InputState.take(input, Controls.Action.cast, r.now, 1000)).toBe(false) // the K was the ok's
 })
 
-test.todo(`a word read cheers and earns its star; the next word begins 0.2 s later (${NEEDS})`, () => {
+test(`a word read cheers and earns its star; the next word begins 0.2 s later`, () => {
   const r = rig()
   reading(r)
   ReadingTurn.confirm(r.turn, 'word')
@@ -236,7 +232,7 @@ test.todo(`a word read cheers and earns its star; the next word begins 0.2 s lat
   expect(StarOrbs.swirling(r.turn.starOrbs)).toBe(1)
 })
 
-test.todo(`every word read: the cheer, then the words dissolve and the turn is done (${NEEDS})`, () => {
+test(`every word read: the cheer, then the words dissolve and the turn is done`, () => {
   const r = rig()
   reading(r)
   readEverything(r)
@@ -256,7 +252,7 @@ test.todo(`every word read: the cheer, then the words dissolve and the turn is d
   expect(StarOrbs.swirling(r.turn.starOrbs)).toBe(4)
 })
 
-test.todo(`kept up, the turn is done after the cheer and hide takes the words away (${NEEDS})`, () => {
+test(`kept up, the turn is done after the cheer and hide takes the words away`, () => {
   const r = rig()
   r.turn.dissolves = false
   reading(r)
@@ -267,7 +263,7 @@ test.todo(`kept up, the turn is done after the cheer and hide takes the words aw
   expect(r.turn.sign.shown).toBe(false)
 })
 
-test.todo(`skipped before the toss, it goes up and every word counts as read once it settles (${NEEDS})`, () => {
+test(`skipped before the toss, it goes up and every word counts as read once it settles`, () => {
   const r = rig()
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
   ReadingTurn.skipReading(r.turn)
@@ -280,7 +276,7 @@ test.todo(`skipped before the toss, it goes up and every word counts as read onc
   expect(r.words).toEqual([]) // skipped, not read: no word counts one by one
 })
 
-test.todo(`the whole sentence confirmed from afar counts every word she hadn't reached, one by one (${NEEDS})`, () => {
+test(`the whole sentence confirmed from afar counts every word she hadn't reached, one by one`, () => {
   const r = rig()
   reading(r)
   readWord(r)
@@ -299,7 +295,7 @@ test.todo(`the whole sentence confirmed from afar counts every word she hadn't r
   expect(s.until(() => s.turn.phase === 'allRead', 4)).toBe(true)
 })
 
-test.todo(`a confirmation that doesn't fit where she is is dropped (${NEEDS})`, () => {
+test(`a confirmation that doesn't fit where she is is dropped`, () => {
   const r = rig()
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
   ReadingTurn.toss(r.turn, r.view)
@@ -315,7 +311,7 @@ test.todo(`a confirmation that doesn't fit where she is is dropped (${NEEDS})`, 
   expect(r.turn.confirmPending).toBeNull()
 })
 
-test.todo(`side on, Twinkle keeps out from under the sentence while it shows (${NEEDS})`, () => {
+test(`side on, Twinkle keeps out from under the sentence while it shows`, () => {
   const r = rig()
   reading(r)
   const avoid = r.cast.star.avoid
@@ -329,7 +325,7 @@ test.todo(`side on, Twinkle keeps out from under the sentence while it shows (${
   expect(r.cast.star.avoid).toBeNull()
 })
 
-test.todo(`the wand: from screenTip when set, from her cast frame when not (${NEEDS})`, () => {
+test(`the wand: from screenTip when set, from her cast frame when not`, () => {
   const r = rig()
   reading(r)
   r.turn.screenTip.x = 123
@@ -345,7 +341,7 @@ test.todo(`the wand: from screenTip when set, from her cast frame when not (${NE
   expect(r.turn.hasPickedPoint).toBe(r.turn.reader.wandUp && r.turn.reader.hasPointAt)
 })
 
-test.todo(`seen from behind (not side on): no star orbs, no burst, no shade; the stars still count (${NEEDS})`, () => {
+test(`seen from behind (not side on): no star orbs, no burst, no shade; the stars still count`, () => {
   const r = rig()
   ReadingTurn.setSideView(r.turn, false)
   expect(r.turn.sign.drawsShade).toBe(false)
@@ -361,7 +357,7 @@ test.todo(`seen from behind (not side on): no star orbs, no burst, no shade; the
 
 // MARK: The gaps way
 
-test.todo(`fill the gaps: the letters fly, the sentence rises, she fills it, reads it all, done (${NEEDS_GAPS})`, () => {
+test(`fill the gaps: the letters fly, the sentence rises, she fills it, reads it all, done`, () => {
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('fillGaps'))
   expect(r.turn.reader.settings).toBe(r.turn.settings)
@@ -397,7 +393,7 @@ test.todo(`fill the gaps: the letters fly, the sentence rises, she fills it, rea
   expect(StarOrbs.swirling(r.turn.starOrbs)).toBe(4)
 })
 
-test.todo(`every letter on its own, unless the grown-up sounds them together (${NEEDS_GAPS})`, () => {
+test(`every letter on its own, unless the grown-up sounds them together`, () => {
   const pieces: MarkedSentence.GapPiece[] = [{ word: 1, first: 2, text: 'ee' }]
   const words = ['A', 'Green', 'Ball']
   const apart = rig()
@@ -413,7 +409,7 @@ test.todo(`every letter on its own, unless the grown-up sounds them together (${
   expect(together.turn.gapPieces.map((p) => p.text)).toEqual(['ee'])
 })
 
-test.todo(`the gaps' outlines follow the grown-up's switch at once (${NEEDS_GAPS})`, () => {
+test(`the gaps' outlines follow the grown-up's switch at once`, () => {
   const r = rig()
   const s = settings('fillGaps')
   ReadingTurn.setSettings(r.turn, s)
@@ -425,7 +421,7 @@ test.todo(`the gaps' outlines follow the grown-up's switch at once (${NEEDS_GAPS
   expect(r.turn.gaps.sign.blankOutline).toBe(false)
 })
 
-test.todo(`the shade fades in behind the flying letters and out after (${NEEDS_GAPS})`, () => {
+test(`the shade fades in behind the flying letters and out after`, () => {
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('fillGaps'))
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
@@ -436,7 +432,7 @@ test.todo(`the shade fades in behind the flying letters and out after (${NEEDS_G
   expect(r.turn.shade).toBe(1)
 })
 
-test.todo(`a word confirmed from afar while the letters fly catches every piece of one word (${NEEDS_GAPS})`, () => {
+test(`a word confirmed from afar while the letters fly catches every piece of one word`, () => {
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('fillGaps'))
   const pieces: MarkedSentence.GapPiece[] = [
@@ -452,7 +448,7 @@ test.todo(`a word confirmed from afar while the letters fly catches every piece 
   expect(r.caught.slice().sort()).toEqual(['B', 'g', 'i'])
 })
 
-test.todo(`skipping the gaps way fills every gap at once and counts every word (${NEEDS_GAPS})`, () => {
+test(`skipping the gaps way fills every gap at once and counts every word`, () => {
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('fillGaps'))
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
@@ -466,7 +462,7 @@ test.todo(`skipping the gaps way fills every gap at once and counts every word (
   expect(r.turn.skipped).toBe(true)
 })
 
-test.todo(`a new sentence after the gaps way stops the letters and takes the old sentence away (${NEEDS_GAPS})`, () => {
+test(`a new sentence after the gaps way stops the letters and takes the old sentence away`, () => {
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('fillGaps'))
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
@@ -480,7 +476,7 @@ test.todo(`a new sentence after the gaps way stops the letters and takes the old
 
 // MARK: Switching the way
 
-test.todo(`switching part way starts the sentence over the other way; the stars earned stay (${NEEDS_GAPS})`, () => {
+test(`switching part way starts the sentence over the other way; the stars earned stay`, () => {
   const r = rig()
   const s = settings(null)
   ReadingTurn.setSettings(r.turn, s)
@@ -505,7 +501,7 @@ test.todo(`switching part way starts the sentence over the other way; the stars 
   expect(StarOrbs.swirling(r.turn.starOrbs)).toBe(4)
 })
 
-test.todo(`a switch before the toss just changes the way it will go (${NEEDS})`, () => {
+test(`a switch before the toss just changes the way it will go`, () => {
   const r = rig()
   const s = settings(null)
   ReadingTurn.setSettings(r.turn, s)
@@ -521,7 +517,7 @@ test.todo(`a switch before the toss just changes the way it will go (${NEEDS})`,
 
 // MARK: Pick the word
 
-test.todo(`pick the word: up at once missing a word; the right word in, it cheers (${NEEDS_PICK})`, () => {
+test(`pick the word: up at once missing a word; the right word in, it cheers`, () => {
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('pickWord'))
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
@@ -540,7 +536,7 @@ test.todo(`pick the word: up at once missing a word; the right word in, it cheer
   expect(r.until(() => r.turn.phase === 'done', GapSentence.Tuning.cheerFor + 1)).toBe(true)
 })
 
-test.todo(`a phrase of the reading pool is prepared as its challenge reads it (${NEEDS_PICK})`, () => {
+test(`a phrase of the reading pool is prepared as its challenge reads it`, () => {
   const r = rig()
   const phrase = Phrases.all[0]!
   const choice = PhraseChoice.create(phrase, 0, Phrase.words(phrase, 0), [])
@@ -551,7 +547,7 @@ test.todo(`a phrase of the reading pool is prepared as its challenge reads it ($
 
 // MARK: Wiring
 
-test.todo(`its PhonicsEvents record is made once and is its flying letters' (${NEEDS})`, () => {
+test(`its PhonicsEvents record is made once and is its flying letters'`, () => {
   const r = rig()
   const e = ReadingTurn.phonicsEvents(r.turn)
   expect(ReadingTurn.phonicsEvents(r.turn)).toBe(e)
@@ -576,7 +572,7 @@ function stepsUntil(r: Rig, done: () => boolean, limit = 2000): number {
   return -1
 }
 
-test.todo(`the word cheer lasts 24 steps, the all-read cheer and the dissolve 49 each (${NEEDS})`, () => {
+test(`the word cheer lasts 24 steps, the all-read cheer and the dissolve 49 each`, () => {
   // Float: 24 steps of 1/120 reach 0.2 (23 do not); 49 reach 0.4.
   expect([floatStep(ReadingQuest.Tuning.wordCheerFor), floatStep(ReadingTurn.Tuning.allReadFor),
     floatStep(ReadingTurn.Tuning.dissolveFor)]).toEqual([24, 49, 49])
@@ -593,7 +589,7 @@ test.todo(`the word cheer lasts 24 steps, the all-read cheer and the dissolve 49
   expect(stepsUntil(r, () => r.turn.phase === 'done')).toBe(49)
 })
 
-test.todo(`a word's star joins the swirl on the 133rd step, counting the one it popped on (${NEEDS})`, () => {
+test(`a word's star joins the swirl on the 133rd step, counting the one it popped on`, () => {
   expect(floatCountdown(ReadingQuest.Tuning.starRise)).toBe(133) // Float: 1.1 less 1/120 a step reaches 0 on the 133rd
   const r = rig()
   reading(r)
@@ -603,7 +599,7 @@ test.todo(`a word's star joins the swirl on the 133rd step, counting the one it 
   expect(stepsUntil(r, () => r.turn.stars === 1)).toBe(132)
 })
 
-test.todo(`the sentence with gaps comes up on the 97th step after the last letter is caught (${NEEDS_GAPS})`, () => {
+test(`the sentence with gaps comes up on the 97th step after the last letter is caught`, () => {
   expect(floatStep(ReadingTurn.Tuning.sentenceAfter, true)).toBe(97) // Float: 97 steps of 1/120 pass 0.8
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('fillGaps'))
@@ -620,7 +616,7 @@ test.todo(`the sentence with gaps comes up on the 97th step after the last lette
 
 // MARK: Behaviour pinned
 
-test.todo(`prepare tells the sentence first, then that no stars are earned yet (${NEEDS})`, () => {
+test(`prepare tells the sentence first, then that no stars are earned yet`, () => {
   const r = rig()
   const heard: string[] = []
   r.turn.events = {
@@ -632,7 +628,7 @@ test.todo(`prepare tells the sentence first, then that no stars are earned yet (
   expect(heard).toEqual(['sentence a-big-pink-ball false', 'stars 0/4'])
 })
 
-test.todo(`a word confirmed from afar while the letters fly catches the picked letter's word (${NEEDS_GAPS})`, () => {
+test(`a word confirmed from afar while the letters fly catches the picked letter's word`, () => {
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('fillGaps'))
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES) // B[i]g … [B]all
@@ -668,7 +664,7 @@ function drawnInOrder(r: Rig): { all: LoggedQuad[]; parts: LoggedQuad[][] } {
   return { all, parts }
 }
 
-test.todo(`the screen: the shade, the sign's backdrop, the wand stream, the sign, the flying letters, the sentence with gaps (${NEEDS_GAPS})`, () => {
+test(`the screen: the shade, the sign's backdrop, the wand stream, the sign, the flying letters, the sentence with gaps`, () => {
   // Reading a word, a letter lit: the backdrop, then the stream to it, then the letters.
   const r = rig()
   reading(r)
@@ -708,7 +704,7 @@ test.todo(`the screen: the shade, the sign's backdrop, the wand stream, the sign
 
 // MARK: From afar (CompanionTests.swift, at the turn: `confirm` stays for the HUD's ✓)
 
-test.todo(`the whole sentence, letter by letter and word by word (${NEEDS})`, () => {
+test(`the whole sentence, letter by letter and word by word`, () => {
   const r = rig()
   reading(r)
   ReadingTurn.confirm(r.turn, 'letters')
@@ -737,7 +733,7 @@ test.todo(`the whole sentence, letter by letter and word by word (${NEEDS})`, ()
   expect(r.until(() => r.turn.stars === 3, 2)).toBe(true)
 })
 
-test.todo(`filling the gaps letter by letter and word by word (${NEEDS_GAPS})`, () => {
+test(`filling the gaps letter by letter and word by word`, () => {
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('fillGaps'))
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES) // "A B[i]g Pink [B]all"
@@ -772,7 +768,7 @@ test.todo(`filling the gaps letter by letter and word by word (${NEEDS_GAPS})`, 
   expect(turn.stars).toBe(ReadingTurn.starGoal(turn))
 })
 
-test.todo(`confirming the sentence while the letters fly fills every gap (${NEEDS_GAPS})`, () => {
+test(`confirming the sentence while the letters fly fills every gap`, () => {
   const r = rig()
   ReadingTurn.setSettings(r.turn, settings('fillGaps'))
   ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
@@ -785,7 +781,7 @@ test.todo(`confirming the sentence while the letters fly fills every gap (${NEED
   expect(r.turn.stars).toBe(ReadingTurn.starGoal(r.turn))
 })
 
-test.todo(`a timer that lands exactly on its limit: the cheers and the dissolve end, the letters' wait doesn't yet, the star comes (${NEEDS_GAPS})`, () => {
+test(`a timer that lands exactly on its limit: the cheers and the dissolve end, the letters' wait doesn't yet, the star comes`, () => {
   // One step as long as the limit lands on it exactly (Float: f32(0) + f32(limit) is f32(limit)), so
   // these pin each comparison (Swift's `>=`, `>`, `<= 0`) where the 1/120 steps never land on it.
   const r = rig()

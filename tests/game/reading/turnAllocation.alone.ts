@@ -27,7 +27,6 @@ import { leaking, measure, median } from './allocationProbe'
 
 const dt = GameLoop.dt
 const NEEDS_FLY = 'needs OrbLetter, OrbGlyphs (sign), WandStream (fx)'
-const NEEDS_GAPS = 'needs SentenceSign, OrbLetter (sign)'
 const NEEDS_TURN = 'needs SentenceSign, ReadAlong, OrbLetter, WordPick (sign), WandStream, StarOrbs, Effects (fx), '
   + 'MarkedSentence (pool), PhonicsSettings (world)'
 
@@ -145,13 +144,13 @@ function readingAll(): GapsRig {
   return rig
 }
 
-test.todo(`collecting (the caught pieces whooshing off and waiting) allocates nothing (${NEEDS_GAPS})`, () => {
+test(`collecting (the caught pieces whooshing off and waiting) allocates nothing`, () => {
   const rig = collecting()
   expectNoAllocation(() => gapsFrame(rig, null))
   expect(rig.g.phase).toBe('collecting')
 }, 120_000)
 
-test.todo(`rising (the sentence flying up, the pieces coming back to the tray) allocates nothing (${NEEDS_GAPS})`, () => {
+test(`rising (the sentence flying up, the pieces coming back to the tray) allocates nothing`, () => {
   const rig = collecting()
   for (let k = 0; k < 120; k++) gapsFrame(rig, null)
   GapSentence.showSentence(rig.g, 0, -170)
@@ -160,7 +159,7 @@ test.todo(`rising (the sentence flying up, the pieces coming back to the tray) a
   expect(rig.g.phase).toBe('rising')
 }, 120_000)
 
-test.todo(`filling in, a piece dragged about (the tray bobbing, the gold glow), allocates nothing (${NEEDS_GAPS})`, () => {
+test(`filling in, a piece dragged about (the tray bobbing, the gold glow), allocates nothing`, () => {
   const rig = filling()
   const from = { x: 0, y: 0 }
   expect(GapSentence.rightTile(rig.g, from)).toBe(true)
@@ -174,7 +173,7 @@ test.todo(`filling in, a piece dragged about (the tray bobbing, the gold glow), 
   expect(GapSentence.isDragging(rig.g)).toBe(true)
 }, 120_000)
 
-test.todo(`filling in, wrong pieces dropped on the gap over and over (shaking, flying back) allocates nothing (${NEEDS_GAPS})`, () => {
+test(`filling in, wrong pieces dropped on the gap over and over (shaking, flying back) allocates nothing`, () => {
   const rig = filling()
   const at = { x: 0, y: 0 }
   const to = { x: 0, y: 0 }
@@ -199,13 +198,13 @@ test.todo(`filling in, wrong pieces dropped on the gap over and over (shaking, f
   expect(rig.g.filled).toBe(0)
 }, 120_000)
 
-test.todo(`whole, reading it all (the glint sweeping along it), allocates nothing (${NEEDS_GAPS})`, () => {
+test(`whole, reading it all (the glint sweeping along it), allocates nothing`, () => {
   const rig = readingAll()
   expectNoAllocation(() => gapsFrame(rig, null))
   expect(rig.g.phase).toBe('reading')
 }, 120_000)
 
-test.todo(`cheering, then done, allocates nothing (${NEEDS_GAPS})`, () => {
+test(`cheering, then done, allocates nothing`, () => {
   const rig = readingAll()
   GapSentence.grownUpOk(rig.g)
   const step = fine(GapSentence.Tuning.cheerFor)
@@ -218,7 +217,7 @@ test.todo(`cheering, then done, allocates nothing (${NEEDS_GAPS})`, () => {
   expect(done.g.phase).toBe('done')
 }, 120_000)
 
-test.todo(`pick the word: the three words floating, one dragged about, allocate nothing (${NEEDS_GAPS})`, () => {
+test(`pick the word: the three words floating, one dragged about, allocate nothing`, () => {
   const rig: GapsRig = { g: GapSentence.create(), r: Quads.create(null), now: 0 }
   GapSentence.startPick(rig.g, ['Ice', 'Cream', 'Is', 'Soooo', 'Yummy'], 3, ['Stop', 'Soooo', 'Dogs'], 0)
   GapSentence.showSentence(rig.g, 0, -170)

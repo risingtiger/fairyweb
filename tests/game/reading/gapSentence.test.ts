@@ -22,7 +22,6 @@ import { hasColour, logQuads, where } from './quadLog'
 
 const dt = GameLoop.dt
 const NEEDS_SIGN = 'needs SentenceSign, OrbLetter (sign)'
-const NEEDS = 'needs SentenceSign, OrbLetter (sign), MarkedSentence (pool)'
 
 // MARK: Helpers
 
@@ -112,7 +111,7 @@ test('Tuning keeps the Swift values', () => {
 
 // MARK: Ported from CloudsTests.swift
 
-test.todo(`caught pieces whoosh off the screen and come back small and crisp with the sentence (${NEEDS})`, () => {
+test(`caught pieces whoosh off the screen and come back small and crisp with the sentence`, () => {
   const g = GapSentence.create()
   const clue = MarkedSentence.create('A [H]at O[n] An [Ow]l')
   const pieces = MarkedSentence.piecesGrouped(clue, true)
@@ -132,7 +131,7 @@ test.todo(`caught pieces whoosh off the screen and come back small and crisp wit
   expect(Math.abs(p.x)).toBeLessThan(400)
 })
 
-test.todo(`dragged pieces fill their gaps and the grown-up confirms the whole sentence (${NEEDS})`, () => {
+test(`dragged pieces fill their gaps and the grown-up confirms the whole sentence`, () => {
   const g = GapSentence.create()
   const clue = MarkedSentence.create('A [H]at O[n] An [Ow]l')
   const pieces = MarkedSentence.piecesGrouped(clue, true)
@@ -184,7 +183,7 @@ test.todo(`dragged pieces fill their gaps and the grown-up confirms the whole se
 
 // MARK: State machine (ours)
 
-test.todo(`a new challenge collects; the sentence rises, then she fills it (${NEEDS_SIGN})`, () => {
+test(`a new challenge collects; the sentence rises, then she fills it`, () => {
   const g = GapSentence.create()
   expect(g.phase).toBe('idle')
   expect(GapSentence.sentenceUp(g)).toBe(false)
@@ -209,7 +208,7 @@ test.todo(`a new challenge collects; the sentence rises, then she fills it (${NE
   expect(GapSentence.wanted(g)).toBe('H')
 })
 
-test.todo(`a caught piece flies 1500 units out from the whoosh point, or straight to the tray once the sentence is up (${NEEDS_SIGN})`, () => {
+test(`a caught piece flies 1500 units out from the whoosh point, or straight to the tray once the sentence is up`, () => {
   const g = GapSentence.create()
   GapSentence.start(g, WORDS, PIECES, true, 0)
   GapSentence.add(g, 'H', 300, -100, 200)
@@ -243,7 +242,7 @@ test.todo(`the tray lays its pieces out in a centred row, ${'1.1'} letter height
   })
 })
 
-test.todo(`picking up a piece, dropping it, filling: the story hears each (${NEEDS_SIGN})`, () => {
+test(`picking up a piece, dropping it, filling: the story hears each`, () => {
   const d = filling()
   const g = d.g
   const heard: string[] = []
@@ -262,7 +261,7 @@ test.todo(`picking up a piece, dropping it, filling: the story hears each (${NEE
   expect(fills[0]!.at).toEqual(slot)
 })
 
-test.todo(`while dragged, a piece is the wand's point (${NEEDS_SIGN})`, () => {
+test(`while dragged, a piece is the wand's point`, () => {
   const d = filling()
   const g = d.g
   const from = right(g)
@@ -281,7 +280,7 @@ test.todo(`while dragged, a piece is the wand's point (${NEEDS_SIGN})`, () => {
   expect(GapSentence.isDragging(g)).toBe(false) // lifted: dropped
 })
 
-test.todo(`from afar: the underlined gap, or every gap of its word, gets its piece (${NEEDS_SIGN})`, () => {
+test(`from afar: the underlined gap, or every gap of its word, gets its piece`, () => {
   const pieces: MarkedSentence.GapPiece[] = [
     { word: 1, first: 0, text: 'H' }, { word: 1, first: 2, text: 't' }, { word: 4, first: 0, text: 'Ow' },
   ]
@@ -303,7 +302,7 @@ test.todo(`from afar: the underlined gap, or every gap of its word, gets its pie
   expect(GapSentence.fillCurrent(GapSentence.create())).toBe(false)
 })
 
-test.todo(`whole, a typed "ok" makes it cheer; the cheer ends after 2.6 s (${NEEDS_SIGN})`, () => {
+test(`whole, a typed "ok" makes it cheer; the cheer ends after 2.6 s`, () => {
   const input = InputState.create(Controls.ACTION_COUNT)
   const d = filling()
   const g = d.g
@@ -327,7 +326,7 @@ test.todo(`whole, a typed "ok" makes it cheer; the cheer ends after 2.6 s (${NEE
   expect(g.phase).toBe('done')
 })
 
-test.todo(`the skip fills every gap and cheers; finishing swirls it away (${NEEDS_SIGN})`, () => {
+test(`the skip fills every gap and cheers; finishing swirls it away`, () => {
   const g = GapSentence.create()
   GapSentence.start(g, WORDS, PIECES, true, 0)
   GapSentence.skip(g) // collecting: nothing to skip yet
@@ -345,7 +344,7 @@ test.todo(`the skip fills every gap and cheers; finishing swirls it away (${NEED
   expect(d.g.tiles.every((t) => !t.used || t.gone)).toBe(true)
 })
 
-test.todo(`pick the word: three words float up, nothing underlined; the right one in, it cheers at once (${NEEDS_SIGN})`, () => {
+test(`pick the word: three words float up, nothing underlined; the right one in, it cheers at once`, () => {
   const g = GapSentence.create()
   const words = ['Ice', 'Cream', 'Is', 'Soooo', 'Yummy!']
   GapSentence.startPick(g, words, 3, ['Stop', 'Soooo', 'Dogs'], 0)
@@ -379,7 +378,7 @@ test.todo(`pick the word: three words float up, nothing underlined; the right on
 
 // MARK: Timers, pinned to the step (iOS counts them in Float; floatSteps.ts)
 
-test.todo(`after the ✓ it cheers for 312 steps (${NEEDS_SIGN})`, () => {
+test(`after the ✓ it cheers for 312 steps`, () => {
   expect(floatStep(GapSentence.Tuning.cheerFor)).toBe(312) // Float: 312 steps of 1/120 reach 2.6
   const d = filling()
   for (let k = 0; k < PIECES.length; k++) {
@@ -395,7 +394,7 @@ test.todo(`after the ✓ it cheers for 312 steps (${NEEDS_SIGN})`, () => {
   expect(d.g.phase).toBe('done')
 })
 
-test.todo(`a wrong piece shakes for 54 steps and is back in the tray on the 103rd (${NEEDS_SIGN})`, () => {
+test(`a wrong piece shakes for 54 steps and is back in the tray on the 103rd`, () => {
   // Float: the shake reaches 0.45 on its 55th step; the flight back, from −0.45, reaches 0.4 on its 103rd.
   expect([floatStep(GapSentence.Tuning.shakeFor), floatStep(GapSentence.Tuning.backFor, false, -GapSentence.Tuning.shakeFor)])
     .toEqual([55, 103])
@@ -430,7 +429,7 @@ test.todo(`a wrong piece shakes for 54 steps and is back in the tray on the 103r
 
 // MARK: Behaviour pinned
 
-test.todo(`a word confirmed from afar gets every gap it still has (${NEEDS_SIGN})`, () => {
+test(`a word confirmed from afar gets every gap it still has`, () => {
   const pieces: MarkedSentence.GapPiece[] = [
     { word: 1, first: 0, text: 'H' }, { word: 1, first: 2, text: 't' }, { word: 4, first: 0, text: 'Ow' },
   ]
@@ -441,7 +440,7 @@ test.todo(`a word confirmed from afar gets every gap it still has (${NEEDS_SIGN}
   expect(GapSentence.wanted(d.g)).toBe('Ow')
 })
 
-test.todo(`pick the word floats at most eight words, spaced for all it was given (${NEEDS_SIGN})`, () => {
+test(`pick the word floats at most eight words, spaced for all it was given`, () => {
   const g = GapSentence.create()
   const choices = ['Stop', 'Soooo', 'Dogs', 'Cat', 'Sun', 'Red', 'Big', 'Hat', 'Fox', 'Cup']
   GapSentence.startPick(g, ['Ice', 'Cream', 'Is', 'Soooo', 'Yummy'], 3, choices, 0)
@@ -452,7 +451,7 @@ test.todo(`pick the word floats at most eight words, spaced for all it was given
 
 // MARK: Draw order (as the Swift draws)
 
-test.todo(`the piece being dragged is drawn last, on its gold glow (${NEEDS_SIGN})`, () => {
+test(`the piece being dragged is drawn last, on its gold glow`, () => {
   const d = filling()
   const g = d.g
   const from = right(g)
@@ -471,7 +470,7 @@ test.todo(`the piece being dragged is drawn last, on its gold glow (${NEEDS_SIGN
   expect(all.slice(glow[0] + 1).some((q) => q.shape === Shape.disc && q.w > trayDot + 0.5)).toBe(true) // then its own line
 })
 
-test.todo(`pick the word: the slot, then each word's dark plate, its glow, then its line (${NEEDS_SIGN})`, () => {
+test(`pick the word: the slot, then each word's dark plate, its glow, then its line`, () => {
   const g = GapSentence.create()
   GapSentence.startPick(g, ['Ice', 'Cream', 'Is', 'Soooo', 'Yummy'], 3, ['Stop', 'Soooo', 'Dogs'], 0)
   const d = driver(g)
@@ -492,7 +491,7 @@ test.todo(`pick the word: the slot, then each word's dark plate, its glow, then 
   }
 })
 
-test.todo(`a timer that lands exactly on its limit ends: the cheer, a piece's flight back (${NEEDS_SIGN})`, () => {
+test(`a timer that lands exactly on its limit ends: the cheer, a piece's flight back`, () => {
   // One step as long as the limit lands on it exactly (Float), pinning Swift's `>=`.
   const d = filling()
   const g = d.g

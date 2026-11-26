@@ -44,7 +44,7 @@ function marked(words: readonly string[], pieces: readonly MarkedSentence.GapPie
 
 // MARK: The missing letters
 
-test.todo('a bracketed sentence reads without its brackets (needs MarkedSentence (pool))', () => {
+test('a bracketed sentence reads without its brackets', () => {
   const m = MarkedSentence.create('A Gr[ee]n Ball With A T[oo][th]')
   expect(MarkedSentence.text(m)).toBe('A Green Ball With A Tooth')
   expect(m.pieces).toEqual([{ word: 1, first: 2, text: 'ee' }, { word: 5, first: 1, text: 'oo' }, { word: 5, first: 3, text: 'th' }])
@@ -52,7 +52,7 @@ test.todo('a bracketed sentence reads without its brackets (needs MarkedSentence
   expect(MarkedSentence.create('A Box That Spins').pieces).toEqual([]) // no brackets, nothing missing
 })
 
-test.todo('every picked set of gaps leaves out sounds she can work out (needs PhrasePool, PhraseSettings, GapRules (pool))', () => {
+test('every picked set of gaps leaves out sounds she can work out', () => {
   const settings = PhraseSettings.create(false, 7)
   for (const phrase of Phrases.all) {
     for (const gaps of [PhrasePool.fewGaps, PhrasePool.moreGaps]) {
@@ -67,7 +67,7 @@ test.todo('every picked set of gaps leaves out sounds she can work out (needs Ph
   }
 })
 
-test.todo('the phonics rules catch pieces that aren\'t one simple sound (needs GapRules, MarkedSentence (pool))', () => {
+test('the phonics rules catch pieces that aren\'t one simple sound', () => {
   const bad: [string, string][] = [
     ['A Big Pink B[a]ll', 'the a of "all"'],
     ['A Fi[s]h', 'splits "sh"'],
@@ -86,7 +86,7 @@ test.todo('the phonics rules catch pieces that aren\'t one simple sound (needs G
   }
 })
 
-test.todo('a choice keeps its phrase\'s words and ids (needs PhrasePool, PhraseSettings, Phrase, PhraseWords (pool))', () => {
+test('a choice keeps its phrase\'s words and ids', () => {
   const settings = PhraseSettings.create(false, 1)
   const first = PhrasePool.choice(Phrases.all[0]!, settings, 'fillGaps', PhrasePool.fewGaps)
   expect(first.phrase.id).toBe('a-big-pink-ball')
@@ -102,7 +102,7 @@ test.todo('a choice keeps its phrase\'s words and ids (needs PhrasePool, PhraseS
 
 // MARK: The grown-up's pick
 
-test.todo('each level goes its own way until the grown-up picks, and the pick is kept (needs PhonicsSettings (world), HudModel (hud))', () => {
+test('each level goes its own way until the grown-up picks, and the pick is kept', () => {
   const store = PhonicsSettings.create(true)
   PhonicsSettings.setMode(store, null)
   const model = HudModel.create(store)

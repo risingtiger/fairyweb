@@ -43,7 +43,7 @@ test('without art the door draws its doorway, portal, aura and hint, and nothing
 
 const atlas = (): Assets.Atlas => ({ texture: Texture.create(null, 'objects', 1024, 1024), json: objectsJson })
 
-test.todo('the objects atlas decodes: the door frame, both leaves with their hinges, six skins (needs clouds/skyAtlas)', () => {
+test('the objects atlas decodes: the door frame, both leaves with their hinges, six skins', () => {
   const art = ObjectArt.create(atlas())
   expect(art).not.toBeNull()
   expect(art!.leafLeft.hasMark && art!.leafRight.hasMark).toBe(true)
@@ -52,7 +52,7 @@ test.todo('the objects atlas decodes: the door frame, both leaves with their hin
   expect(ObjectArt.create(null)).toBeNull()
 })
 
-test.todo('the skins fill their shapes along the longer side, and come off again (needs clouds/skyAtlas)', () => {
+test('the skins fill their shapes along the longer side, and come off again', () => {
   const r = Quads.create(null)
   const art = ObjectArt.create(atlas())!
   ObjectArt.installSkins(art, r)

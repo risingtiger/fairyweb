@@ -47,10 +47,9 @@ function everySentence(): { id: string; words: readonly string[]; pieces: readon
   ]
 }
 
-const NEEDS_POOL = '(needs pool/phrases data, pool/phrasePool, pool/phraseSettings, pool/phrase, ' +
   'climbReading/climbSentences finals)'
 
-test.todo(`every sentence asks for one of its words among three different ones ${NEEDS_POOL}`, () => {
+test(`every sentence asks for one of its words among three different ones`, () => {
   const sentences = everySentence()
   expect(sentences.length).toBe(Phrases.all.reduce((n, p) => n + p.variants.length, 0) + ClimbSentences.finals.length)
   for (const s of sentences) {
@@ -73,15 +72,14 @@ test.todo(`every sentence asks for one of its words among three different ones $
   }
 })
 
-test.todo(`the right word is not always in the same place ${NEEDS_POOL}`, () => {
+test(`the right word is not always in the same place`, () => {
   const places = new Set(everySentence().map((s) => WordPick.pick(s.id, s.words, s.pieces).answerIndex))
   expect(places.size).toBe(WordPick.choiceCount)
 })
 
-const NEEDS_GAME = '(needs the game: game, world/meadow, quest/readingQuest, reading/readingTurn, ' +
   'reading/gapSentence, hud/hudModel, app/autoFiller, pool data)'
 
-test.todo(`the meadow can pick the word ${NEEDS_GAME}`, () => {
+test(`the meadow can pick the word`, () => {
   const h = meadowHarness()
   PhonicsSettings.setMode(h.hud.phonics, 'pickWord')
   walkToElf(h)
@@ -131,7 +129,7 @@ test.todo(`the meadow can pick the word ${NEEDS_GAME}`, () => {
   expect(until(h, 20, () => q.phase === 'lead')).toBe(true) // and on to find the wings
 })
 
-test.todo(`skipping the pick counts every word as read ${NEEDS_GAME}`, () => {
+test(`skipping the pick counts every word as read`, () => {
   const h = meadowHarness()
   PhonicsSettings.setMode(h.hud.phonics, 'pickWord')
   walkToElf(h)
@@ -145,7 +143,7 @@ test.todo(`skipping the pick counts every word as read ${NEEDS_GAME}`, () => {
   expect(GapSentence.gapsLeft(q.turn.gaps)).toBe(0)
 })
 
-test.todo(`switching to pick-the-word starts the sentence over ${NEEDS_GAME}`, () => {
+test(`switching to pick-the-word starts the sentence over`, () => {
   const h = meadowHarness()
   reachReading(h)
   readCurrentWord(h)

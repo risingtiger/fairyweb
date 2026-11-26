@@ -21,7 +21,6 @@ import * as SkySight from '../../../src/game/pool/skySight'
 import * as ThingLook from '../../../src/game/reading/thingLook'
 import { ceremony, DT } from './timelines'
 
-const NEEDS = 'needs reading/clueField, reading/clueThing and the pool package'
 
 /** Every phrase of the reading pool (the meadow can read any of them), in its first word order. */
 function phrases(): PhraseChoice.PhraseChoice[] {
@@ -35,7 +34,7 @@ function phrases(): PhraseChoice.PhraseChoice[] {
 const xs = (f: ClueField.ClueField): number[] => f.things.map((t) => t.x)
 const lookOf = (s: SkySight.SkySight): ThingLook.ThingLook | null => (s.kind.kind === 'toy' ? s.kind.look : null)
 
-test.todo(`the layout is deterministic (${NEEDS})`, () => {
+test(`the layout is deterministic`, () => {
   for (const s of phrases()) {
     const a = ClueField.create()
     const b = ClueField.create()
@@ -50,7 +49,7 @@ test.todo(`the layout is deterministic (${NEEDS})`, () => {
   }
 })
 
-test.todo(`the layout rules (${NEEDS})`, () => {
+test(`the layout rules`, () => {
   for (const s of phrases()) {
     const f = ClueField.create()
     ClueField.start(f, s, 600)
@@ -80,7 +79,7 @@ test.todo(`the layout rules (${NEEDS})`, () => {
   }
 })
 
-test.todo(`sentence zero's layout (${NEEDS})`, () => {
+test(`sentence zero's layout`, () => {
   const all = phrases()
   const f = ClueField.create()
   ClueField.start(f, all[0], 600)
@@ -93,7 +92,7 @@ test.todo(`sentence zero's layout (${NEEDS})`, () => {
   expect(ClueThing.look(f.target!)).toEqual(ThingLook.create('ball', 'pink', { big: true }))
 })
 
-test.todo(`in front picks the nearest thing ahead (${NEEDS})`, () => {
+test(`in front picks the nearest thing ahead`, () => {
   const f = ClueField.create()
   ClueField.start(f, phrases()[2], 600) // "A Box That Spins": nothing high
   const a = f.things[0]
@@ -113,7 +112,7 @@ test.todo(`in front picks the nearest thing ahead (${NEEDS})`, () => {
   expect(ClueField.inFront(f, a.x - 130, 0, 1)).not.toBe(a)
 })
 
-test.todo(`high things float well above the others (${NEEDS})`, () => {
+test(`high things float well above the others`, () => {
   const f = ClueField.create()
   ClueField.start(f, phrases()[8], 600) // "A Ball Up In The Sky": all but one decoy is high
   const a = f.things.find((t) => ClueThing.look(t)?.high === true)!
@@ -124,7 +123,7 @@ test.todo(`high things float well above the others (${NEEDS})`, () => {
 
 /** The camera at rest has the middle of the screen 335 above the grass: no thing ever rises past it
  *  (bobbing, hopping or opening), so none floats up behind the sentence. */
-test.todo(`every thing stays in the lower half of the screen (${NEEDS})`, () => {
+test(`every thing stays in the lower half of the screen`, () => {
   const middle = -Camera.Tuning.restY
   for (const sentence of phrases()) {
     const f = ClueField.create()
@@ -141,7 +140,7 @@ test.todo(`every thing stays in the lower half of the screen (${NEEDS})`, () => 
   }
 })
 
-test.todo(`nope, open and vanish (${NEEDS})`, () => {
+test(`nope, open and vanish`, () => {
   const effects = Effects.create()
   const f = ClueField.create(effects)
   ClueField.start(f, phrases()[0], 600)
@@ -165,7 +164,7 @@ test.todo(`nope, open and vanish (${NEEDS})`, () => {
   expect(ClueField.inFront(f, target.x - 130, 0, 1)).toBeNull()
 })
 
-test.todo(`things left behind the wall come round again (${NEEDS})`, () => {
+test(`things left behind the wall come round again`, () => {
   const all = phrases()
   const f = ClueField.create()
   ClueField.start(f, all[0], 600)
@@ -180,7 +179,7 @@ test.todo(`things left behind the wall come round again (${NEEDS})`, () => {
   expect(new Set(f.things.map((t) => t.x)).size).toBe(9)
 })
 
-test.todo(`hop and spin (${NEEDS})`, () => {
+test(`hop and spin`, () => {
   const hop: ClueThing.Hop = { lift: 0, squash: 0 }
   const hopper = ClueThing.create(SkySight.toy(ThingLook.create('star', 'yellow', { move: 'hop' })), 0, 0)
   let maxLift = 0
@@ -197,7 +196,7 @@ test.todo(`hop and spin (${NEEDS})`, () => {
 /** SpectacleTests' allocation test with its clue field: a ceremony + party + effects + field
  *  frame allocates nothing once warmed up (spectacle.test.ts and allocation.test.ts measure the
  *  rest without the field). */
-test.todo(`a spectacle frame with a clue field does not allocate (${NEEDS})`, () => {
+test(`a spectacle frame with a clue field does not allocate`, () => {
   const r = Quads.create(null)
   Quads.setDrawableSize(r, 64, 48)
   const show = ceremony()

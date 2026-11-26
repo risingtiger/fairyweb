@@ -20,7 +20,6 @@ import { floatCountdown, floatStep } from './floatSteps'
 import { hasColour, logQuads, where } from './quadLog'
 
 const dt = GameLoop.dt
-const NEEDS = 'needs OrbLetter, OrbGlyphs (sign), WandStream (fx)'
 
 // MARK: Helpers
 
@@ -84,7 +83,7 @@ test('Tuning keeps the Swift values', () => {
 
 // MARK: Ported from CloudsTests.swift
 
-test.todo(`a tapped sound confirmed by the grown-up becomes an orb (${NEEDS})`, () => {
+test(`a tapped sound confirmed by the grown-up becomes an orb`, () => {
   const ch = PhonicsChallenge.create()
   const events = record(ch)
   PhonicsChallenge.startRound(ch, 0, 0)
@@ -104,7 +103,7 @@ test.todo(`a tapped sound confirmed by the grown-up becomes an orb (${NEEDS})`, 
   expect(PhonicsChallenge.hasPicked(ch)).toBe(false)
 })
 
-test.todo(`every sound counts once it has flown or been collected (${NEEDS})`, () => {
+test(`every sound counts once it has flown or been collected`, () => {
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 2, 0)
   let now = 0
@@ -117,14 +116,14 @@ test.todo(`every sound counts once it has flown or been collected (${NEEDS})`, (
   expect(ch.missed).toBe(PhonicsChallenge.Tuning.perRound) // none tapped: all rushed past
 })
 
-test.todo(`the game's mix plays each round (${NEEDS})`, () => {
+test(`the game's mix plays each round`, () => {
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 0, 0)
   run(ch, 4, { now: 0 })
   expect(PhonicsChallenge.Tuning.sounds[0]).toContain(PhonicsChallenge.lastLaunched(ch) ?? '?')
 })
 
-test.todo(`flying sounds never cover each other (${NEEDS})`, () => {
+test(`flying sounds never cover each other`, () => {
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 2, 0)
   let now = 0
@@ -137,7 +136,7 @@ test.todo(`flying sounds never cover each other (${NEEDS})`, () => {
   expect(worst).toBeLessThan(0.12) // the most any two visible sounds overlap (fraction of the smaller)
 })
 
-test.todo(`the wand stream stops short of the letters (${NEEDS})`, () => {
+test(`the wand stream stops short of the letters`, () => {
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 0, 0)
   const clock = { now: 0 }
@@ -155,7 +154,7 @@ test.todo(`the wand stream stops short of the letters (${NEEDS})`, () => {
   expect(end.y).toBeLessThan(tip.y)
 })
 
-test.todo(`a flying piece's letters are lined up (${NEEDS})`, () => {
+test(`a flying piece's letters are lined up`, () => {
   // Tall and short letters together: they still share one baseline.
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startPieces(ch, ['sh', 'th', 'ck', 'ing', 'oa'], 0)
@@ -169,7 +168,7 @@ test.todo(`a flying piece's letters are lined up (${NEEDS})`, () => {
   expect(worst).toBeLessThan(0.01)
 })
 
-test.todo(`the grown-up can skip a challenge (${NEEDS})`, () => {
+test(`the grown-up can skip a challenge`, () => {
   const ch = PhonicsChallenge.create()
   const events = record(ch)
   PhonicsChallenge.startRound(ch, 0, 0)
@@ -181,7 +180,7 @@ test.todo(`the grown-up can skip a challenge (${NEEDS})`, () => {
 
 // MARK: State machine (ours)
 
-test.todo(`a new challenge runs from idle; reset and stop end it (${NEEDS})`, () => {
+test(`a new challenge runs from idle; reset and stop end it`, () => {
   const ch = PhonicsChallenge.create()
   expect(ch.phase).toBe('idle')
   expect(PhonicsChallenge.running(ch)).toBe(false)
@@ -206,7 +205,7 @@ test.todo(`a new challenge runs from idle; reset and stop end it (${NEEDS})`, ()
   expect(ch.phase).toBe('idle')
 })
 
-test.todo(`each sound flies a different lane from the last, and never the same sound twice running (${NEEDS})`, () => {
+test(`each sound flies a different lane from the last, and never the same sound twice running`, () => {
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 0, 0)
   let now = 0
@@ -227,7 +226,7 @@ test.todo(`each sound flies a different lane from the last, and never the same s
   expect(sent).toBeGreaterThan(10)
 })
 
-test.todo(`a sentence's pieces each fly until caught: a missed one comes round again (${NEEDS})`, () => {
+test(`a sentence's pieces each fly until caught: a missed one comes round again`, () => {
   const ch = PhonicsChallenge.create()
   const events = record(ch)
   PhonicsChallenge.startPieces(ch, ['i', 'B'], 0)
@@ -251,7 +250,7 @@ test.todo(`a sentence's pieces each fly until caught: a missed one comes round a
   expect(ch.collected).toBe(2)
 })
 
-test.todo(`a piece caught before it has flown is handed over from the horizon (${NEEDS})`, () => {
+test(`a piece caught before it has flown is handed over from the horizon`, () => {
   const ch = PhonicsChallenge.create()
   const events = record(ch)
   PhonicsChallenge.startPieces(ch, ['sh', 'ee'], 0)
@@ -265,7 +264,7 @@ test.todo(`a piece caught before it has flown is handed over from the horizon ($
   expect(PhonicsChallenge.confirmNearest(PhonicsChallenge.create())).toBe(false) // not running
 })
 
-test.todo(`the grown-up's ✓ still counts just after a picked sound rushed past (${NEEDS})`, () => {
+test(`the grown-up's ✓ still counts just after a picked sound rushed past`, () => {
   const ch = PhonicsChallenge.create()
   const events = record(ch)
   PhonicsChallenge.startRound(ch, 0, 0)
@@ -289,7 +288,7 @@ test.todo(`the grown-up's ✓ still counts just after a picked sound rushed past
   expect(ch.missed).toBe(missed - 1) // it counts as caught, not missed
 })
 
-test.todo(`a typed "ok" confirms the picked sound (${NEEDS})`, () => {
+test(`a typed "ok" confirms the picked sound`, () => {
   const ch = PhonicsChallenge.create()
   const events = record(ch)
   const input = InputState.create(Controls.ACTION_COUNT)
@@ -307,7 +306,7 @@ test.todo(`a typed "ok" confirms the picked sound (${NEEDS})`, () => {
   expect(input.typedCount).toBe(0) // forgotten once it counted
 })
 
-test.todo(`skipping a sentence's pieces collects those to come and those in the air (${NEEDS})`, () => {
+test(`skipping a sentence's pieces collects those to come and those in the air`, () => {
   const ch = PhonicsChallenge.create()
   const events = record(ch)
   PhonicsChallenge.startPieces(ch, ['a', 'b', 'c'], 0)
@@ -322,7 +321,7 @@ test.todo(`skipping a sentence's pieces collects those to come and those in the 
 
 // MARK: Timers, pinned to the step (iOS counts them in Float; floatSteps.ts)
 
-test.todo(`the first sound leaves on step 49, then one every 288 steps (${NEEDS})`, () => {
+test(`the first sound leaves on step 49, then one every 288 steps`, () => {
   // Float: 0.4 less 1/120 a step reaches 0 on the 49th; 2.4 on the 288th.
   expect([floatCountdown(0.4), floatCountdown(PhonicsChallenge.Tuning.every)]).toEqual([49, 288])
   const ch = PhonicsChallenge.create()
@@ -340,7 +339,7 @@ test.todo(`the first sound leaves on step 49, then one every 288 steps (${NEEDS}
   expect(stepsUntilSent(3)).toBe(288)
 })
 
-test.todo(`a sound that rushed past is gone on the 109th step counting the one it passed on (${NEEDS})`, () => {
+test(`a sound that rushed past is gone on the 109th step counting the one it passed on`, () => {
   // Float: 1/120 added 109 times passes 0.9 (`>`), 108 times does not.
   expect(floatStep(PhonicsChallenge.Tuning.grace, true)).toBe(109)
   const ch = PhonicsChallenge.create()
@@ -364,7 +363,7 @@ test.todo(`a sound that rushed past is gone on the 109th step counting the one i
   expect(PhonicsChallenge.piecesLeft(ch)).toBe(1) // it comes round again
 })
 
-test.todo(`a round's collected sound bursts for 85 steps (${NEEDS})`, () => {
+test(`a round's collected sound bursts for 85 steps`, () => {
   expect(floatStep(0.7, true)).toBe(85) // Float: 85 steps of 1/120 pass 0.7
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 0, 0)
@@ -385,7 +384,7 @@ test.todo(`a round's collected sound bursts for 85 steps (${NEEDS})`, () => {
 
 // MARK: Behaviour pinned
 
-test.todo(`a new sound takes either other lane, at random (not always the next) (${NEEDS})`, () => {
+test(`a new sound takes either other lane, at random (not always the next)`, () => {
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 0, 0)
   const turns = new Set<number>()
@@ -401,7 +400,7 @@ test.todo(`a new sound takes either other lane, at random (not always the next) 
   expect([...turns].sort()).toEqual([1, 2])
 })
 
-test.todo(`a piece the sentence misses twice flies twice (${NEEDS})`, () => {
+test(`a piece the sentence misses twice flies twice`, () => {
   const ch = PhonicsChallenge.create()
   const events = record(ch)
   PhonicsChallenge.startPieces(ch, ['e', 'e'], 0)
@@ -414,7 +413,7 @@ test.todo(`a piece the sentence misses twice flies twice (${NEEDS})`, () => {
   expect(events.sounds).toEqual(['e', 'e'])
 })
 
-test.todo(`a picked sound slows to 0.45 of its speed (${NEEDS})`, () => {
+test(`a picked sound slows to 0.45 of its speed`, () => {
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 0, 0)
   const clock = { now: 0 }
@@ -433,7 +432,7 @@ test.todo(`a picked sound slows to 0.45 of its speed (${NEEDS})`, () => {
   expect(e0 - other.delta).toBeCloseTo(T.speed * dt * (0.6 + 0.4 * Math.min(1, e0 / 3)), 12)
 })
 
-test.todo(`confirmed from afar with nothing picked, the nearest sound in the air is caught (${NEEDS})`, () => {
+test(`confirmed from afar with nothing picked, the nearest sound in the air is caught`, () => {
   const ch = PhonicsChallenge.create()
   const events = record(ch)
   PhonicsChallenge.startRound(ch, 2, 0)
@@ -454,7 +453,7 @@ test.todo(`confirmed from afar with nothing picked, the nearest sound in the air
 
 // MARK: Draw order (as the Swift draws)
 
-test.todo(`the stream and the sparkles first, then the sounds far to near, each its line, its ring, its orbs (${NEEDS})`, () => {
+test(`the stream and the sparkles first, then the sounds far to near, each its line, its ring, its orbs`, () => {
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 2, 0)
   const T = PhonicsChallenge.Tuning
@@ -491,7 +490,7 @@ test.todo(`the stream and the sparkles first, then the sounds far to near, each 
   expect(all[ring[0] + 1].shape).toBe(Shape.orb)
 })
 
-test.todo(`a timer that lands exactly on its limit: the first sound leaves, a burst and a passed sound's grace don't end yet (${NEEDS})`, () => {
+test(`a timer that lands exactly on its limit: the first sound leaves, a burst and a passed sound's grace don't end yet`, () => {
   // One step as long as the limit lands on it exactly (Float), pinning Swift's `<= 0` and `>`.
   const ch = PhonicsChallenge.create()
   PhonicsChallenge.startRound(ch, 0, 0)

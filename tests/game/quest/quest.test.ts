@@ -40,7 +40,6 @@ import {
 
 const Action = Controls.Action
 const near = (a: number, b: number, eps: number): void => expect(Math.abs(a - b)).toBeLessThanOrEqual(eps)
-const NEEDS_GAME = 'needs Game, HudModel, PhrasePool, ReadingTurn, the actors and the course'
 
 describe('the meadow story\'s tables (run today)', () => {
   test('the phases in order, and the sets that say what each allows', () => {
@@ -85,7 +84,7 @@ describe('the meadow story\'s tables (run today)', () => {
 // MARK: - The quest state machine (spec 8)
 
 describe('QuestTests', () => {
-  test.todo(`the story opens with everyone in place (${NEEDS_GAME})`, () => {
+  test(`the story opens with everyone in place`, () => {
     const h = storyHarness()
     expect(phase(h)).toBe('greet')
     expect(h.game.player.x).toBe(0)
@@ -99,7 +98,7 @@ describe('QuestTests', () => {
     expect(h.hud.sentenceLocked).toBe(false)
   })
 
-  test.todo(`the wings fly off 1.6 s after she moves (${NEEDS_GAME})`, () => {
+  test(`the wings fly off 1.6 s after she moves`, () => {
     const h = storyHarness()
     run(h, 3)
     expect(h.game.charms[0]!.flying).toBe(false)
@@ -118,7 +117,7 @@ describe('QuestTests', () => {
     expect(h.game.charms.every((c) => c.hidden)).toBe(true)
   })
 
-  test.todo(`greet, hello, toss, read (${NEEDS_GAME})`, () => {
+  test(`greet, hello, toss, read`, () => {
     const h = storyHarness()
     hold(h, Action.right, true)
     until(h, 5, () => h.game.elf.x - h.game.player.x < 420)
@@ -151,7 +150,7 @@ describe('QuestTests', () => {
     expect(ReadingQuest.reader(quest(h)).word).toBe(0)
   })
 
-  test.todo(`a given phrase is read in its word order (${NEEDS_GAME})`, () => {
+  test(`a given phrase is read in its word order`, () => {
     const h = storyHarness('dots-on-a-red-box')
     expect(quest(h).phrase.phrase.id).toBe('a-red-box-with-dots')
     expect(PhraseChoice.text(quest(h).phrase)).toBe('Dots On A Red Box')
@@ -163,7 +162,7 @@ describe('QuestTests', () => {
     expect(ThingLook.targetText(ClueThing.look(target)!)).toBe('red box, dots')
   })
 
-  test.todo(`without a phrase the meadow picks from the pool (${NEEDS_GAME})`, () => {
+  test(`without a phrase the meadow picks from the pool`, () => {
     const pool = PhraseSettings.create(false, 3)
     for (const p of Phrases.all) if (p.id !== 'a-glass-of-milk') PhraseSettings.setUsed(pool, false, p.id)
     const hud = HudModel.create(undefined, pool)
@@ -174,7 +173,7 @@ describe('QuestTests', () => {
     expect(hud.starGoal).toBe(game.readingQuest!.phrase.words.length)
   })
 
-  test.todo(`a hello cut short by wandering off waits for her and does not repeat (${NEEDS_GAME})`, () => {
+  test(`a hello cut short by wandering off waits for her and does not repeat`, () => {
     const h = storyHarness()
     walkToElf(h)
     expect(phase(h)).toBe('hello')
@@ -191,7 +190,7 @@ describe('QuestTests', () => {
     expect(h.voice.lines.slice(said).map((l) => l.name)).toEqual(['crystal-intro-accept'])
   })
 
-  test.todo(`skipping the hello stops the voice and Crystal replies next (${NEEDS_GAME})`, () => {
+  test(`skipping the hello stops the voice and Crystal replies next`, () => {
     const h = storyHarness()
     walkToElf(h)
     run(h, 2)
@@ -210,7 +209,7 @@ describe('QuestTests', () => {
 
   // MARK: Voice cues (spec 12.4)
 
-  test.todo(`the voice cue schedule (${NEEDS_GAME})`, () => {
+  test(`the voice cue schedule`, () => {
     const h = storyHarness()
     walkToElf(h)
     const helloStart = h.now - quest(h).phaseTime
@@ -233,7 +232,7 @@ describe('QuestTests', () => {
     expect(h.voice.lines.length).toBe(6)
   })
 
-  test.todo(`the elf's mouth follows the line (${NEEDS_GAME})`, () => {
+  test(`the elf's mouth follows the line`, () => {
     const h = storyHarness()
     walkToElf(h)
     run(h, 1)
@@ -249,7 +248,7 @@ describe('QuestTests', () => {
 
   // MARK: Reading and the grown-up's ok (spec 7.6)
 
-  test.todo(`an ok counts only when she has tapped the letter (${NEEDS_GAME})`, () => {
+  test(`an ok counts only when she has tapped the letter`, () => {
     const h = storyHarness()
     reachReading(h)
     ReadingQuest.grownUpOk(quest(h))
@@ -264,7 +263,7 @@ describe('QuestTests', () => {
     expect(phase(h)).toBe('wordCheer')
   })
 
-  test.todo(`chimes rise per letter and the swipe must come before the word's ok (${NEEDS_GAME})`, () => {
+  test(`chimes rise per letter and the swipe must come before the word's ok`, () => {
     const h = storyHarness()
     reachReading(h)
     readCurrentWord(h)
@@ -293,7 +292,7 @@ describe('QuestTests', () => {
     expect(phase(h)).toBe('wordCheer')
   })
 
-  test.todo(`a typed ok counts only after the word began, and only once (${NEEDS_GAME})`, () => {
+  test(`a typed ok counts only after the word began, and only once`, () => {
     const h = storyHarness()
     reachReading(h)
     tap(h, 0)
@@ -310,7 +309,7 @@ describe('QuestTests', () => {
     expect(InputState.take(h.input, Action.cast, h.now, 1000)).toBe(false)
   })
 
-  test.todo(`an ok outside reading is discarded (${NEEDS_GAME})`, () => {
+  test(`an ok outside reading is discarded`, () => {
     const h = storyHarness()
     walkToElf(h)
     skipToToss(h)
@@ -334,7 +333,7 @@ describe('QuestTests', () => {
     expect(ReadingQuest.canSkipReading(q)).toBe(false)
   }
 
-  test.todo(`skipping the reading before meeting the elf (${NEEDS_GAME})`, () => {
+  test(`skipping the reading before meeting the elf`, () => {
     const h = storyHarness()
     step(h)
     Game.syncHud(h.game)
@@ -351,7 +350,7 @@ describe('QuestTests', () => {
     expect(until(h, 20, () => phase(h) === 'lead')).toBe(true)
   })
 
-  test.todo(`skipping the reading during the hello stops the talking (${NEEDS_GAME})`, () => {
+  test(`skipping the reading during the hello stops the talking`, () => {
     const h = storyHarness()
     walkToElf(h)
     run(h, 2)
@@ -364,7 +363,7 @@ describe('QuestTests', () => {
     assertAllRead(h)
   })
 
-  test.todo(`skipping the reading part way through (${NEEDS_GAME})`, () => {
+  test(`skipping the reading part way through`, () => {
     const h = storyHarness()
     reachReading(h)
     readCurrentWord(h)
@@ -382,7 +381,7 @@ describe('QuestTests', () => {
 
   // MARK: Word cheer, the party, setting off (spec 8.3)
 
-  test.todo(`the next word starts almost at once while the star waits (${NEEDS_GAME})`, () => {
+  test(`the next word starts almost at once while the star waits`, () => {
     const h = storyHarness()
     reachReading(h)
     readCurrentWord(h)
@@ -404,7 +403,7 @@ describe('QuestTests', () => {
     expect(phase(h)).toBe('read')
   })
 
-  test.todo(`the party starts at once and the elf sets off while he talks (${NEEDS_GAME})`, () => {
+  test(`the party starts at once and the elf sets off while he talks`, () => {
     const h = storyHarness()
     reachReading(h)
     readEverything(h)
@@ -443,7 +442,7 @@ describe('QuestTests', () => {
     expect(SentenceSign.visible(ReadingQuest.sign(quest(h)))).toBe(true)
   })
 
-  test.todo(`the elf leads, waits, fetches and beckons (${NEEDS_GAME})`, () => {
+  test(`the elf leads, waits, fetches and beckons`, () => {
     const h = storyHarness()
     reachLead(h)
     const states: Npc.LeadState[] = []
@@ -457,7 +456,7 @@ describe('QuestTests', () => {
 
   // MARK: Catching (spec 9.3) and the wings
 
-  test.todo(`catching a wrong thing knocks her over and the right one gives the wings (${NEEDS_GAME}, the ceremony)`, () => {
+  test(`catching a wrong thing knocks her over and the right one gives the wings`, () => {
     const h = storyHarness()
     quest(h).usesDoor = true
     reachLead(h)
@@ -530,7 +529,7 @@ describe('QuestTests', () => {
     expect(h.game.wings.worn).toBe(true)
   })
 
-  test.todo(`after the wings they walk off together and the scene blurs out (${NEEDS_GAME}, the ceremony)`, () => {
+  test(`after the wings they walk off together and the scene blurs out`, () => {
     const h = storyHarness()
     expect(quest(h).usesDoor).toBe(false)
     reachLead(h)
@@ -568,7 +567,7 @@ describe('QuestTests', () => {
     expect(quest(h).ending).toBe(1)
   })
 
-  test.todo(`a bop wobbles the thing in front (${NEEDS_GAME})`, () => {
+  test(`a bop wobbles the thing in front`, () => {
     const h = storyHarness()
     reachLead(h)
     const thing = quest(h).field.things[0]!
@@ -581,7 +580,7 @@ describe('QuestTests', () => {
     expect(thing.state).toBe('rest')
   })
 
-  test.todo(`falling into a gap is caught by magic (${NEEDS_GAME})`, () => {
+  test(`falling into a gap is caught by magic`, () => {
     const h = storyHarness()
     reachLead(h)
     const gap = h.game.course.gaps[0]!
@@ -595,7 +594,7 @@ describe('QuestTests', () => {
     expect(h.game.player.x).toBeLessThan(gap.left)
   })
 
-  test.todo(`the autopilot plays the whole story (${NEEDS_GAME}, the ceremony)`, () => {
+  test(`the autopilot plays the whole story`, () => {
     const h = storyHarness()
     const pilot = StoryAutopilot.create(false)
     const out = Pointer.createPointerAim()
@@ -621,13 +620,13 @@ describe('QuestTests', () => {
 // MARK: - ReadingModeTests.swift, Level 1
 
 describe('ReadingModeTests (the meadow)', () => {
-  test.todo(`each level's story tells the HUD its own way (${NEEDS_GAME})`, () => {
+  test(`each level's story tells the HUD its own way`, () => {
     const meadow = storyHarness()
     expect(meadow.hud.levelReadingMode).toBe('wholeSentence')
     // NOTE: the clouds half (`CloudsHarness`) belongs to the clouds' tests.
   })
 
-  test.todo(`the meadow can fill the gaps (${NEEDS_GAME}, the gaps way)`, () => {
+  test(`the meadow can fill the gaps`, () => {
     const h = storyHarness()
     PhonicsSettings.setMode(h.hud.phonics, 'fillGaps')
     walkToElf(h)
@@ -651,7 +650,7 @@ describe('ReadingModeTests (the meadow)', () => {
     expect(until(h, 20, () => phase(h) === 'lead')).toBe(true)
   })
 
-  test.todo(`switching part way through starts the sentence over the other way (${NEEDS_GAME}, the gaps way)`, () => {
+  test(`switching part way through starts the sentence over the other way`, () => {
     const h = storyHarness()
     reachReading(h)
     readCurrentWord(h)
@@ -678,7 +677,7 @@ describe('ReadingModeTests (the meadow)', () => {
     expect(StarOrbs.swirling(ReadingQuest.starOrbs(quest(h)))).toBe(ReadingQuest.starGoal(quest(h)))
   })
 
-  test.todo(`skipping the gaps way counts every word as read (${NEEDS_GAME}, the gaps way)`, () => {
+  test(`skipping the gaps way counts every word as read`, () => {
     const h = storyHarness()
     PhonicsSettings.setMode(h.hud.phonics, 'fillGaps')
     walkToElf(h)

@@ -19,7 +19,7 @@ test('four final lines, the wings perch next, all with the one hint', () => {
   }
 })
 
-test.todo('each final line is what ClimbSentence(final:hint:) makes of its marked text (needs MarkedSentence, Phrase.slug (pool))', () => {
+test('each final line is what ClimbSentence(final:hint:) makes of its marked text', () => {
   ClimbSentences.finals.forEach((s, k) => {
     const m = MarkedSentence.create(MARKED[k])
     expect(s.text).toBe(MarkedSentence.text(m))
