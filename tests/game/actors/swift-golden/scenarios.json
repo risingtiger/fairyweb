@@ -1,0 +1,193 @@
+{
+  "comment": "Scripted scenarios run step for step by the real Swift actors (main.swift) and by the TypeScript port (golden.test.ts). Ops are applied before the step they name. See main.swift for what each op does.",
+  "scenarios": [
+    {
+      "name": "walk-run-turn, the elf following",
+      "player": [0, 0, 1], "steps": 600,
+      "elf": [-300, 1], "elfMode": ["follow"],
+      "ops": [
+        [0, "hold", "right", true], [120, "hold", "right", false], [180, "hold", "run", true], [180, "hold", "right", true],
+        [330, "hold", "right", false], [330, "hold", "left", true], [400, "hold", "run", false], [460, "hold", "left", false],
+        [520, "hold", "down", true], [560, "hold", "down", false]
+      ]
+    },
+    {
+      "name": "held jump",
+      "player": [0, 0, 1], "steps": 240,
+      "ops": [[0, "hold", "jump", true]]
+    },
+    {
+      "name": "tapped jump, then a jump moving left",
+      "player": [0, 0, 1], "steps": 400,
+      "ops": [[0, "hold", "jump", true], [12, "hold", "jump", false], [200, "hold", "left", true], [215, "hold", "jump", true],
+        [250, "hold", "jump", false]]
+    },
+    {
+      "name": "coyote jump off a gap's edge",
+      "player": [60, 0, 1], "steps": 160, "gaps": [[100, 600]],
+      "ops": [[0, "hold", "right", true], [30, "hold", "jump", true], [70, "hold", "jump", false]]
+    },
+    {
+      "name": "too late for coyote time: into the gap, its walls",
+      "player": [60, 0, 1], "steps": 160, "gaps": [[100, 600]],
+      "ops": [[0, "hold", "right", true], [44, "hold", "jump", true], [120, "hold", "right", false], [120, "hold", "left", true]]
+    },
+    {
+      "name": "buffered jump before landing",
+      "player": [0, -60, 1], "steps": 120,
+      "ops": [[8, "hold", "jump", true], [40, "hold", "jump", false]]
+    },
+    {
+      "name": "a jump pressed 17 steps before she can take it: missed",
+      "player": [0, -200, 1], "steps": 90,
+      "ops": [[18, "hold", "jump", true]]
+    },
+    {
+      "name": "a jump pressed 16 steps before she can take it: missed (130 ms is 15.6 steps)",
+      "player": [0, -200, 1], "steps": 90,
+      "ops": [[19, "hold", "jump", true]]
+    },
+    {
+      "name": "a jump pressed 15 steps before she can take it: buffered",
+      "player": [0, -200, 1], "steps": 90,
+      "ops": [[20, "hold", "jump", true]]
+    },
+    {
+      "name": "coyote: a jump on the 12th step off an edge",
+      "player": [60, 0, 1], "steps": 100, "gaps": [[100, 600]],
+      "ops": [[0, "hold", "right", true], [34, "hold", "jump", true]]
+    },
+    {
+      "name": "coyote: a jump on the 13th step off an edge, too late",
+      "player": [60, 0, 1], "steps": 100, "gaps": [[100, 600]],
+      "ops": [[0, "hold", "right", true], [35, "hold", "jump", true]]
+    },
+    {
+      "name": "crouching stops her, then walking and flying at half strength",
+      "player": [0, 0, 1], "steps": 760, "wings": ["rainbow"],
+      "ops": [[0, "hold", "right", true], [60, "hold", "down", true], [120, "hold", "down", false], [180, "hold", "right", false],
+        [181, "holdStrength", "right", 0.5], [400, "hold", "right", false], [420, "holdStrength", "left", 0.5],
+        [440, "hold", "jump", true], [460, "hold", "jump", false], [461, "hold", "jump", true], [600, "hold", "jump", false],
+        [600, "holdStrength", "left", 0.25]]
+    },
+    {
+      "name": "greetings and waves started on awkward steps",
+      "player": [0, 0, 1], "steps": 1700, "elf": [300, -1], "elfMode": ["none"],
+      "ops": [[0, "elfHerIdle", 3], [84, "elfGreet", true], [700, "elfGreet", false], [761, "elfGreet", true],
+        [1500, "elfWave", 0.5], [1587, "elfWave", 0.4]]
+    },
+    {
+      "name": "running jump over a gap onto its far lip",
+      "player": [0, 0, 1], "steps": 200, "gaps": [[260, 520]],
+      "ops": [[0, "hold", "right", true], [0, "hold", "run", true], [33, "hold", "jump", true], [44, "hold", "jump", false]]
+    },
+    {
+      "name": "up through a one-way platform, then off its end",
+      "player": [0, 0, 1], "steps": 420, "platforms": [[-200, 200, -160]],
+      "ops": [[0, "hold", "jump", true], [240, "hold", "jump", false], [240, "hold", "right", true]]
+    },
+    {
+      "name": "riding a gliding island, then jumping off",
+      "player": [700, -400, 1], "steps": 720, "gaps": [[400, 1000]], "glider": [700, 240, 0.9, 185, -160],
+      "ops": [[600, "hold", "jump", true], [600, "hold", "right", true], [640, "hold", "jump", false]]
+    },
+    {
+      "name": "purple wings: fly until they run out",
+      "player": [0, 0, 1], "steps": 640, "wings": ["purple"],
+      "charm": ["rainbow", 600, -650, true],
+      "ops": [[0, "hold", "jump", true], [30, "hold", "jump", false], [31, "hold", "jump", true], [100, "hold", "right", true],
+        [250, "hold", "run", true], [420, "hold", "right", false], [500, "hold", "jump", false]]
+    },
+    {
+      "name": "let go mid-flight, no second take-off, land, fly again",
+      "player": [0, 0, -1], "steps": 600, "wings": ["purple"],
+      "ops": [[0, "hold", "jump", true], [20, "hold", "jump", false], [21, "hold", "jump", true], [82, "hold", "jump", false],
+        [92, "hold", "jump", true], [122, "hold", "jump", false], [400, "hold", "jump", true], [420, "hold", "jump", false],
+        [421, "hold", "jump", true], [560, "hold", "jump", false]]
+    },
+    {
+      "name": "rainbow wings: climb to the world ceiling, dive, glide",
+      "player": [0, 0, 1], "steps": 900, "wings": ["rainbow"], "elf": [300, -1], "elfMode": ["follow"],
+      "ops": [[0, "hold", "jump", true], [20, "hold", "jump", false], [21, "hold", "jump", true], [21, "hold", "run", true],
+        [21, "hold", "right", true], [500, "hold", "down", true], [620, "hold", "down", false], [620, "hold", "right", false],
+        [620, "hold", "left", true], [700, "hold", "jump", false]]
+    },
+    {
+      "name": "tall tree: a relative climb limit, then dropping through platforms",
+      "player": [0, -800, 1], "steps": 700, "platforms": [[-300, 300, -800], [-300, 300, -1100], [-300, 300, -1500]],
+      "ops": [[0, "flight", "tallTree"], [0, "ceilingY", -20000], [0, "hold", "jump", true], [20, "hold", "jump", false],
+        [21, "hold", "jump", true], [360, "hold", "jump", false], [500, "ignoresPlatforms", true], [500, "ignoresControls", true],
+        [500, "hold", "right", true], [650, "ignoresPlatforms", false], [650, "ignoresControls", false]]
+    },
+    {
+      "name": "hurt, invulnerable, the tumble key",
+      "player": [0, 0, 1], "steps": 520, "elf": [400, -1], "elfMode": ["none"],
+      "ops": [[10, "hurtFrom", 100], [130, "hurtFrom", -100], [140, "hold", "right", true], [260, "hold", "right", false],
+        [300, "hold", "hurt", true], [301, "hold", "hurt", false], [330, "hurt", -1], [450, "hurt", 1]]
+    },
+    {
+      "name": "moves on the ground and in the air",
+      "player": [0, 0, 1], "steps": 420,
+      "ops": [[5, "hold", "attack", true], [6, "hold", "attack", false], [60, "hold", "capture", true], [61, "hold", "capture", false],
+        [140, "hold", "cast", true], [141, "hold", "cast", false], [146, "hold", "attack", true], [147, "hold", "attack", false],
+        [240, "hold", "jump", true], [250, "hold", "attack", true], [251, "hold", "attack", false], [252, "hold", "right", true],
+        [300, "hold", "jump", false], [330, "hold", "cast", true], [331, "hold", "cast", false]]
+    },
+    {
+      "name": "magic carries her: levitate, perform, carry, release",
+      "player": [0, 0, 1], "steps": 560, "wings": ["purple"], "drawRoot": [200, -600, 0.55, -1, 0.9, 0.1, 0.25, 0.2],
+      "ops": [[0, "levitate", -430, 300], [100, "levitate", -600, null], [150, "perform", "attack"], [155, "perform", "attack"],
+        [200, "perform", "hurt"], [260, "perform", "fly"], [300, "carry", 100, -500, 600, -200], [420, "carryStop"],
+        [420, "release"], [421, "hold", "jump", true], [440, "hold", "jump", false], [441, "hold", "jump", true],
+        [520, "hold", "jump", false], [10, "wingsCelebrate", true], [280, "wingsCelebrate", false]]
+    },
+    {
+      "name": "reading: still, pointing, a cutscene walk, the walls",
+      "player": [0, 0, 1], "steps": 480,
+      "ops": [[0, "still", true], [0, "hold", "right", true], [0, "hold", "jump", true], [30, "pointAt", -400], [90, "pointAt", 300],
+        [150, "pointAt", null], [160, "still", false], [160, "hold", "jump", false], [170, "hold", "right", false],
+        [180, "walk", 600], [330, "walk", -200], [400, "walk", null], [400, "hold", "left", true], [400, "clampLeft", -60],
+        [460, "clampRight", 200], [470, "hidden", true]]
+    },
+    {
+      "name": "wardrobe: earn, cycle, put away, stop flying",
+      "player": [0, 0, 1], "steps": 600,
+      "ops": [[0, "wingsEarn", "purple"], [60, "wingsEarn", "rainbow"], [120, "wingsCycle"], [180, "hold", "jump", true],
+        [200, "hold", "jump", false], [201, "hold", "jump", true], [260, "wingsCycle"], [261, "stopFlying"], [300, "hold", "jump", false],
+        [400, "wingsCycle"], [470, "wingsCelebrate", true], [520, "wingsReset"]]
+    },
+    {
+      "name": "the elf leads, fetches her, reaches the goal",
+      "player": [0, 0, 1], "steps": 1800, "elf": [650, -1], "elfMode": ["lead", 2400], "gaps": [[1300, 1440]],
+      "ops": [[0, "elfStartLead"], [700, "hold", "right", true], [700, "hold", "run", true], [760, "hold", "jump", true],
+        [770, "hold", "jump", false], [1000, "hold", "jump", true], [1010, "hold", "jump", false], [1100, "hold", "run", false]]
+    },
+    {
+      "name": "the elf walks to x, leaping gaps, and waits at an edge",
+      "player": [0, 0, 1], "steps": 900, "elf": [650, -1], "elfMode": ["walkTo", 1400, 640], "gaps": [[1000, 1140], [1600, 1700]],
+      "ops": [[300, "elfMode", "walkTo", 1650, 300], [500, "elfMode", "walkTo", 2003.7, 900], [700, "elfMode", "walkTo", 500, 640]]
+    },
+    {
+      "name": "the elf idles, greets, waves, reads, talks, hops, tosses",
+      "player": [0, 0, 1], "steps": 3600, "elf": [300, 1], "elfMode": ["none"],
+      "ops": [[0, "elfHerIdle", 3], [100, "elfGreet", true], [900, "elfGreet", false], [1000, "elfGreet", true], [1100, "elfWave", 2],
+        [1500, "elfTalk", true], [1800, "elfTalk", false], [1900, "elfHop", 700, 2600], [2000, "elfToss"], [2100, "elfLook", -200],
+        [2200, "elfHerIdle", 14.5], [2201, "elfHerIdleRising"], [3000, "elfHerIdle", 0], [3100, "elfPlace", 500, -40], [3101, "elfStand"],
+        [3200, "elfReset", 100, -1], [3300, "elfMode", "flyTo", 600, -400, 700], [3500, "elfMode", "flyTo", 200, -100, 300]]
+    },
+    {
+      "name": "Twinkle: reactions, sleep, the sentence zone, talking, trail",
+      "player": [0, 0, 1], "steps": 1700, "star": true,
+      "ops": [[10, "starReact", "cheer", 0.5, "happy", 0.5], [200, "starReact", "ouch", 0.5, null, 0], [300, "hold", "right", true],
+        [300, "hold", "run", true], [420, "hold", "right", false], [420, "hold", "left", true], [520, "hold", "left", false],
+        [520, "hold", "run", false], [560, "starAvoid", -400, 400, -500], [700, "starAvoid", null], [700, "starTalk", true],
+        [800, "starTalk", false]]
+    },
+    {
+      "name": "charms: summoned, fly away, emerge, excited",
+      "player": [0, 0, 1], "steps": 1700, "charm": ["purple", 270, -740, true],
+      "ops": [[60, "charmSummon"], [700, "charmEmerge", 300, -200, -520], [800, "charmExcitement", 1], [1000, "charmExcitement", 0.3],
+        [1100, "charmFlyAway", 3000, -1600], [1200, "charmExcitement", null]]
+    }
+  ]
+}

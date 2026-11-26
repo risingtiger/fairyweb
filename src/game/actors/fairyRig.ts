@@ -1,9 +1,7 @@
 // Port of FairyWings/Game/Actors/Player.swift (FairyRig)
-// SKELETON: signatures only
 // (the spec's table is data, ported in full)
-import type * as SpriteSheet from '../../engine/anim/spriteSheet'
+import * as SpriteSheet from '../../engine/anim/spriteSheet'
 import type { Vec2 } from '../../engine/core/math'
-import { notPorted } from '../notPorted'
 
 /**
  * Which frame of the fairy sheet is which, and where its back, wand and head points are
@@ -63,6 +61,27 @@ export const spec: FairyRig = (() => {
 
 /** Reads the rig from the loaded sheet (load time). Swift `FairyRig(sheet:)`. */
 export function createSheet(sheet: SpriteSheet.SpriteSheet): FairyRig {
-  void sheet
-  return notPorted('FairyRig.initSheet')
+  const s = spec
+  const f = (name: string, fallback: number): number => SpriteSheet.frame(sheet, name) ?? fallback
+  const walk = [1, 2, 3, 4].map((i) => f(`walk${i}`, s.walk[i - 1]))
+  const run = [1, 2, 3, 4].map((i) => f(`run${i}`, s.run[i - 1]))
+  const n = sheet.frames.length
+  const backID = SpriteSheet.socketID(sheet, 'back')
+  const wandID = SpriteSheet.socketID(sheet, 'wand')
+  const back: Vec2[] = []
+  const wand: Vec2[] = []
+  for (let i = 0; i < n; i++) {
+    back.push(socketOr(sheet, backID, i, backFallback))
+    wand.push(socketOr(sheet, wandID, i, wandFallback))
+  }
+  const head = sheet.frames.map((fr) => ({ x: fr.headX, y: fr.headY }))
+  return create(f('idle', s.idle), f('blink', s.blink), f('crouch', s.crouch), walk, run, f('jumpStart', s.jumpStart),
+    f('jumpUp', s.jumpUp), f('fall', s.fall), f('attack', s.attack), f('cast', s.cast), f('hurt', s.hurt), back, wand, head)
+}
+
+/** Frame `i`'s socket `id` (a new record), or a copy of `fallback` when the sheet lacks it. Load time. */
+function socketOr(sheet: SpriteSheet.SpriteSheet, id: number | null, i: number, fallback: Readonly<Vec2>): Vec2 {
+  const out = { x: fallback.x, y: fallback.y }
+  if (id !== null) SpriteSheet.socket(sheet, id, i, out) // leaves `out` alone when the frame lacks it
+  return out
 }

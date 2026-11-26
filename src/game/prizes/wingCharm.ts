@@ -1,8 +1,10 @@
 // Port of FairyWings/Game/Prizes/WingCharm.swift
-// SKELETON: signatures only
-import type * as Quads from '../../engine/render/quads'
+import * as Damped from '../../engine/core/damped'
+import { approach, f32, f32Add, lerp, sat, TAU } from '../../engine/core/math'
+import * as Color from '../../engine/render/color'
+import * as Quads from '../../engine/render/quads'
+import { Blend, Shape } from '../../engine/render/shape'
 import type * as Player from '../actors/player'
-import { notPorted } from '../notPorted'
 import type * as Wings from './wings'
 import type * as WingStyle from './wingStyle'
 
@@ -74,7 +76,14 @@ export type WingCharm = {
   excitement: number | null
   /** Called once when she touches it. Set once at load. */
   onCollected: ((charm: WingCharm) => void) | null
-  // + private state
+  // Private state (this module only).
+  readonly art: Wings.Art | null
+  readonly dx: Damped.Damped
+  readonly dy: Damped.Damped
+  awayX: number
+  awayY: number
+  awayTime: number
+  riseTo: number
 }
 
 /**
@@ -82,57 +91,173 @@ export type WingCharm = {
  * summoned, emerged false; excitement null; onCollected null.
  */
 export function create(style: WingStyle.WingStyle, x: number, y: number, art: Wings.Art | null, locked = true): WingCharm {
-  void [style, x, y, art, locked]
-  return notPorted('WingCharm.init')
+  return {
+    style, x, y, prevX: x, prevY: y, time: x * 0.001, excite: 0, grown: 1, flap: 0, locked, hidden: false,
+    collected: false, flying: false, summoned: false, emerged: false, excitement: null, onCollected: null,
+    art, dx: Damped.create(x), dy: Damped.create(y), awayX: 0, awayY: 0, awayTime: 0, riseTo: 0,
+  }
 }
 
 /** Where it's drawn and touch-tested: the base y plus the bob. */
 export function currentY(charm: WingCharm): number {
-  void charm
-  return notPorted('WingCharm.currentY')
+  return charm.y + Tuning.bob * Math.sin(2 * charm.time)
 }
 
 /** Flutters away to (x, y) and hides after 4 s. */
 export function flyAway(charm: WingCharm, x: number, y: number): void {
-  void [charm, x, y]
-  return notPorted('WingCharm.flyAway')
+  charm.flying = true
+  charm.summoned = false
+  charm.emerged = false
+  charm.awayX = x
+  charm.awayY = y
+  charm.awayTime = 0
+  Damped.reset(charm.dx, charm.x)
+  Damped.reset(charm.dy, charm.y)
 }
 
 /** Grows out of a burst at (x, y), rising to `riseTo`, locked, and waits there to be summoned. */
 export function emerge(charm: WingCharm, x: number, y: number, riseTo: number): void {
-  void [charm, x, y, riseTo]
-  return notPorted('WingCharm.emerge')
+  charm.x = x
+  charm.y = y
+  charm.prevX = x
+  charm.prevY = y
+  Damped.reset(charm.dx, x)
+  Damped.reset(charm.dy, y)
+  charm.hidden = false
+  charm.collected = false
+  charm.flying = false
+  charm.summoned = false
+  charm.locked = true
+  charm.grown = 0
+  charm.emerged = true
+  charm.riseTo = riseTo
 }
 
 /**
  * Spirals down to her (a wide lazy sway that narrows as it arrives); touching then collects it
  * even if locked.
  */
-export function summon(charm: WingCharm, player: Player.Player): void {
-  void [charm, player]
-  return notPorted('WingCharm.summon')
+export function summon(charm: WingCharm, _player: Player.Player): void {
+  charm.summoned = true
+  charm.flying = false
+  charm.emerged = false
+  charm.hidden = false
+  Damped.reset(charm.dx, charm.x)
+  Damped.reset(charm.dy, charm.y)
 }
 
 /** True if she touches it and it can be taken (spec 10.11 "Touch"). */
 export function touching(charm: WingCharm, player: Player.Player): boolean {
-  void [charm, player]
-  return notPorted('WingCharm.touching')
+  if (charm.hidden || charm.collected || charm.flying || !(!charm.locked || charm.summoned)) return false
+  return Math.abs(player.x - charm.x) < Tuning.touchX &&
+    Math.abs(player.y - Tuning.touchAbove - currentY(charm)) < Tuning.touchY
 }
 
 /** Takes it (calls `onCollected` once). */
 export function collect(charm: WingCharm): void {
-  void charm
-  return notPorted('WingCharm.collect')
+  if (charm.collected) return
+  charm.collected = true
+  charm.summoned = false
+  if (charm.onCollected !== null) charm.onCollected(charm)
 }
 
 /** One step. With a player, a touch collects it. */
 export function update(charm: WingCharm, dt: number, player: Player.Player | null): void {
-  void [charm, dt, player]
-  return notPorted('WingCharm.update')
+  charm.prevX = charm.x
+  charm.prevY = charm.y
+  charm.time += dt
+  charm.flap += dt * (Tuning.flapBase + Tuning.flapExcited * charm.excite)
+  if (charm.excitement !== null) charm.excite = approach(charm.excite, charm.excitement, dt / Tuning.exciteTime)
+
+  if (charm.flying) {
+    stepAway(charm, dt)
+  } else if (charm.summoned && player !== null) {
+    const target = player.y - Tuning.summonAbove
+    const far = sat(Math.abs(target - charm.y) / Tuning.summonFar)
+    charm.x = Damped.follow(charm.dx, player.x + Math.sin(2.1 * charm.time) * Tuning.summonSway * far,
+      Tuning.summonSmoothingX, dt)
+    charm.y = Damped.follow(charm.dy, target, Tuning.summonSmoothingY, dt)
+  } else if (charm.emerged) {
+    charm.y = Damped.follow(charm.dy, charm.riseTo, Tuning.emergeSmoothing, dt)
+  }
+  if (charm.grown < 1) charm.grown = Math.min(1, charm.grown + Tuning.growRate * dt)
+
+  if (player !== null && touching(charm, player)) collect(charm)
 }
+
+// Timers count in 32 bits (docs/PORTING.md §5): `awayTime` (it hides on step 480 on iOS, 481 in doubles).
+
+/** Flying away: flutters toward its hiding place, excited, and hides after 4 s. */
+function stepAway(charm: WingCharm, dt: number): void {
+  charm.awayTime = f32Add(charm.awayTime, dt)
+  charm.x = Damped.follow(charm.dx, charm.awayX + Math.sin(5 * charm.awayTime) * Tuning.awayFlutter,
+    Tuning.awaySmoothingX, dt)
+  charm.y = Damped.follow(charm.dy, charm.awayY, Tuning.awaySmoothingY, dt)
+  charm.excite = Math.min(Tuning.awayMaxExcite, charm.awayTime)
+  if (charm.awayTime < f32(Tuning.awayHideAfter)) return
+  charm.hidden = true
+  charm.flying = false
+}
+
+/** Colours (each drawn with the alpha given at the call). */
+const COLUMN = Color.rgb(255, 210, 250)
+const HOT = Color.rgb(255, 225, 252)
+const EXCITED = Color.rgb(240, 225, 255)
+const SPARKLE = Color.rgb(255, 245, 255)
 
 /** Draws it (nothing while hidden or collected). */
 export function draw(charm: WingCharm, r: Quads.Quads, alpha: number): void {
-  void [charm, r, alpha]
-  return notPorted('WingCharm.draw')
+  if (charm.hidden || charm.collected) return
+  const t = charm.time
+  const excite = charm.excite
+  const style = charm.style
+  const cx = lerp(charm.prevX, charm.x, alpha)
+  const cy = lerp(charm.prevY, charm.y, alpha) + Tuning.bob * Math.sin(2 * t)
+  const pulse = 0.5 + 0.5 * Math.sin(3 * t)
+  const g = charm.grown * (2 - charm.grown)
+  const big = (style.tier > 1 ? 1 : 0.82) * (1 + 0.5 * excite) * g
+  const every = 1.6 - 0.8 * excite
+  const ring = (t % every) / every
+
+  // A column of light so it reads from across the screen, its glow, a hot middle, a ring.
+  Quads.shape(r, Shape.glow, cx, cy + 40, 150 * big, 900, COLUMN, 0.22 + 0.08 * pulse + 0.2 * excite, Blend.additive, 0.4)
+  const gs = (380 + 40 * pulse) * big
+  Quads.shape(r, Shape.glow, cx, cy, gs, gs, style.glow, 0.6, Blend.alpha, 0)
+  Quads.shape(r, Shape.glow, cx, cy, 220 * big, 220 * big, HOT, 0.6, Blend.additive, 1)
+  const rs = (120 + 320 * ring) * big
+  Quads.shape(r, Shape.ring, cx, cy, rs, rs, style.glow, 0.7 * (1 - ring), Blend.alpha, 0.08)
+
+  // Sparkles behind, the wings, sparkles in front.
+  drawSparkles(charm, r, cx, cy, big, false)
+  const art = charm.art
+  if (art !== null) {
+    const sweep = 1 - (0.3 + 0.28 * excite) * (0.5 - 0.5 * Math.cos(charm.flap))
+    const sx = style.charmScale * sweep * g
+    const sy = style.charmScale * g
+    const rot = Math.sin(1.3 * t) * 0.08
+    Quads.spriteScaled(r, art.sheet, art.frame, cx + 30, cy, sx, sy, Color.WHITE, 1, Blend.alpha, rot)
+    if (excite > 0.001) {
+      Quads.spriteScaled(r, art.sheet, art.frame, cx + 30, cy, sx, sy, EXCITED, excite * (0.3 + 0.2 * Math.sin(charm.flap)),
+        Blend.additive, rot)
+    }
+  }
+  drawSparkles(charm, r, cx, cy, big, true)
+}
+
+/** 3 sparkles always, 5 more as it gets excited, orbiting in a flat ellipse. */
+function drawSparkles(charm: WingCharm, r: Quads.Quads, cx: number, cy: number, big: number, front: boolean): void {
+  const t = charm.time
+  const excite = charm.excite
+  const spin = t * (1.8 + 2.4 * excite)
+  for (let i = 0; i < 8; i++) {
+    const extra = i >= 3
+    const show = extra ? excite : 1
+    if (!(show > 0.01)) continue
+    const a = extra ? spin + 0.4 + (i - 3) * TAU / 8 : spin + i * TAU / 3
+    const s = Math.sin(a)
+    if ((s > 0) !== front) continue
+    const size = (s > 0 ? 46 : 34) * (1 + 0.3 * excite)
+    Quads.shape(r, Shape.sparkle, cx + Math.cos(a) * 150 * big, cy + s * 52 * big, size, size, SPARKLE, 0.95 * show,
+      Blend.additive, 0, 2 * t)
+  }
 }

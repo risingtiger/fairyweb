@@ -1,18 +1,24 @@
 // Port of FairyWings/Game/Actors/Player.swift
-// SKELETON: signatures only
 // `PlayerState` and `FairyRig`, declared in Player.swift, have members of their own:
 // actors/playerState.ts and actors/fairyRig.ts.
-import type * as SpriteSheet from '../../engine/anim/spriteSheet'
+import * as Animator from '../../engine/anim/animator'
+import * as SpriteSheet from '../../engine/anim/spriteSheet'
 import { closed } from '../../engine/core/closedRange'
+import * as Damped from '../../engine/core/damped'
+import { approach, clamp, f32, f32Add, f32Sub, lerp } from '../../engine/core/math'
 import type { Vec2 } from '../../engine/core/math'
-import type * as Spring from '../../engine/core/spring'
-import type * as InputState from '../../engine/input/inputState'
-import type * as Terrain from '../../engine/physics/terrain'
-import type * as Quads from '../../engine/render/quads'
-import { notPorted } from '../notPorted'
-import type * as FlightAbility from '../prizes/flightAbility'
+import * as Rng from '../../engine/core/rng'
+import * as Spring from '../../engine/core/spring'
+import * as InputState from '../../engine/input/inputState'
+import * as Reach from '../../engine/physics/reach'
+import * as Terrain from '../../engine/physics/terrain'
+import * as Color from '../../engine/render/color'
+import * as Quads from '../../engine/render/quads'
+import { Blend, Shape } from '../../engine/render/shape'
+import * as Controls from '../config/controls'
+import * as FlightAbility from '../prizes/flightAbility'
 import * as FairyRig from './fairyRig'
-import type * as PlayerState from './playerState'
+import * as PlayerState from './playerState'
 
 /**
  * Things she does that the game turns into effects, sounds and Twinkle reactions (spec 10.3,
@@ -45,8 +51,22 @@ export type PlayerEventsParts = Partial<PlayerEvents>
 
 /** Fills the events `parts` leaves out with the Swift extension's empty defaults. Load time. */
 export function playerEventsWithDefaults(parts: PlayerEventsParts): PlayerEvents {
-  void parts
-  return notPorted('PlayerEvents.withDefaults')
+  return {
+    playerJumped: parts.playerJumped ?? ignore,
+    playerLanded: parts.playerLanded ?? ignore,
+    playerStepped: parts.playerStepped ?? ignore,
+    playerAttacked: parts.playerAttacked ?? ignore,
+    playerCaptured: parts.playerCaptured ?? ignore,
+    playerCast: parts.playerCast ?? ignore,
+    playerHurt: parts.playerHurt ?? ignore,
+    playerTookOff: parts.playerTookOff ?? ignore,
+    playerTired: parts.playerTired ?? ignore,
+  }
+}
+
+/** The Swift extension's empty default for every event. */
+function ignore(): void {
+  // Nothing: the protocol's default.
 }
 
 /** Spec 4.1, 4.3, 4.5, 4.10. */
@@ -282,8 +302,35 @@ export type Player = {
   readonly pose: Pose
   /** Writable; set once at load. */
   events: PlayerEvents | null
-  // + private state
+  // Private state (this module only).
+  coyote: number
+  jumpCutDone: boolean
+  moveFired: boolean
+  flightChanged: boolean
+  readonly levX: Damped.Damped
+  readonly levY: Damped.Damped
+  levTargetX: number | null
+  levTargetY: number
+  readonly clipIdle: SpriteSheet.Clip
+  readonly clipBlink: SpriteSheet.Clip
+  readonly clipWalk: SpriteSheet.Clip
+  readonly clipRun: SpriteSheet.Clip
+  readonly clipCrouch: SpriteSheet.Clip
+  readonly clipJumpStart: SpriteSheet.Clip
+  readonly clipJumpUp: SpriteSheet.Clip
+  readonly clipFall: SpriteSheet.Clip
+  readonly clipAttack: SpriteSheet.Clip
+  readonly clipCast: SpriteSheet.Clip
+  readonly clipHurt: SpriteSheet.Clip
+  readonly anim: Animator.Animator
+  readonly rng: Rng.Rng
+  blinkIn: number
+  blinkLeft: number
+  lastFootIndex: number
 }
+
+/** `Player` with `flight` writable: only `setFlight` writes it. */
+type Writable = { -readonly [K in keyof Player]: Player[K] }
 
 /**
  * A fairy using `rig` (default: the spec's) and optionally drawn from `sheet`.
@@ -296,34 +343,387 @@ export type Player = {
  * time 0; pose `createPose()`; events null.
  */
 export function create(rig: FairyRig.FairyRig = FairyRig.spec, sheet: SpriteSheet.SpriteSheet | null = null): Player {
-  void [rig, sheet]
-  return notPorted('Player.init')
+  const clipIdle = SpriteSheet.makeClip('idle', [rig.idle], 1, true)
+  const rng = Rng.create(Tuning.blinkSeed)
+  const player: Player = {
+    x: 0, y: 0, vx: 0, vy: 0, prevX: 0, prevY: 0, facing: 1, grounded: true, supportPlatform: null, flying: false,
+    levitating: false, state: 'idle', stateTime: 0, idleTime: 0, flightLeft: 0, flightSpent: false, flyEffort: 0,
+    invulnerable: 0, hurtFlash: 0, axis: 0, running: false, crouching: false, jumpHeld: false, flight: null,
+    still: false, ceilingY: Tuning.worldCeiling, lastSurfaceY: 0, ignoresPlatforms: false, ignoresControls: false,
+    hidden: false, walkTarget: null, pointTarget: null,
+    squash: Spring.create(Tuning.squashStiffness, Tuning.squashDamping), lean: 0, time: 0,
+    rig, sheet, pose: createPose(), events: null,
+    coyote: 0, jumpCutDone: false, moveFired: false, flightChanged: true,
+    levX: Damped.create(), levY: Damped.create(), levTargetX: null, levTargetY: 0,
+    clipIdle,
+    clipBlink: SpriteSheet.makeClip('blink', [rig.blink], 8),
+    clipWalk: SpriteSheet.makeClip('walk', [...rig.walk], 8, true),
+    clipRun: SpriteSheet.makeClip('run', [...rig.run], 12, true),
+    clipCrouch: SpriteSheet.makeClip('crouch', [rig.crouch], 1, true),
+    clipJumpStart: SpriteSheet.makeClip('jumpStart', [rig.jumpStart], 12),
+    clipJumpUp: SpriteSheet.makeClip('jumpUp', [rig.jumpUp], 1, true),
+    clipFall: SpriteSheet.makeClip('fall', [rig.fall], 1, true),
+    clipAttack: SpriteSheet.makeClip('attack', [rig.attack], 12),
+    clipCast: SpriteSheet.makeClip('cast', [rig.cast], 12),
+    clipHurt: SpriteSheet.makeClip('hurt', [rig.hurt], 12),
+    anim: Animator.create(clipIdle),
+    rng,
+    blinkIn: 3, blinkLeft: 0, lastFootIndex: -1,
+  }
+  player.blinkIn = Rng.range(rng, Tuning.blinkEvery.lowerBound, Tuning.blinkEvery.upperBound)
+  return player
 }
 
 /** A fairy drawn from the loaded sheet, its rig read from it. Swift `Player(sheet:)`. */
 export function createSheet(sheet: SpriteSheet.SpriteSheet): Player {
-  void sheet
-  return notPorted('Player.initSheet')
+  return create(FairyRig.createSheet(sheet), sheet)
 }
 
 /** Sets `flight` (the Swift `didSet`: a change re-arms the flight bookkeeping). Call every step. */
 export function setFlight(player: Player, flight: FlightAbility.FlightAbility | null): void {
-  void [player, flight]
-  return notPorted('Player.setFlight')
+  const old = player.flight
+  ;(player as Writable).flight = flight
+  if (!FlightAbility.equals(old, flight)) player.flightChanged = true
 }
 
 /** Puts her at (x, y) at rest, on the ground if y is 0. */
 export function reset(player: Player, x: number, y: number, facing: number): void {
-  void [player, x, y, facing]
-  return notPorted('Player.reset')
+  player.x = x
+  player.y = y
+  player.prevX = x
+  player.prevY = y
+  player.vx = 0
+  player.vy = 0
+  player.facing = facing
+  player.grounded = y >= 0
+  player.supportPlatform = null
+  player.lastSurfaceY = y
+  player.flightSpent = false
+  player.ignoresPlatforms = false
+  player.ignoresControls = false
+  player.flying = false
+  player.levitating = false
+  player.walkTarget = null
+  player.state = 'idle'
+  player.stateTime = 0
+  player.idleTime = 0
+  player.coyote = 0
+  player.invulnerable = 0
+  player.hurtFlash = 0
+  player.squash.value = 0
+  player.squash.velocity = 0
+  player.lean = 0
+  player.flightChanged = true
+  Animator.play(player.anim, player.clipIdle, true)
+  updatePose(player, 1, 0)
 }
 
 // Step (spec 4.2)
 
+// Timers count in 32 bits (docs/PORTING.md §5): stateTime, idleTime, flightLeft, coyote and
+// invulnerable, and her horizontal speed under a constant acceleration (`approach32`). On iOS
+// 3 s of flight lasts 360 steps (361 in doubles), a hurt settles on step 73 (72), the catch fires
+// on step 12 (13) and ends on 61 (60), and Twinkle falls asleep on her idle step 961 (960); a knock
+// on flat ground slows from 420 to exactly the walk threshold (12) on the step the hurt ends, which
+// settles to idle in `Float` and to walk in doubles. Coyote time (13 steps) and invulnerability
+// (193 steps) end on the same step either way; they count in 32 bits because the rule says so.
+
+/** Scratch records for the frame path. */
+const carried: Vec2 = { x: 0, y: 0 }
+const support = Terrain.makeSupport()
+const tip: Vec2 = { x: 0, y: 0 }
+
 /** One fixed step (`now` the sim clock, seconds). `input` may be null (no controls at all, e.g. tests of physics alone). */
 export function step(player: Player, dt: number, now: number, input: InputState.InputState | null, terrain: Terrain.Terrain): void {
-  void [player, dt, now, input, terrain]
-  return notPorted('Player.step')
+  // 1. Remember, advance timers.
+  player.prevX = player.x
+  player.prevY = player.y
+  player.time += dt
+  player.stateTime = f32Add(player.stateTime, dt)
+  player.invulnerable = Math.max(0, f32Sub(player.invulnerable, dt))
+
+  // 2. The flight tank (and a fresh take-off once she stands on something).
+  stepFlightTank(player)
+
+  // 3. A cutscene is carrying her.
+  if (player.levitating) {
+    levitateStep(player, dt)
+    return
+  }
+
+  // 4. Ride the island (or perch) she stands on, sideways and up and down.
+  if (player.grounded) {
+    Terrain.ride(terrain, player.x, player.y, !player.ignoresPlatforms, carried)
+    player.x += carried.x
+    player.y += carried.y
+  }
+
+  // 5. Input (or a cutscene's walk).
+  const heeds = !player.still && !player.ignoresControls
+  readInput(player, heeds, input)
+  const anyInput = player.axis !== 0 || player.running || player.crouching || player.jumpHeld ||
+    (heeds && input !== null && (InputState.isDown(input, Controls.Action.attack) ||
+      InputState.isDown(input, Controls.Action.capture) || InputState.isDown(input, Controls.Action.cast)))
+  if (anyInput || player.pointTarget !== null) {
+    player.idleTime = 0
+  } else {
+    player.idleTime = f32Add(player.idleTime, dt)
+  }
+
+  // 6. One-shot moves.
+  const free = heeds && player.walkTarget === null
+  if (input !== null && free) takeMove(player, now, input)
+
+  // 7. Horizontal.
+  const rooted = player.state === 'hurt' || (player.grounded && PlayerState.isMove(player.state))
+  stepHorizontal(player, dt, rooted)
+
+  // 8. Jumping and taking off.
+  if (player.grounded) {
+    player.coyote = f32(Tuning.coyoteTime)
+  } else {
+    player.coyote = f32Sub(player.coyote, dt)
+  }
+  if (input !== null && free) takeJump(player, now, input, rooted)
+
+  // 9. Jump cut.
+  if (player.state === 'jump' && player.vy < 0 && !player.jumpCutDone && !player.jumpHeld) {
+    player.vy *= Tuning.jumpCut
+    player.jumpCutDone = true
+  }
+
+  // 10. Flight lasts only while jump is held: letting go drops her. Then the flight time.
+  if (player.flying && !player.jumpHeld) {
+    player.flying = false
+    player.flightSpent = true
+  }
+  if (player.flying && player.flight !== null && player.flight.duration !== null) burnFlight(player, dt)
+
+  // 11. Vertical: climbing (lift fading under the ceilings), or diving with the stick down.
+  stepVertical(player, dt)
+
+  // 12. Integrate; the world's ceiling.
+  player.x += player.vx * dt
+  player.y += player.vy * dt
+  if (player.y < player.ceilingY) {
+    player.y = player.ceilingY
+    if (player.vy < 0) player.vy = 0
+  }
+
+  // 13. A gap's sides are walls once her feet are below the lip.
+  if (player.prevY > Terrain.Tuning.lip) holdToGapWalls(player, terrain)
+
+  // 14. Landing, or walking off (a platform taken away under her drops her here too).
+  stepSupport(player, terrain)
+  if (player.grounded) player.lastSurfaceY = player.y
+
+  // 15. State, animation, body.
+  updateState(player)
+  updateAnimation(player, dt)
+  settleBody(player, dt)
+}
+
+/** Step 2: refills the tank on the ground or when the wings changed; no wings, no flight. */
+function stepFlightTank(player: Player): void {
+  if (player.grounded) player.flightSpent = false
+  const f = player.flight
+  if (f === null) {
+    player.flying = false
+    player.flightLeft = 0
+  } else if (player.grounded || player.flightChanged) {
+    if (f.duration === null) {
+      player.flightLeft = Infinity
+    } else {
+      const d = f32(f.duration)
+      player.flightLeft = player.grounded ? d : Math.min(player.flightLeft, d)
+    }
+  }
+  player.flightChanged = false
+}
+
+/** Step 5: this step's axis, run, crouch and jump: a cutscene's walk, nothing, or the controls. */
+function readInput(player: Player, heeds: boolean, input: InputState.InputState | null): void {
+  const tx = player.walkTarget
+  if (tx !== null) {
+    const d = tx - player.x
+    player.axis = Math.abs(d) > Tuning.walkArrive ? clamp(d / Tuning.walkEase, -1, 1) : 0
+    clearButtons(player)
+    return
+  }
+  if (!heeds || input === null) {
+    player.axis = 0
+    clearButtons(player)
+    return
+  }
+  const right = InputState.isDown(input, Controls.Action.right) ? InputState.strength(input, Controls.Action.right) : 0
+  const left = InputState.isDown(input, Controls.Action.left) ? InputState.strength(input, Controls.Action.left) : 0
+  player.axis = right - left
+  player.running = InputState.isDown(input, Controls.Action.run)
+  player.crouching = InputState.isDown(input, Controls.Action.down)
+  player.jumpHeld = InputState.isDown(input, Controls.Action.jump)
+}
+
+function clearButtons(player: Player): void {
+  player.running = false
+  player.crouching = false
+  player.jumpHeld = false
+}
+
+/** Step 6: a buffered tumble, wand wave, catch or spell starts. */
+function takeMove(player: Player, now: number, input: InputState.InputState): void {
+  if (player.state === 'hurt') return
+  if (InputState.take(input, Controls.Action.hurt, now, Controls.Buffer.action)) {
+    hurt(player, -player.facing)
+    return
+  }
+  if (PlayerState.isMove(player.state)) return
+  if (InputState.take(input, Controls.Action.attack, now, Controls.Buffer.action)) {
+    enter(player, 'attack')
+  } else if (InputState.take(input, Controls.Action.capture, now, Controls.Buffer.action)) {
+    enter(player, 'capture')
+  } else if (InputState.take(input, Controls.Action.cast, now, Controls.Buffer.action)) {
+    enter(player, 'cast')
+  }
+}
+
+/** Step 7: horizontal speed toward the target (flying, rooted, crouched, walking, running), and facing. */
+function stepHorizontal(player: Player, dt: number, rooted: boolean): void {
+  let target: number
+  let accel: number
+  if (player.flying) {
+    target = player.axis * (player.running ? Tuning.flyFastSpeed : Tuning.flySpeed)
+    accel = Tuning.flyAccel
+  } else {
+    target = (rooted || (player.grounded && player.crouching))
+      ? 0
+      : player.axis * (player.running ? Tuning.runSpeed : Tuning.walkSpeed)
+    accel = groundOrAirAccel(player, target)
+  }
+  player.vx = approach32(player.vx, target, accel, dt)
+  if (!rooted && player.axis !== 0) player.facing = player.axis > 0 ? 1 : -1
+  const p = player.pointTarget
+  if (player.state === 'point' && p !== null && Math.abs(p - player.x) > Tuning.pointFaceDistance) {
+    player.facing = p > player.x ? 1 : -1
+  }
+}
+
+/**
+ * Swift's `approach(vx, target, accel * dt)` in `Float`: a constant-rate ramp whose crossing of
+ * the walk threshold changes her state (see the 32-bit note above). `accel × dt` is a `Float`
+ * product, so dt is rounded before multiplying; `f32Add`/`f32Sub` only cover a rate of 1.
+ */
+function approach32(v: number, target: number, accel: number, dt: number): number {
+  return f32(approach(v, target, f32(accel * f32(dt))))
+}
+
+/** The horizontal acceleration when not flying: hurt, slowing, turning, speeding up, or in the air. */
+function groundOrAirAccel(player: Player, target: number): number {
+  if (player.state === 'hurt') return player.grounded ? Tuning.hurtGroundDecel : 0
+  if (!player.grounded) return Tuning.airAccel
+  if (target === 0) return Tuning.groundDecel
+  if (player.vx !== 0 && (target > 0) !== (player.vx > 0)) return Tuning.turnAccel
+  return Tuning.groundAccel
+}
+
+/** Step 8: a buffered jump off the ground (or within coyote time), or a take-off in the air. */
+function takeJump(player: Player, now: number, input: InputState.InputState, rooted: boolean): void {
+  if (player.coyote > 0 && !rooted && InputState.take(input, Controls.Action.jump, now, Controls.Buffer.jump)) {
+    player.vy = -Tuning.jumpSpeed
+    player.grounded = false
+    player.supportPlatform = null
+    player.coyote = 0
+    player.jumpCutDone = false
+    enter(player, 'jump')
+    Spring.kick(player.squash, -1.6)
+    if (player.events !== null) player.events.playerJumped(player)
+    return
+  }
+  if (
+    !player.grounded && !player.flying && !player.flightSpent && player.flight !== null && player.flightLeft > 0 &&
+    player.state !== 'hurt' && InputState.take(input, Controls.Action.jump, now, Controls.Buffer.jump)
+  ) {
+    player.flying = true
+    player.vy = Math.min(player.vy, 0) - Tuning.takeoffBoost
+    if (!PlayerState.isMove(player.state)) enter(player, 'fly')
+    Spring.kick(player.squash, -1.2)
+    if (player.events !== null) player.events.playerTookOff(player)
+  }
+}
+
+/** Step 10: limited wings run down; empty, she drops (tired). */
+function burnFlight(player: Player, dt: number): void {
+  player.flightLeft = f32Sub(player.flightLeft, dt)
+  if (player.flightLeft > 0) return
+  player.flightLeft = 0
+  player.flying = false
+  player.flightSpent = true
+  if (player.events !== null) player.events.playerTired(player)
+}
+
+/** Step 11: flying climbs (lift fading under the ceilings) or dives; otherwise gravity. */
+function stepVertical(player: Player, dt: number): void {
+  const f = player.flight
+  if (player.flying && f !== null) {
+    let lift = clamp((player.y - f.ceiling) / Math.min(Tuning.ceilingSoftness, -f.ceiling * 0.35), 0, 1)
+    const climb = f.climb
+    if (climb !== null) {
+      const top = player.lastSurfaceY - climb
+      lift = Math.min(lift, clamp((player.y - top) / Math.min(Tuning.ceilingSoftness, climb * 0.35), 0, 1))
+    }
+    const targetVy = player.crouching ? Tuning.flyDive : -Tuning.flyRise * lift
+    player.vy = approach(player.vy, targetVy, Tuning.flyVerticalAccel * dt)
+    player.flyEffort = player.crouching ? 1 : -1
+    return
+  }
+  player.flyEffort = 0
+  if (player.grounded) return
+  let g: number = Tuning.gravity
+  if (player.vy > 0) {
+    g *= Tuning.fallGravity
+  } else if (Math.abs(player.vy) < Tuning.apexSpeed && player.jumpHeld) {
+    g *= Tuning.apexGravity
+  }
+  player.vy = Math.min(Tuning.maxFall, player.vy + g * dt)
+}
+
+/** Step 13: inside a gap (where she was last step), its sides hold her in. */
+function holdToGapWalls(player: Player, terrain: Terrain.Terrain): void {
+  const g = Terrain.gapAt(terrain, player.prevX)
+  if (g === null) return
+  const gap = terrain.gaps[g]
+  if (player.x < gap.left + 1) {
+    player.x = gap.left + 1
+    player.vx = 0
+  } else if (player.x > gap.right - 1) {
+    player.x = gap.right - 1
+    player.vx = 0
+  }
+}
+
+/** Step 14: lands on what she crossed, stays on what holds her, or walks off. */
+function stepSupport(player: Player, terrain: Terrain.Terrain): void {
+  const usePlatforms = !player.ignoresPlatforms
+  if (!player.grounded) {
+    if (!Terrain.landing(terrain, player.x, player.prevY, player.y, usePlatforms, support)) return
+    const impact = player.vy
+    player.y = support.y
+    player.vy = 0
+    player.grounded = true
+    player.supportPlatform = support.platform
+    player.flying = false
+    Spring.kick(player.squash, clamp(impact / 700, 0.6, 2.4))
+    if (player.events !== null) player.events.playerLanded(player, impact)
+    if (player.state === 'jump' || player.state === 'fall' || player.state === 'fly') enter(player, 'land')
+    return
+  }
+  if (Terrain.supportAt(terrain, player.x, player.y, player.vy, usePlatforms, support)) {
+    player.supportPlatform = support.platform
+    // A platform that bobs up and down: stay exactly on its surface (a no-op on level ones).
+    if (support.platform !== null) player.y = support.y
+    return
+  }
+  player.grounded = false
+  player.supportPlatform = null
 }
 
 // Moves and cutscenes
@@ -334,14 +734,25 @@ export function step(player: Player, dt: number, now: number, input: InputState.
  * the hit). Ignored while invulnerable, already hurt, or levitating. Swift `hurt(knock:)`.
  */
 export function hurt(player: Player, knock: number): void {
-  void [player, knock]
-  return notPorted('Player.hurt')
+  if (!(player.invulnerable <= 0 && player.state !== 'hurt' && !player.levitating)) return
+  const dir = knock >= 0 ? 1 : -1
+  enter(player, 'hurt')
+  player.vy = -Tuning.hurtHop
+  player.grounded = false
+  player.supportPlatform = null
+  player.flying = false
+  player.invulnerable = f32(Tuning.invulnerableTime)
+  player.facing = -dir
+  player.vx = dir * Tuning.hurtKnockback
+  player.hurtFlash = 1
+  const head = player.rig.head[player.rig.hurt]
+  if (player.events === null) return
+  player.events.playerHurt(player, player.x + head.x * Tuning.scale * player.facing, player.y + head.y * Tuning.scale - 60)
 }
 
 /** Knocks her away from a thing at `fromX`. Swift `hurt(from:)`. */
 export function hurtFrom(player: Player, fromX: number): void {
-  void [player, fromX]
-  return notPorted('Player.hurtFrom')
+  hurt(player, fromX > player.x ? -1 : 1)
 }
 
 /**
@@ -349,8 +760,24 @@ export function hurtFrom(player: Player, fromX: number): void {
  * over to it (0.5 s); without one (null) she drifts to a stop. Calling again changes the targets.
  */
 export function levitate(player: Player, toY: number, x: number | null): void {
-  void [player, toY, x]
-  return notPorted('Player.levitate')
+  if (!player.levitating) {
+    player.levY.value = player.y
+    player.levY.velocity = player.vy
+    player.levX.value = player.x
+    player.levX.velocity = player.vx
+    Spring.kick(player.squash, -1.4)
+    player.flying = false
+    player.grounded = false
+    player.supportPlatform = null
+    player.levitating = true
+    enter(player, 'fly')
+  }
+  if (player.levTargetX === null && x !== null) {
+    player.levX.value = player.x
+    player.levX.velocity = player.vx
+  }
+  player.levTargetY = toY
+  player.levTargetX = x
 }
 
 /**
@@ -359,8 +786,16 @@ export function levitate(player: Player, toY: number, x: number | null): void {
  * path with no lag (`levitate` eases toward its target instead).
  */
 export function carry(player: Player, toX: number, y: number, vx = 0, vy = 0): void {
-  void [player, toX, y, vx, vy]
-  return notPorted('Player.carry')
+  if (!player.levitating) levitate(player, y, toX)
+  player.levTargetX = toX
+  player.levTargetY = y
+  Damped.reset(player.levX, toX)
+  Damped.reset(player.levY, y)
+  player.x = toX
+  player.y = y
+  player.vx = vx
+  player.vy = vy
+  if (Math.abs(vx) > 1) player.facing = vx > 0 ? 1 : -1
 }
 
 /**
@@ -369,14 +804,20 @@ export function carry(player: Player, toX: number, y: number, vx = 0, vy = 0): v
  * 'hurt' knocks her about, flashing, until 'fly' settles her again.
  */
 export function perform(player: Player, state: PlayerState.PlayerState): void {
-  void [player, state]
-  return notPorted('Player.perform')
+  if (!player.levitating) return
+  if (state === 'fly') {
+    settle(player)
+    return
+  }
+  if (state === 'attack' && PlayerState.isMove(player.state)) return
+  enter(player, state)
+  if (state === 'hurt') player.hurtFlash = 1
 }
 
 /** Hands control back; in the air she falls (or flies) from where she is. */
 export function release(player: Player): void {
-  void player
-  return notPorted('Player.release')
+  player.levitating = false
+  player.levTargetX = null
 }
 
 /**
@@ -385,26 +826,25 @@ export function release(player: Player): void {
  * follow a moving x. Swift `walk(to:)`.
  */
 export function walk(player: Player, tx: number | null): void {
-  void [player, tx]
-  return notPorted('Player.walk')
+  player.walkTarget = tx
 }
 
 /** Points her wand at world x while reading (null = stop pointing). */
 export function pointAt(player: Player, x: number | null): void {
-  void [player, x]
-  return notPorted('Player.pointAt')
+  player.pointTarget = x
 }
 
 /** Takes her straight off the wings (the wings were put away mid-air). */
 export function stopFlying(player: Player): void {
-  void player
-  return notPorted('Player.stopFlying')
+  player.flying = false
+  player.flightSpent = true
 }
 
 /** Keeps her right of the left wall (spec 2.1): clamps x and kills leftward speed. */
 export function clampLeft(player: Player, wallX: number): void {
-  void [player, wallX]
-  return notPorted('Player.clampLeft')
+  if (player.x >= wallX) return
+  player.x = wallX
+  if (player.vx < 0) player.vx = 0
 }
 
 /**
@@ -412,8 +852,9 @@ export function clampLeft(player: Player, wallX: number): void {
  * rightward speed.
  */
 export function clampRight(player: Player, wallX: number): void {
-  void [player, wallX]
-  return notPorted('Player.clampRight')
+  if (player.x <= wallX) return
+  player.x = wallX
+  if (player.vx > 0) player.vx = 0
 }
 
 /**
@@ -421,14 +862,17 @@ export function clampRight(player: Player, wallX: number): void {
  * y + wandY × 1.1), into `out`. The cast frame's tip is 156 ahead and 266 up. Frame path.
  */
 export function wandTip(player: Player, frame: number, out: Vec2): Vec2 {
-  void [player, frame, out]
-  return notPorted('Player.wandTip')
+  const w = frame >= 0 && frame < player.rig.wand.length ? player.rig.wand[frame] : FairyRig.wandFallback
+  out.x = player.x + w.x * Tuning.scale * player.facing
+  out.y = player.y + w.y * Tuning.scale
+  return out
 }
 
 /** Her chest, where reach checks start, into `out`. Frame path. */
 export function chest(player: Player, out: Vec2): Vec2 {
-  void [player, out]
-  return notPorted('Player.chest')
+  out.x = player.x
+  out.y = player.y - Tuning.chestHeight
+  return out
 }
 
 /**
@@ -438,20 +882,217 @@ export function chest(player: Player, out: Vec2): Vec2 {
 export function nearestInFront(
   player: Player, targets: readonly Terrain.Reachable[], reach = 220, behind = 50, height = 200, heightPerWidth = 0.4,
 ): number | null {
-  void [player, targets, reach, behind, height, heightPerWidth]
-  return notPorted('Player.nearestInFront')
+  return Reach.nearestInFront(targets, player.x, player.y - Tuning.chestHeight, player.facing, reach, behind, height,
+    heightPerWidth)
 }
 
 /** Fraction of flight time left (1 for unlimited or no wings), for the HUD meter. */
 export function flightFraction(player: Player): number {
-  void player
-  return notPorted('Player.flightFraction')
+  const d = player.flight === null ? null : player.flight.duration
+  if (d === null || !(d > 0)) return 1
+  return clamp(player.flightLeft / f32(d), 0, 1)
 }
 
 /** Feet height above the ground, world units (for the stats overlay). */
 export function height(player: Player): number {
-  void player
-  return notPorted('Player.height')
+  return -player.y
+}
+
+// Internals
+
+function moveFor(state: PlayerState.PlayerState): Move {
+  if (state === 'attack') return attackMove
+  if (state === 'capture') return captureMove
+  return castMove
+}
+
+function enter(player: Player, state: PlayerState.PlayerState): void {
+  if (state === player.state) return
+  if (state === 'point') Spring.kick(player.squash, -0.9)
+  player.state = state
+  player.stateTime = 0
+  player.moveFired = false
+}
+
+function settle(player: Player): void {
+  if (!player.grounded) {
+    enter(player, player.flying || player.levitating ? 'fly' : player.vy < 0 ? 'jump' : 'fall')
+  } else if (player.pointTarget !== null) {
+    enter(player, 'point')
+  } else if (player.crouching) {
+    enter(player, 'crouch')
+  } else if (Math.abs(player.vx) > Tuning.runThreshold) {
+    enter(player, 'run')
+  } else if (Math.abs(player.vx) > Tuning.walkThreshold) {
+    enter(player, 'walk')
+  } else {
+    enter(player, 'idle')
+  }
+}
+
+function updateState(player: Player): void {
+  switch (player.state) {
+    case 'attack':
+    case 'capture':
+    case 'cast':
+      updateMove(player)
+      return
+    case 'hurt':
+      if (player.stateTime >= f32(Tuning.hurtTime) && player.grounded) settle(player)
+      return
+    case 'land':
+      if (player.stateTime >= f32(player.axis !== 0 ? f32(Tuning.landTime) / 2 : Tuning.landTime)) settle(player)
+      return
+    case 'jump':
+      if (player.flying || player.levitating) {
+        enter(player, 'fly')
+      } else if (player.vy > 0) {
+        enter(player, 'fall')
+      }
+      return
+    case 'fall':
+      if (player.flying || player.levitating) {
+        enter(player, 'fly')
+      } else if (player.grounded) {
+        settle(player)
+      }
+      return
+    case 'fly':
+      if (!player.flying && !player.levitating) settle(player)
+      return
+    default:
+      settle(player)
+  }
+}
+
+/** A one-shot move fires at its moment (at the wand tip of its frame) and settles when done. */
+function updateMove(player: Player): void {
+  const m = moveFor(player.state)
+  if (!player.moveFired && player.stateTime >= f32(m.firesAt)) {
+    player.moveFired = true
+    wandTip(player, m.castFrame ? player.rig.cast : player.rig.attack, tip)
+    fireMove(player)
+  }
+  if (player.stateTime >= f32(m.duration)) settle(player)
+}
+
+function fireMove(player: Player): void {
+  const events = player.events
+  if (events === null) return
+  if (player.state === 'attack') {
+    events.playerAttacked(player, tip.x, tip.y)
+  } else if (player.state === 'capture') {
+    events.playerCaptured(player, tip.x, tip.y)
+  } else {
+    events.playerCast(player, tip.x, tip.y)
+  }
+}
+
+function updateAnimation(player: Player, dt: number): void {
+  const anim = player.anim
+  let rate = 1
+  switch (player.state) {
+    case 'idle':
+      animateIdle(player, dt)
+      break
+    case 'walk':
+      Animator.play(anim, player.clipWalk)
+      rate = clamp(Math.abs(player.vx) / Tuning.walkSpeed, 0.6, 1.6)
+      break
+    case 'run':
+      Animator.play(anim, player.clipRun)
+      rate = clamp(Math.abs(player.vx) / Tuning.runSpeed, 0.75, 1.3)
+      break
+    case 'jump':
+      Animator.play(anim, player.stateTime < f32(Tuning.jumpStartTime) ? player.clipJumpStart : player.clipJumpUp)
+      break
+    case 'fly':
+      Animator.play(anim, player.vy > 380 ? player.clipFall : player.clipJumpUp)
+      break
+    case 'land':
+      Animator.play(anim, player.clipJumpStart)
+      break
+    case 'capture':
+    case 'point':
+    case 'cast':
+      Animator.play(anim, player.clipCast)
+      break
+    case 'crouch':
+      Animator.play(anim, player.clipCrouch)
+      break
+    case 'fall':
+      Animator.play(anim, player.clipFall)
+      break
+    case 'attack':
+      Animator.play(anim, player.clipAttack)
+      break
+    case 'hurt':
+      Animator.play(anim, player.clipHurt)
+      break
+  }
+  anim.rate = rate
+  Animator.update(anim, dt)
+  anim.flip = player.facing < 0
+  stepFootfalls(player)
+}
+
+/** Idle: the blink every random 2.2–5 s, held 0.13 s. */
+function animateIdle(player: Player, dt: number): void {
+  if (player.blinkLeft > 0) {
+    player.blinkLeft -= dt
+    Animator.play(player.anim, player.blinkLeft > 0 ? player.clipBlink : player.clipIdle)
+    return
+  }
+  player.blinkIn -= dt
+  if (player.blinkIn <= 0) {
+    player.blinkLeft = Tuning.blinkTime
+    player.blinkIn = Rng.range(player.rng, Tuning.blinkEvery.lowerBound, Tuning.blinkEvery.upperBound)
+    Animator.play(player.anim, player.clipBlink, true)
+  } else {
+    Animator.play(player.anim, player.clipIdle)
+  }
+}
+
+/** Footsteps on the contact frames (even indices of walk and run). */
+function stepFootfalls(player: Player): void {
+  if (player.state !== 'walk' && player.state !== 'run') {
+    player.lastFootIndex = -1
+    return
+  }
+  const i = Animator.index(player.anim)
+  if (i === player.lastFootIndex) return
+  player.lastFootIndex = i
+  if (i % 2 === 0 && player.events !== null) player.events.playerStepped(player, player.state === 'run')
+}
+
+function settleBody(player: Player, dt: number): void {
+  const squash = player.squash
+  Spring.update(squash, dt)
+  squash.value = clamp(squash.value, Tuning.squashMin, Tuning.squashMax)
+  const k = player.grounded ? Tuning.leanGround : player.flying ? Tuning.leanFly : Tuning.leanAir
+  const target = -(player.vx / Tuning.runSpeed) * k
+  player.lean += (target - player.lean) * Math.min(1, 10 * dt)
+  player.hurtFlash = Math.max(0, player.hurtFlash - Tuning.flashDecay * dt)
+}
+
+function levitateStep(player: Player, dt: number): void {
+  const tx = player.levTargetX
+  if (tx !== null) {
+    Damped.follow(player.levX, tx, 0.5, dt)
+    player.x = player.levX.value
+    player.vx = player.levX.velocity
+  } else {
+    player.vx = approach(player.vx, 0, Tuning.groundDecel * dt)
+    player.x += player.vx * dt
+  }
+  Damped.follow(player.levY, player.levTargetY, 0.45, dt)
+  player.y = player.levY.value
+  player.vy = player.levY.velocity
+  player.idleTime = 0
+  player.axis = 0
+  updateState(player)
+  updateAnimation(player, dt)
+  settleBody(player, dt)
 }
 
 // Drawing
@@ -462,8 +1103,22 @@ export function height(player: Player): number {
  * (spec 3.2).
  */
 export function updatePose(player: Player, alpha: number, bodyLift: number): void {
-  void [player, alpha, bodyLift]
-  return notPorted('Player.updatePose')
+  const p = player.pose
+  const squash = player.squash.value
+  p.x = lerp(player.prevX, player.x, alpha)
+  p.feetY = lerp(player.prevY, player.y, alpha)
+  p.y = p.feetY - bodyLift
+  const breathe = player.state === 'idle' ? Math.sin(2.6 * player.time) * 0.008 : 0
+  p.sx = Tuning.scale * (1 + squash * 0.55) * player.facing
+  p.sy = Tuning.scale * (1 - squash + breathe)
+  p.skew = player.lean
+  p.flash = player.state === 'hurt' ? player.hurtFlash * (0.6 + 0.4 * Math.sin(60 * player.stateTime)) : 0
+  p.opacity = 1
+  if (player.invulnerable > 0 && player.state !== 'hurt' && Math.floor(f32(player.invulnerable * 14)) % 2 === 0) {
+    p.opacity = 0.35
+  }
+  p.frame = Animator.frame(player.anim)
+  p.facing = player.facing
 }
 
 /**
@@ -472,36 +1127,63 @@ export function updatePose(player: Player, alpha: number, bodyLift: number): voi
  * dx = dy = 0 are kept but sit before `out`, so callers pass them. Frame path.
  */
 export function socketPoint(player: Player, sx: number, sy: number, dx = 0, dy = 0, out: Vec2): Vec2 {
-  void [player, sx, sy, dx, dy, out]
-  return notPorted('Player.socketPoint')
+  const pose = player.pose
+  const px = sx + dx
+  const py = sy + dy
+  out.x = pose.x + px * pose.sx + py * pose.sy * pose.skew
+  out.y = pose.y + py * pose.sy
+  return out
 }
 
 /** The back socket of the frame shown now (sheet pixels), into `out`. Frame path. */
 export function backSocket(player: Player, out: Vec2): Vec2 {
-  void [player, out]
-  return notPorted('Player.backSocket')
+  const f = player.pose.frame
+  const b = f >= 0 && f < player.rig.back.length ? player.rig.back[f] : FairyRig.backFallback
+  out.x = b.x
+  out.y = b.y
+  return out
 }
 
 /** The wand socket of the frame shown now (sheet pixels), into `out`. Frame path. */
 export function wandSocket(player: Player, out: Vec2): Vec2 {
-  void [player, out]
-  return notPorted('Player.wandSocket')
+  const f = player.pose.frame
+  const w = f >= 0 && f < player.rig.wand.length ? player.rig.wand[f] : FairyRig.wandFallback
+  out.x = w.x
+  out.y = w.y
+  return out
 }
 
 /** Her back in the world on the sim state (no squash), for effects fired during a step, into `out`. Frame path. */
 export function backPoint(player: Player, out: Vec2): Vec2 {
-  void [player, out]
-  return notPorted('Player.backPoint')
+  const f = Animator.frame(player.anim)
+  const b = f >= 0 && f < player.rig.back.length ? player.rig.back[f] : FairyRig.backFallback
+  out.x = player.x + b.x * Tuning.scale * player.facing
+  out.y = player.y + b.y * Tuning.scale
+  return out
 }
+
+/** Her shadow's colour; its alpha comes from `Tuning.shadowAlpha`, the height and her opacity. */
+const SHADOW = Color.rgb(52, 28, 70)
 
 /** Her shadow on the highest floor under her (spec 4.10, 10.13). Draw before her and her wings. */
 export function drawShadow(player: Player, r: Quads.Quads, terrain: Terrain.Terrain): void {
-  void [player, r, terrain]
-  return notPorted('Player.drawShadow')
+  if (player.hidden) return
+  const fx = player.pose.x
+  const feetY = player.pose.feetY
+  const floor = Terrain.shadowFloor(terrain, fx, feetY)
+  if (floor === null) return
+  const lift = clamp(1 - (floor - feetY) / Tuning.shadowFade, 0, 1)
+  if (!(lift > 0)) return
+  const size = 0.35 + 0.65 * lift
+  Quads.shape(r, Shape.disc, fx - player.facing * 8, floor + 4, Tuning.shadowWidth * size, Tuning.shadowHeight * size,
+    SHADOW, Tuning.shadowAlpha * lift * player.pose.opacity, Blend.alpha, 0.1)
 }
 
 /** Her body with this frame's pose. */
 export function drawBody(player: Player, r: Quads.Quads): void {
-  void [player, r]
-  return notPorted('Player.drawBody')
+  const sheet = player.sheet
+  if (player.hidden || sheet === null) return
+  const pose = player.pose
+  Quads.spriteScaled(r, sheet, pose.frame, pose.x, pose.y, pose.sx, pose.sy, Color.WHITE, pose.opacity, Blend.alpha, 0,
+    pose.skew, pose.flash)
 }

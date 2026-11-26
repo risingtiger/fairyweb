@@ -1,8 +1,8 @@
 // Port of FairyWings/Game/Actors/Npc.swift (ElfRig)
-// SKELETON: signatures only
 // (the spec's tables are data, ported in full)
 import * as SpriteSheet from '../../engine/anim/spriteSheet'
-import { notPorted } from '../notPorted'
+import * as ElfMove from './elfMove'
+import * as ElfPose from './elfPose'
 
 /**
  * Which frames of the two elf sheets are which (spec 3.3, 3.4). `spec` uses the sheets' reading
@@ -33,6 +33,8 @@ export const spec: ElfRig = create([0, 1, 2, 3, 4, 5], [
 
 /** Reads both sheets (load time), falling back to the spec for anything missing. Swift `ElfRig(idle:moves:)`. */
 export function createSheets(idle: SpriteSheet.SpriteSheet, moves: SpriteSheet.SpriteSheet): ElfRig {
-  void [idle, moves]
-  return notPorted('ElfRig.initSheets')
+  const s = spec
+  const poses = ElfPose.allElfPoses.map((p) => SpriteSheet.frame(idle, ElfPose.frameName(p)) ?? s.poses[p])
+  const clips = ElfMove.allElfMoves.map((m) => SpriteSheet.clip(moves, ElfMove.clipName(m)) ?? s.moves[m])
+  return create(poses, clips)
 }
