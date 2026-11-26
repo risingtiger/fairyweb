@@ -1,11 +1,13 @@
 // The page's boot: the web's `FairyWingsApp` and `RootView` (neither is ported as such). It routes
 // `?demo=<name>` to an engine demo (loaded lazily, so the game never downloads one). Otherwise it
 // shows the meadow's sky and the Play card, disabled until the audio and the voice lines are in
-// (browsers start audio only inside a tap, after its files have loaded); the tap starts the audio,
-// mounts the HUD (which shows the loading and error cards from `hud.status`, as the iOS HUD does)
-// and loads the start level; then the game runs. Failures before the HUD exists, and a game that
-// stops for good (a lost GPU, a frame that throws, an escaped error), end on this file's own card,
-// which reloads the page when tapped: never a blank page or a frozen one.
+// (browsers start audio only inside a tap, after its files have loaded). The tap starts the audio,
+// mounts the HUD and loads the start level: from then on the HUD's own loading and error cards (the
+// iOS ones, driven by `hud.status`) say what is happening, and a game that stops for good (a lost
+// GPU, a frame that throws, an escaped error) says why there. Before the HUD exists a failure ends
+// on this file's card, which reloads the page when tapped: never a blank page or a frozen one.
+// RootView's own part is here too: the game's canvas blurred by the ending or the whiteout, the white
+// over it (under the HUD, which stays sharp), and the screen's shape on the model.
 // Nothing here imports three (docs/PORTING.md §7): the demos go through the engine.
 import * as Bundle from '../engine/core/bundle'
 import * as GameAudio from '../game/gameAudio'
@@ -32,39 +34,49 @@ async function boot(): Promise<void> {
   await startGame()
 }
 
-// The HUD package's entry points (`src/hud/hud.ts`): `mount(root, model, actions)` builds the DOM HUD
-// once over the model, `update(mounted)` patches it once per displayed frame, after the game has
-// written the model. It shows the loading and error cards from `hud.status`.
-// NOTE (merge): not on this branch yet. At the merge this stand-in (the type and the `const`, down to
-// the next blank line) becomes `import * as Hud from '../hud/hud'`. Until then it writes the status
-// in a line of text so the branch can be checked by itself.
-type HudStandIn = { readonly root: HTMLElement; readonly model: HudModel.HudModel; readonly line: HTMLDivElement }
-const Hud = {
-  actions: (_model: HudModel.HudModel): Record<string, never> => ({}),
-  mount: (root: HTMLElement, model: HudModel.HudModel, _actions: Record<string, never>): HudStandIn => {
-    const line = document.createElement('div')
-    line.className = 'fw-standin'
-    root.append(line)
-    return { root, model, line }
-  },
-  update: (mounted: HudStandIn): void => {
-    const s = mounted.model.status
-    const text = s.kind === 'loading' ? `Loading… ${Math.round(loadProgress * 100)}%` : s.kind === 'error' ? s.message : ''
-    if (mounted.line.textContent !== text) mounted.line.textContent = text
-  },
+// The HUD package's entry points (`src/hud/hud.ts`): `mount(root, model, actions = actions(model))`
+// builds the DOM HUD once over the model, `update(mounted)` patches it once per displayed frame after
+// the game has written the model, `setLoadProgress(mounted, done, total)` feeds its loading card.
+// NOTE (merge): not on this branch yet. At the merge this stand-in (from `type HudStandIn` down to the
+// line `const Hud = …`) becomes `import * as Hud from '../hud/hud'` (and `HudStandIn` in
+// `started`'s signature becomes `Hud.Hud`). Until then it writes the status in a line of text (an
+// error reloads when tapped, as the HUD's error card does) so the branch can be checked by itself.
+type HudStandIn = { readonly root: HTMLElement; readonly model: HudModel.HudModel; readonly line: HTMLDivElement; progress: number }
+function hudActions(_model: HudModel.HudModel): { reload: () => void } {
+  return { reload: () => location.reload() }
 }
 
-/**
- * The start level's download progress, 0…1 (`GameHost.onLoadProgress`).
- * NOTE (merge): the HUD's loading card has no progress yet; the integrator routes this to it.
- */
-let loadProgress = 0
+function hudMount(root: HTMLElement, model: HudModel.HudModel, actions = hudActions(model)): HudStandIn {
+  const line = document.createElement('div')
+  line.className = 'fw-standin'
+  line.onclick = () => {
+    if (model.status.kind === 'error') actions.reload()
+  }
+  root.append(line)
+  const mounted = { root, model, line, progress: 0 }
+  hudUpdate(mounted)
+  return mounted
+}
+
+function hudUpdate(mounted: HudStandIn): void {
+  const s = mounted.model.status
+  const text = s.kind === 'loading' ? `Loading… ${Math.round(mounted.progress * 100)}%` : s.kind === 'error' ? s.message : ''
+  if (mounted.line.textContent !== text) mounted.line.textContent = text
+}
+
+function hudSetLoadProgress(mounted: HudStandIn, done: number, total: number): void {
+  mounted.progress = total > 0 ? done / total : 0
+  hudUpdate(mounted)
+}
+
+const Hud = { actions: hudActions, mount: hudMount, update: hudUpdate, setLoadProgress: hudSetLoadProgress }
 
 // MARK: - The game
 
 /** The asset index, the host and its audio (the Play card waits, disabled), then Play. */
 async function startGame(): Promise<void> {
   installStyle()
+  gameStage()
   const button = showPlayCard()
   await Bundle.init()
   const host = GameHost.shared()
@@ -79,47 +91,125 @@ async function startGame(): Promise<void> {
 
 /**
  * The Play card's tap. First, synchronously, the audio and the music start (iPadOS lets audio and
- * the music's `<audio>` elements start only inside the tap); then the HUD is mounted and the start
- * level loads, the HUD showing its loading card until the game is ready.
+ * the music's `<audio>` elements start only inside the tap); then the HUD is mounted (it shows its
+ * loading card) and the start level loads.
  */
 function play(host: GameHost.GameHost): void {
   if (host.audio !== null) GameAudio.start(host.audio)
   hideCard()
-  const mounted = Hud.mount(hud, host.hud, Hud.actions(host.hud))
-  host.onLoadProgress = (done, total) => {
-    loadProgress = total > 0 ? done / total : 0
+  hudMounted = true
+  const mounted = Hud.mount(hud, host.hud)
+  watchLayout(host.hud)
+  host.onLoadProgress = (done, total) => Hud.setLoadProgress(mounted, done, total)
+  host.onFailure = () => Hud.update(mounted)
+  host.onFrameEnded = () => {
+    applyRootView(host.hud)
     Hud.update(mounted)
   }
-  host.onFailure = (message, deviceLost) => {
-    Hud.update(mounted)
-    showStopped(message, deviceLost)
-  }
-  host.onFrameEnded = () => Hud.update(mounted)
   const loading = GameHost.load(host, canvas)
   Hud.update(mounted)
-  loading.then(() => started(host, mounted)).catch(showAndLogError)
+  loading.then(() => started(host, mounted)).catch((error: unknown) => {
+    GameHost.fail(host, describe(error))
+    Hud.update(mounted)
+  })
 }
 
 /** Loading has finished: the game shows, or the HUD says why it can't. */
 function started(host: GameHost.GameHost, mounted: HudStandIn): void {
   Hud.update(mounted)
-  if (errorShown || host.failed || !host.ready) return
+  if (host.failed || !host.ready) return
   GameHostView.makeUIView(GameHostView.create(host), canvas)
 }
 
-/** An error that escapes anywhere stops the game with its message (or, before it loads, the boot). */
+/** An error that escapes anywhere stops the game with its message (or, before the HUD, the boot's card). */
 function watchErrors(host: GameHost.GameHost): void {
   const stop = (error: unknown): void => {
-    if (host.started) GameHost.fail(host, describe(error))
+    if (hudMounted) GameHost.fail(host, describe(error))
     else showError(error)
   }
   window.addEventListener('error', (event) => stop(event.error ?? event.message))
   window.addEventListener('unhandledrejection', (event) => stop(event.reason))
 }
 
-// MARK: - The cards: Play, and this file's error cards
+// MARK: - RootView: the screen's shape, the game's blur and its whiteout
+
+/** `EndingVeil.fullBlur` (points) and `maxBlur` (its share at the end), restated: the HUD owns the veil. */
+const VEIL_FULL_BLUR = 30
+const VEIL_MAX_BLUR = 0.8
+
+let stage: HTMLDivElement | null = null
+let white: HTMLDivElement | null = null
+let shownBlur = 0
+let shownWhite = 0
+
+/** The screen's size and whether it's portrait, on the model (RootView's `onChange(of: geo.size)`). */
+function watchLayout(model: HudModel.HudModel): void {
+  const layout = (): void => {
+    const width = window.innerWidth
+    const height = window.innerHeight
+    const portrait = height > width
+    if (model.isPortrait !== portrait) model.isPortrait = portrait
+    model.screenSize.width = width
+    model.screenSize.height = height
+  }
+  layout()
+  window.addEventListener('resize', layout)
+  window.addEventListener('orientationchange', layout)
+}
+
+/**
+ * After each frame, from the model the game has just written: the game's canvas blurs by
+ * `EndingVeil.blurRadius(max(ending, whiteout))` and, during a whiteout, fades under white (the
+ * HUD above stays sharp). iOS blurs the view as opaque (`.blur(radius:opaque: true)`): a CSS
+ * `filter` would fade the edges toward the black page, so the canvas is scaled up past the edges by
+ * twice the radius inside a wrapper that clips it, only while the radius isn't zero.
+ */
+function applyRootView(model: HudModel.HudModel): void {
+  const progress = Math.min(1, Math.max(0, Math.max(model.ending, model.whiteout)))
+  // Quarter-point steps: the canvas's filter changes only when the blur visibly does.
+  const blur = Math.round(progress * VEIL_MAX_BLUR * VEIL_FULL_BLUR * 4) / 4
+  if (blur !== shownBlur) {
+    shownBlur = blur
+    blurCanvas(blur)
+  }
+  const whiteness = Math.round(Math.min(1, Math.max(0, model.whiteout)) * 1000) / 1000
+  if (whiteness !== shownWhite) {
+    shownWhite = whiteness
+    gameStage().white.style.opacity = String(whiteness)
+  }
+}
+
+function blurCanvas(radius: number): void {
+  gameStage()
+  if (radius <= 0) {
+    canvas.style.filter = ''
+    canvas.style.transform = ''
+    return
+  }
+  const sx = 1 + (4 * radius) / Math.max(1, canvas.clientWidth)
+  const sy = 1 + (4 * radius) / Math.max(1, canvas.clientHeight)
+  canvas.style.filter = `blur(${radius}px)`
+  canvas.style.transform = `scale(${sx}, ${sy})`
+}
+
+/** The wrapper that clips the scaled, blurred canvas, and the white over it (made at boot, before the GPU context). */
+function gameStage(): { stage: HTMLDivElement; white: HTMLDivElement } {
+  if (stage !== null && white !== null) return { stage, white }
+  stage = document.createElement('div')
+  stage.className = 'fw-stage'
+  canvas.before(stage)
+  stage.append(canvas)
+  white = document.createElement('div')
+  white.className = 'fw-white'
+  stage.append(white)
+  return { stage, white }
+}
+
+// MARK: - The cards before the HUD: Play, and the error
 
 let card: HTMLDivElement | null = null
+/** The HUD is up: from now on it shows the loading and error cards. */
+let hudMounted = false
 /** An error card is up: nothing hides it any more (it reloads the page when tapped). */
 let errorShown = false
 
@@ -145,33 +235,19 @@ function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** Before the game could start (no asset index, no HUD model, no audio): "The game can't start". */
+/** Before the HUD exists (no asset index, no HUD model, no audio): "The game can't start". */
 function showError(error: unknown): void {
-  showErrorCard('The game can\'t start', describe(error), 'Tap to reload and try once more.')
-}
-
-function showAndLogError(error: unknown): void {
-  showError(error)
   console.error(error)
-}
-
-/** The game stopped for good once it was going: what happened, and a tap reloads. */
-function showStopped(message: string, deviceLost: boolean): void {
-  showErrorCard(deviceLost ? 'The graphics went away' : 'The game stopped', message, 'Tap to reload.')
-}
-
-function showErrorCard(title: string, message: string, hint: string): void {
-  if (errorShown) return
+  if (errorShown || hudMounted) return
   errorShown = true
   const layer = cardLayer()
   layer.hidden = false
-  layer.innerHTML = '<div class="fw-card fw-error"><div class="fw-mark">⚠︎</div><div class="fw-title"></div>' +
-    '<div class="fw-message"></div><div class="fw-hint"></div></div>'
-  layer.querySelector('.fw-title')!.textContent = title
-  layer.querySelector('.fw-message')!.textContent = message
-  layer.querySelector('.fw-hint')!.textContent = hint
+  layer.innerHTML = '<div class="fw-card fw-error"><div class="fw-mark">⚠︎</div>' +
+    '<div class="fw-title">The game can\'t start</div><div class="fw-message"></div>' +
+    '<div class="fw-hint">Tap to reload and try once more.</div></div>'
+  layer.querySelector('.fw-message')!.textContent = describe(error)
   layer.onclick = null
-  // From the next task on: a tap that failed (the Play card's) must not reach it as it bubbles.
+  // From the next task on: a tap that failed must not reach it as it bubbles.
   setTimeout(() => {
     layer.onclick = () => location.reload()
   }, 0)
@@ -194,7 +270,9 @@ function installStyle(): void {
 .fw-title { font-size: 26px; font-weight: 700; }
 .fw-button:disabled { opacity: 0.55; cursor: default; }
 .fw-standin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 22px system-ui;
-  color: #fff8fd; text-shadow: 0 1px 4px rgba(40, 10, 80, 0.8); }
+  color: #fff8fd; text-shadow: 0 1px 4px rgba(40, 10, 80, 0.8); pointer-events: auto; }
+.fw-stage { position: fixed; inset: 0; overflow: hidden; background: rgb(30, 148, 251); }
+.fw-white { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .fw-name { font-size: 30px; font-weight: 800; margin-bottom: 18px; }
 .fw-button { font: inherit; font-size: 28px; font-weight: 800; color: #fff8fd; border: 0; border-radius: 999px;
   padding: 14px 56px; background: linear-gradient(rgba(196, 92, 220, 0.9), rgba(120, 52, 200, 0.9)); cursor: pointer; }
@@ -207,4 +285,4 @@ function installStyle(): void {
 }
 
 // Last, once every module-level binding above is made.
-boot().catch(showAndLogError)
+boot().catch(showError)

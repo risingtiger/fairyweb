@@ -2,7 +2,6 @@
 // NOTE: the companion web app's socket (`companion`, `companionKey`, `CompanionLink`) is not ported:
 // it needs a server (docs/ARCHITECTURE.md "Not ported").
 import * as AudioMixer from '../engine/audio/audioMixer'
-import * as Bundle from '../engine/core/bundle'
 import * as FrameDriver from '../engine/core/frameDriver'
 import * as RenderScale from '../engine/core/renderScale'
 import * as MetalContext from '../engine/render/metalContext'
@@ -48,8 +47,7 @@ export type GameHost = {
   audio: GameAudio.GameAudio | null
   /**
    * Web only, set by the boot before `load`. `onLoadProgress`: how many of the start level's files
-   * have downloaded (of how many), for the loading card (capped at 90 % until the load is done: the
-   * count misses transcoding, upload, the voice and the sounds). `onFailure`: the game stopped for
+   * are in, of how many (`Assets.load`'s report, for the HUD's loading card). `onFailure`: the game stopped for
    * good (the GPU went away, or a frame threw): the driver is stopped and `hud.status` says why;
    * the boot shows its "tap to reload" card. `onFrameEnded`: after each displayed frame, once the
    * game has written the model (the boot patches the HUD there; `PlayScene` stays DOM-free).
@@ -85,6 +83,17 @@ function assetsDispose(assets: Assets.Assets, next: Assets.Assets | null): void 
   void assets
   void next
 }
+
+/**
+ * `Assets.load(level, loader, audio, shared, onProgress = null)` as the world package declares it
+ * (`onProgress`: files finished of files started for that load).
+ * NOTE (merge): this branch's skeleton has no `onProgress`; at the merge the alias may be replaced by
+ * `Assets.load` itself (it type-checks either way).
+ */
+const assetsLoad = Assets.load as (
+  level: Level.Level, loader: Texture.Loader, audio: GameAudio.GameAudio | null, shared: Assets.Assets | null,
+  onProgress: ((done: number, total: number) => void) | null,
+) => Promise<Assets.Assets>
 
 let theHost: GameHost | null = null
 
@@ -163,20 +172,17 @@ export async function load(host: GameHost, canvas: HTMLCanvasElement): Promise<v
   }
   if (host.failed) return
   host.context = context
-  context.onDeviceLost = (reason) => fail(host, `The graphics went away (${reason}).`, true)
+  context.onDeviceLost = (reason) => fail(host, `The graphics stopped working (${reason}). Tap to reload.`, true)
   const renderer = Quads.create(context.renderer)
   const level = startLevel(options)
   let assets: Assets.Assets
-  const progress = watchProgress(host, level)
   try {
-    // `Assets.load` ends the loader it is given.
-    assets = await Assets.load(level, Texture.createLoader(renderer), audio)
+    // `Assets.load` ends the loader it is given, and reports files finished of files started.
+    assets = await assetsLoad(level, Texture.createLoader(renderer), audio, null, host.onLoadProgress)
   } catch (error) {
-    progress.stop()
     if (!host.failed) hud.status = { kind: 'error', message: message(error) }
     return
   }
-  progress.done()
   if (host.failed) return
   host.assets = assets
   host.playing = assets
@@ -326,7 +332,7 @@ async function loadNext(host: GameHost, level: Level.Level, generation: number, 
   let assets: Assets.Assets
   try {
     // `Assets.load` ends the loader it is given.
-    assets = await Assets.load(level, Texture.createLoader(driver.renderer), host.audio, host.assets)
+    assets = await assetsLoad(level, Texture.createLoader(driver.renderer), host.audio, host.assets, null)
   } catch (error) {
     console.log(`[level] couldn't load ${level.id}: ${message(error)}; she stays where she is`)
     if (scene.renderScale !== null) RenderScale.setPaused(scene.renderScale, false)
@@ -381,44 +387,3 @@ function wireHud(host: GameHost, scene: PlayScene.PlayScene, audio: GameAudio.Ga
   hud.onLevel = (id) => goToLevel(host, id)
 }
 
-/** The share of the files the progress may show until the load is done. */
-const PROGRESS_CAP = 0.9
-
-/**
- * Reports the start level's downloads to `onLoadProgress` as they finish (web only: the loading
- * card's progress). It watches the page's resource timing for the level's files (`Assets`'
- * required files and the optional ones that are there), capped at 90 % until `done`.
- */
-function watchProgress(host: GameHost, level: Level.Level): { stop: () => void; done: () => void } {
-  const report = host.onLoadProgress
-  if (report === null || typeof PerformanceObserver === 'undefined') return { stop: noop, done: noop }
-  const wanted = new Set<string>()
-  const files = Assets.requiredFiles(level).concat(Assets.optionalFiles(level))
-  for (const f of files) {
-    const path = `${f.folder}/${f.name}.${f.ext}`
-    if (Bundle.has(path)) wanted.add(new URL(Bundle.url(path), document.baseURI).href)
-  }
-  const total = wanted.size
-  const cap = Math.floor(total * PROGRESS_CAP)
-  let seen = 0
-  report(0, total)
-  performance.setResourceTimingBufferSize(1000)
-  const observer = new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) {
-      if (!wanted.delete(entry.name)) continue
-      seen += 1
-      report(Math.min(seen, cap), total)
-    }
-  })
-  observer.observe({ type: 'resource' })
-  const stop = (): void => observer.disconnect()
-  return {
-    stop,
-    done: () => {
-      stop()
-      report(total, total)
-    },
-  }
-}
-
-function noop(): void {}
