@@ -42,6 +42,7 @@ import * as LevelRegistry from '../../../src/game/world/levelRegistry'
 import * as Meadow from '../../../src/game/world/meadow'
 import * as Tree from '../../../src/game/world/tree'
 import * as HudModel from '../../../src/hud/hudModel'
+import { treeArtAssets } from '../climb/treeArtAssets'
 import { autopilot, climbHarness, run, skipIntro, stand, step, until } from './climbHarness'
 import type { ClimbHarness } from './climbHarness'
 
@@ -352,12 +353,13 @@ const TREE_BEATS = [
 ]
 
 describe('ClimbQuestTests: the whole level', () => {
-  test('the autopilot plays the whole tree to the end, every frame drawn, then the finale', () => {
+  const kinds: [string, () => Assets.Assets][] = [['headless', () => Assets.headless()], ['with the tree\'s art', treeArtAssets]]
+  test.each(kinds)('the autopilot plays the whole tree to the end, every frame drawn, then the finale (%s)', (_kind, assets) => {
     const logged: string[] = []
     const log = console.log
     console.log = (...args: unknown[]) => void logged.push(args.join(' '))
     try {
-      const h = climbHarness()
+      const h = climbHarness(PhraseSettings.create(false, 1), assets())
       const pilot = ClimbAutopilot.create(false)
       const goals = new Set([0, 1, 2, 3, 4].map((n) => ClimbReading.sentence(reading(h), n).words.length))
       const starGoals = new Set<number>()
@@ -400,7 +402,7 @@ describe('ClimbQuestTests: the whole level', () => {
       const next = LevelRegistry.next(h.game.level)!
       expect(next.id).toBe('treeFoot')
       const hud = HudModel.create(PhonicsSettings.create(), PhraseSettings.create(false, 1))
-      const game = Game.create(next, Assets.headless(), hud, null, h.sound, h.voice)
+      const game = Game.create(next, assets(), hud, null, h.sound, h.voice)
       const finale = FinaleAutopilot.create(false)
       const out = Pointer.createPointerAim()
       let now = h.now

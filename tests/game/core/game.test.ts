@@ -24,7 +24,7 @@ describe('GameAllocationTests', () => {
   test.todo(`a frame at the door and between worlds does not allocate (${harness})`)
   test.todo('a dragon fight frame does not allocate (needs the DragonsHarness: battle/*)')
   test.todo('a final dragon frame does not allocate (needs the DragonsHarness: battle/*)')
-  test.todo('a tall tree frame does not allocate (needs the ClimbHarness: climb/*, climbReading/*)')
+  // A tall tree frame: tests/game/quest/climbAllocation.alone.ts (a process of its own).
 })
 
 describe('LevelSeamTests (the app)', () => {
