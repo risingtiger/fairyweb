@@ -1,15 +1,19 @@
 // Port of FairyWings/Game/Actors/Npc.swift
-// SKELETON: signatures only
 // `ElfPose`, `ElfMove` and `ElfRig`, declared in Npc.swift, have members of their own:
 // actors/elfPose.ts, actors/elfMove.ts, actors/elfRig.ts.
+import * as Animator from '../../engine/anim/animator'
 import type * as SpriteSheet from '../../engine/anim/spriteSheet'
 import { closed } from '../../engine/core/closedRange'
+import { approach, clamp, f32, f32Add, f32Sub, lerp, smooth } from '../../engine/core/math'
 import type { Vec2 } from '../../engine/core/math'
-import type * as Spring from '../../engine/core/spring'
-import type * as Terrain from '../../engine/physics/terrain'
-import type * as Quads from '../../engine/render/quads'
-import { notPorted } from '../notPorted'
-import type * as ElfMove from './elfMove'
+import * as Rng from '../../engine/core/rng'
+import * as Span from '../../engine/core/span'
+import * as Spring from '../../engine/core/spring'
+import * as Terrain from '../../engine/physics/terrain'
+import * as Color from '../../engine/render/color'
+import * as Quads from '../../engine/render/quads'
+import { Blend, Shape } from '../../engine/render/shape'
+import * as ElfMove from './elfMove'
 import * as ElfPose from './elfPose'
 import * as ElfRig from './elfRig'
 import type * as Player from './player'
@@ -113,7 +117,9 @@ export const Tuning = {
 } as const
 
 /** What he shows: a held idle pose or a moves clip. */
-export type Showing = { kind: 'pose'; pose: ElfPose.ElfPose } | { kind: 'move'; move: ElfMove.ElfMove }
+export type Showing =
+  | { readonly kind: 'pose'; readonly pose: ElfPose.ElfPose }
+  | { readonly kind: 'move'; readonly move: ElfMove.ElfMove }
 
 /** Where he is in leading her (spec 8.4). */
 export type LeadState = 'run' | 'wait' | 'fetch' | 'beckon'
@@ -178,7 +184,58 @@ export type Npc = {
   readonly rig: ElfRig.ElfRig
   readonly idleSheet: SpriteSheet.SpriteSheet | null
   readonly movesSheet: SpriteSheet.SpriteSheet | null
-  // + private state
+  // Private state (this module only).
+  readonly rng: Rng.Rng
+  usual: ElfPose.ElfPose
+  holdLeft: number
+  waving: boolean
+  waveLeft: number
+  greetStart: number
+  /** He was waiting on her last step (so the book comes out the moment she goes quiet). */
+  waitedBefore: boolean
+  readonly anim: Animator.Animator
+  hopping: boolean
+  hopGravity: number
+  leaping: boolean
+  leapFrom: number
+  leapTo: number
+  leapTime: number
+  leapDuration: number
+  leapHeight: number
+  following: boolean
+  moving: boolean
+  /** True between the first move of a step and `update` (see `beginStep`). */
+  stepBegun: boolean
+  // The cross-fade: what was shown before the last change.
+  oldShowing: Showing | null
+  oldFrame: number
+  sinceChange: number
+  fadeTime: number
+  leadTime: number
+}
+
+/** `Npc` with `greeting` writable: only `setGreeting` writes it. */
+type Writable = { -readonly [K in keyof Npc]: Npc[K] }
+
+/**
+ * One shared `Showing` per pose and per move: Swift's enum values cost nothing, so `showing`
+ * points at these instead of a new record per change (compare with `sameShowing`).
+ */
+const POSE_SHOWINGS: readonly Showing[] = ElfPose.allElfPoses.map((pose) => Object.freeze({ kind: 'pose', pose }))
+const MOVE_SHOWINGS: readonly Showing[] = ElfMove.allElfMoves.map((move) => Object.freeze({ kind: 'move', move }))
+
+function poseShowing(pose: ElfPose.ElfPose): Showing {
+  return POSE_SHOWINGS[pose]
+}
+
+function moveShowing(move: ElfMove.ElfMove): Showing {
+  return MOVE_SHOWINGS[move]
+}
+
+/** Swift's `Showing ==`. */
+function sameShowing(a: Showing, b: Showing): boolean {
+  if (a.kind === 'pose') return b.kind === 'pose' && a.pose === b.pose
+  return b.kind === 'move' && a.move === b.move
 }
 
 /**
@@ -192,28 +249,51 @@ export function create(
   x: number, facing: number, terrain: Terrain.Terrain, rig: ElfRig.ElfRig = ElfRig.spec,
   idle: SpriteSheet.SpriteSheet | null = null, moves: SpriteSheet.SpriteSheet | null = null,
 ): Npc {
-  void [x, facing, terrain, rig, idle, moves]
-  return notPorted('Npc.init')
+  const rng = Rng.create(Tuning.seed)
+  const usual = Tuning.usualPoses[Rng.int(rng, Tuning.usualPoses.length)]
+  const holdLeft = Rng.range(rng, Tuning.holdTime.lowerBound, Tuning.holdTime.upperBound)
+  return {
+    x, y: 0, prevX: x, prevY: 0, vy: 0, facing, vx: 0, showing: poseShowing(usual), greeting: false, herIdle: 0,
+    talking: false, talkAmount: 0, settle: Spring.create(Tuning.settleStiffness, Tuning.settleDamping), time: 0,
+    terrain, leadState: 'run', rig, idleSheet: idle, movesSheet: moves,
+    rng, usual, holdLeft, waving: false, waveLeft: 0, greetStart: -100, waitedBefore: false,
+    anim: Animator.create(rig.moves[ElfMove.ElfMove.walk]),
+    hopping: false, hopGravity: 0, leaping: false, leapFrom: 0, leapTo: 0, leapTime: 0, leapDuration: 1, leapHeight: 0,
+    following: false, moving: false, stepBegun: false,
+    oldShowing: null, oldFrame: 0, sinceChange: 10, fadeTime: Tuning.poseBlend, leadTime: 0,
+  }
 }
 
 /** The elf drawn from loaded sheets, his rig read from them. Swift `Npc(x:facing:terrain:idle:moves:)`. */
 export function createSheets(
   x: number, facing: number, terrain: Terrain.Terrain, idle: SpriteSheet.SpriteSheet, moves: SpriteSheet.SpriteSheet,
 ): Npc {
-  void [x, facing, terrain, idle, moves]
-  return notPorted('Npc.initSheets')
+  return create(x, facing, terrain, ElfRig.createSheets(idle, moves), idle, moves)
 }
+
+// Timers count in 32 bits (docs/PORTING.md §5): `time` (and `greetStart`, set from it: the
+// greeting's 5 s), `sinceChange` (the pose blend), `waveLeft` and `leadTime`.
 
 /** Sets `greeting` (the Swift `didSet`: turning it on restarts the 5 s wave). */
 export function setGreeting(npc: Npc, on: boolean): void {
-  void [npc, on]
-  return notPorted('Npc.setGreeting')
+  const old = npc.greeting
+  ;(npc as Writable).greeting = on
+  if (on && !old) npc.greetStart = npc.time
 }
 
 /** Puts him at (x, 0) standing. */
 export function reset(npc: Npc, x: number, facing: number): void {
-  void [npc, x, facing]
-  return notPorted('Npc.reset')
+  npc.x = x
+  npc.prevX = x
+  npc.y = 0
+  npc.prevY = 0
+  npc.vy = 0
+  npc.facing = facing
+  npc.leaping = false
+  npc.hopping = false
+  npc.following = false
+  npc.stepBegun = false
+  show(npc, poseShowing(npc.usual), 0)
 }
 
 // Behaviours
@@ -223,56 +303,68 @@ export function reset(npc: Npc, x: number, facing: number): void {
  * One-shot clips return him to idling when they finish; looping ones run until `stand`.
  */
 export function play(npc: Npc, move: ElfMove.ElfMove, rate = 1, restart = false): void {
-  void [npc, move, rate, restart]
-  return notPorted('Npc.play')
+  const clip = npc.rig.moves[move]
+  const current = npc.showing
+  if (current.kind === 'move') {
+    if (current.move !== move || restart) {
+      Animator.play(npc.anim, clip, true)
+      npc.showing = moveShowing(move) // hard cut between moves
+    }
+  } else {
+    Animator.play(npc.anim, clip, true)
+    show(npc, moveShowing(move), Tuning.moveBlend)
+  }
+  npc.anim.rate = rate
 }
 
 /** The throw (tossing the sentence). His hand is at `handPoint`. */
 export function toss(npc: Npc): void {
-  void npc
-  return notPorted('Npc.toss')
+  play(npc, ElfMove.ElfMove.toss, 1, true)
 }
 
 /** Where his throwing hand is, world units, into `out`. Frame path. */
 export function handPoint(npc: Npc, out: Vec2): Vec2 {
-  void [npc, out]
-  return notPorted('Npc.handPoint')
+  out.x = npc.x + npc.facing * Tuning.hand.x
+  out.y = npc.y + Tuning.hand.y
+  return out
 }
 
 /** Where wings fasten on his back, world units, into `out` (drawn between steps: `backPointAlpha`). Frame path. */
 export function backPoint(npc: Npc, out: Vec2): Vec2 {
-  void [npc, out]
-  return notPorted('Npc.backPoint')
+  out.x = npc.x + npc.facing * Tuning.back.x
+  out.y = npc.y + Tuning.back.y
+  return out
 }
 
 /** His back between the last two steps (drawing), into `out`. Swift `backPoint(alpha:)`. Frame path. */
 export function backPointAlpha(npc: Npc, alpha: number, out: Vec2): Vec2 {
-  void [npc, alpha, out]
-  return notPorted('Npc.backPointAlpha')
+  out.x = lerp(npc.prevX, npc.x, alpha) + npc.facing * Tuning.back.x
+  out.y = lerp(npc.prevY, npc.y, alpha) + Tuning.back.y
+  return out
 }
 
 /** Holds the waving pose for `seconds` (extends to the longer of the current and new wave). */
 export function wave(npc: Npc, seconds: number): void {
-  void [npc, seconds]
-  return notPorted('Npc.wave')
+  npc.waveLeft = Math.max(npc.waveLeft, f32(seconds))
 }
 
 /** He's talking (drives the chatter bounce). */
 export function talk(npc: Npc, on: boolean): void {
-  void [npc, on]
-  return notPorted('Npc.talk')
+  npc.talking = on
 }
 
 /** Turns to face x if it's more than 60 units away on the other side (not mid-leap). */
 export function lookAt(npc: Npc, tx: number): void {
-  void [npc, tx]
-  return notPorted('Npc.lookAt')
+  if (npc.leaping) return
+  const d = tx - npc.x
+  if (!(Math.abs(d) > Tuning.lookDistance && (d > 0) !== (npc.facing > 0))) return
+  npc.facing = d > 0 ? 1 : -1
+  Spring.kick(npc.settle, Tuning.lookKick)
 }
 
 /** True if no gap lies between him and x (he could walk there without leaping). */
 export function canWalkTo(npc: Npc, tx: number): boolean {
-  void [npc, tx]
-  return notPorted('Npc.canWalkTo')
+  return gapBetween(npc, npc.x, tx) === null
 }
 
 /**
@@ -280,8 +372,45 @@ export function canWalkTo(npc: Npc, tx: number): boolean {
  * Returns true on arrival (then he stands). If x is inside a gap he waits at its edge.
  */
 export function walkTo(npc: Npc, tx: number, dt: number, speed: number): boolean {
-  void [npc, tx, dt, speed]
-  return notPorted('Npc.walkTo')
+  if (npc.leaping) return false
+  let target = tx
+  let arriveCounts = true
+  const dir = tx >= npc.x ? 1 : -1
+  const g = gapBetween(npc, npc.x, tx)
+  if (g !== null) {
+    const near = dir > 0 ? g.left : g.right
+    const far = dir > 0 ? g.right : g.left
+    const takeoff = near - dir * Tuning.edgeMargin
+    if (!Span.containsStrictly(g, tx) && (tx - near) * dir > 0 && Math.abs(takeoff - npc.x) <= speed * dt + Tuning.arrive) {
+      leap(npc, far + dir * Tuning.edgeMargin)
+      return false
+    }
+    // She's over the gap (wait at its edge), or he's still on his way to the take-off.
+    target = takeoff
+    arriveCounts = false
+  }
+  const d = target - npc.x
+  if (Math.abs(d) < Tuning.arrive) {
+    stand(npc)
+    return arriveCounts
+  }
+  npc.facing = d > 0 ? 1 : -1
+  const stepX = npc.facing * Math.min(Math.abs(d), speed * dt)
+  beginStep(npc)
+  npc.x += stepX
+  npc.vx = stepX / Math.max(dt, 0.0001)
+  npc.moving = true
+  playGait(npc, speed)
+  return false
+}
+
+/** The run cycle above `runAbove`, else the walk, played at `speed` over their rates. */
+function playGait(npc: Npc, speed: number): void {
+  if (speed > Tuning.runAbove) {
+    play(npc, ElfMove.ElfMove.run, speed / Tuning.runRate)
+  } else {
+    play(npc, ElfMove.ElfMove.walk, speed / Tuning.walkRate)
+  }
 }
 
 /**
@@ -297,8 +426,38 @@ export function walkTo(npc: Npc, tx: number, dt: number, speed: number): boolean
 export function followX(
   npc: Npc, x: number, vx: number, facing: number, overhead: boolean, dt: number, behind = 240, speed = 980,
 ): void {
-  void [npc, x, vx, facing, overhead, dt, behind, speed]
-  return notPorted('Npc.followX')
+  const desired = overhead ? x : x - facing * behind
+  const dist = Math.abs(desired - npc.x)
+  if (!npc.following && dist > (overhead ? Tuning.followSetOffOverhead : Tuning.followSetOff)) npc.following = true
+  if (!npc.following) {
+    if (!npc.leaping) lookAt(npc, x)
+    return
+  }
+  const leaderMoving = Math.abs(vx) > Tuning.followLeaderMoving
+  if (leaderMoving && !npc.leaping && dist < Tuning.arrive) {
+    keepPace(npc, desired, Math.abs(vx), vx > 0 ? 1 : -1, dt)
+    return
+  }
+  const s = Math.min(speed, Math.abs(vx) + Math.max(Tuning.followMinSpeed, dist * Tuning.followPerDistance))
+  if (walkTo(npc, desired, dt, s)) {
+    npc.following = false
+    lookAt(npc, x)
+  }
+}
+
+/**
+ * One step at his place beside a moving leader: steps onto `tx` (it moves with her), in the
+ * walk or run cycle at her pace, facing the way she goes.
+ */
+function keepPace(npc: Npc, tx: number, leaderSpeed: number, leaderDirection: number, dt: number): void {
+  beginStep(npc)
+  const d = tx - npc.x
+  const stepX = (d > 0 ? 1 : -1) * Math.min(Math.abs(d), (leaderSpeed + Tuning.followMinSpeed) * dt)
+  npc.x += stepX
+  npc.vx = stepX / Math.max(dt, 0.0001)
+  npc.facing = Math.abs(d) > 0.5 ? (d > 0 ? 1 : -1) : leaderDirection
+  npc.moving = true
+  playGait(npc, Math.max(leaderSpeed, Tuning.followPaceFloor))
 }
 
 /**
@@ -308,14 +467,14 @@ export function followX(
 export function follow(
   npc: Npc, player: Player.Player, underneath: boolean | null = null, dt: number, behind = 240, speed = 980,
 ): void {
-  void [npc, player, underneath, dt, behind, speed]
-  return notPorted('Npc.follow')
+  const overhead = underneath ?? (player.flying || player.y < Tuning.overheadAbove)
+  followX(npc, player.x, player.vx, player.facing, overhead, dt, behind, speed)
 }
 
 /** Starts leading from the running state. */
 export function startLead(npc: Npc): void {
-  void npc
-  return notPorted('Npc.startLead')
+  npc.leadState = 'run'
+  npc.leadTime = 0
 }
 
 /**
@@ -325,8 +484,67 @@ export function startLead(npc: Npc): void {
  * (0.36 of it). Returns what happened this step, or null.
  */
 export function lead(npc: Npc, player: Player.Player, goal: number, dt: number, viewWidth: number): LeadEvent | null {
-  void [npc, player, goal, dt, viewWidth]
-  return notPorted('Npc.lead')
+  npc.leadTime = f32Add(npc.leadTime, dt)
+  const ahead = npc.x - player.x
+  const far = Tuning.leadFar * viewWidth
+  // A gap only holds him up while she has yet to cross it (she's behind him); if she has
+  // run on ahead over it, he goes on leading.
+  const gapBehind = ahead > 0 && !canWalkTo(npc, player.x)
+  if (npc.x >= goal && !npc.leaping) {
+    waitForHer(npc, player)
+    return ahead < 0.8 * far ? 'reachedGoal' : null
+  }
+  switch (npc.leadState) {
+    case 'run':
+      if (ahead > far || (!npc.leaping && gapBehind)) {
+        npc.leadState = 'wait'
+        npc.leadTime = 0
+        waitForHer(npc, player)
+      } else {
+        walkTo(npc, goal + 30, dt, Tuning.leadSpeed)
+      }
+      return null
+    case 'wait':
+      waitForHer(npc, player)
+      if (gapBehind) {
+        npc.leadTime = 0
+      } else if (ahead < 0.6 * far) {
+        npc.leadState = 'run'
+        npc.leadTime = 0
+      } else if (npc.leadTime >= f32(Tuning.leadWaitFor)) {
+        npc.leadState = 'fetch'
+        npc.leadTime = 0
+      }
+      return null
+    case 'fetch':
+      return fetchHer(npc, player, dt)
+    case 'beckon':
+      lookAt(npc, player.x)
+      if (npc.leadTime >= f32(Tuning.beckonFor)) {
+        npc.leadState = 'run'
+        npc.leadTime = 0
+      }
+      return null
+  }
+}
+
+/** Leading: he stands, looks at her and waves. */
+function waitForHer(npc: Npc, player: Player.Player): void {
+  stand(npc)
+  lookAt(npc, player.x)
+  wave(npc, Tuning.leadWave)
+}
+
+/** Leading: he runs back to her; once there he beckons ('fetched'). */
+function fetchHer(npc: Npc, player: Player.Player, dt: number): LeadEvent | null {
+  const arrived = walkTo(npc, player.x + 200, dt, Tuning.fetchSpeed)
+  if (!(!npc.leaping && (arrived || Math.abs(npc.x - player.x) < 260))) return null
+  stand(npc)
+  lookAt(npc, player.x)
+  wave(npc, Tuning.beckonWave)
+  npc.leadState = 'beckon'
+  npc.leadTime = 0
+  return 'fetched'
 }
 
 /**
@@ -336,8 +554,24 @@ export function lead(npc: Npc, player: Player.Player, goal: number, dt: number, 
  * every step with a point moving along a path to follow it smoothly. Returns true once there.
  */
 export function flyTo(npc: Npc, tx: number, ty: number, dt: number, speed: number): boolean {
-  void [npc, tx, ty, dt, speed]
-  return notPorted('Npc.flyTo')
+  if (npc.leaping || npc.hopping) return false
+  const dx = tx - npc.x
+  const dy = ty - npc.y
+  const dist = Math.sqrt(dx * dx + dy * dy)
+  const there = dist <= speed * dt
+  const k = there ? 1 : speed * dt / dist
+  beginStep(npc)
+  npc.x += dx * k
+  npc.y += dy * k
+  const step = Math.max(dt, 0.0001)
+  npc.vx = dx * k / step
+  npc.vy = dy * k / step
+  if (Math.abs(dx) > 1) npc.facing = dx > 0 ? 1 : -1
+  npc.moving = true
+  const pace = dist * k / step
+  const fast = pace > Tuning.flyFastAbove && Math.abs(dy) < Math.abs(dx)
+  play(npc, fast ? ElfMove.ElfMove.flyFast : ElfMove.ElfMove.fly, Math.max(0.5, pace / Tuning.flyRate))
+  return there
 }
 
 /**
@@ -345,69 +579,260 @@ export function flyTo(npc: Npc, tx: number, ty: number, dt: number, speed: numbe
  * dragon fights' throws and tumbles). Nothing holds him up there but the cutscene.
  */
 export function place(npc: Npc, tx: number, ty: number): void {
-  void [npc, tx, ty]
-  return notPorted('Npc.place')
+  if (npc.leaping || npc.hopping) return
+  beginStep(npc)
+  npc.x = tx
+  npc.y = ty
 }
 
 /** A hop for joy: up at `speed`, down under `gravity`, `land` on touching the ground. */
 export function hop(npc: Npc, speed: number, gravity: number): void {
-  void [npc, speed, gravity]
-  return notPorted('Npc.hop')
+  if (npc.leaping) return
+  npc.vy = -speed
+  npc.hopGravity = gravity
+  npc.hopping = true
+  play(npc, ElfMove.ElfMove.jumpUp, 1, true)
 }
 
 /** Above the ground, rising, or mid-leap. */
 export function airborne(npc: Npc): boolean {
-  void npc
-  return notPorted('Npc.airborne')
+  return npc.y < 0 || npc.vy < 0 || npc.leaping
 }
 
 /** Mid-leap over a gap. */
 export function isLeaping(npc: Npc): boolean {
-  void npc
-  return notPorted('Npc.isLeaping')
+  return npc.leaping
 }
 
 /** Stops a looping move and cross-fades back to idling (not mid-leap or mid-hop). */
 export function stand(npc: Npc): void {
-  void npc
-  return notPorted('Npc.stand')
+  if (npc.leaping || npc.hopping) return
+  npc.following = false
+  if (npc.showing.kind !== 'move') return
+  npc.holdLeft = Rng.range(npc.rng, Tuning.holdTime.lowerBound, Tuning.holdTime.upperBound)
+  if (npc.usual === ElfPose.ElfPose.read && !waiting(npc)) pickUsual(npc)
+  show(npc, poseShowing(npc.waving ? ElfPose.ElfPose.wave : npc.usual), Tuning.moveBlend)
 }
 
 // Step
+
+/**
+ * Remembers where he stood before this step moved him, for drawing between steps. The first
+ * call in a step counts: behaviours that move him (`walkTo`, `follow`, `lead`) call it before
+ * moving, and `update` calls it too, so either order of behaviours and `update` interpolates
+ * right. `update` closes the step.
+ */
+function beginStep(npc: Npc): void {
+  if (npc.stepBegun) return
+  npc.stepBegun = true
+  npc.prevX = npc.x
+  npc.prevY = npc.y
+}
 
 /**
  * One step: leaps, hops, idle poses, waving, talking, the settle spring. Call it after this
  * step's behaviours, so what they asked for shows in the same step.
  */
 export function update(npc: Npc, dt: number): void {
-  void [npc, dt]
-  return notPorted('Npc.update')
+  beginStep(npc)
+  npc.time = f32Add(npc.time, dt)
+  npc.sinceChange = f32Add(npc.sinceChange, dt)
+  if (!npc.moving) npc.vx = 0
+  npc.moving = false
+  npc.talkAmount = approach(npc.talkAmount, npc.talking ? 1 : 0, Tuning.talkEase * dt)
+  npc.waveLeft = Math.max(0, f32Sub(npc.waveLeft, dt))
+
+  if (npc.leaping) {
+    stepLeap(npc, dt)
+  } else if (npc.hopping) {
+    stepHop(npc, dt)
+  }
+
+  // She has just gone quiet: he's waiting on her now, and out comes the book.
+  const startedWaiting = waiting(npc) && !npc.waitedBefore
+  npc.waitedBefore = waiting(npc)
+
+  if (npc.showing.kind === 'move') {
+    updatePlayingMove(npc, dt)
+  } else {
+    updateHeldPose(npc, dt, startedWaiting)
+  }
+  Spring.update(npc.settle, dt)
+  npc.stepBegun = false
+}
+
+/** Mid-leap: along the arc, the fall frame past halfway, `land` at the far side. */
+function stepLeap(npc: Npc, dt: number): void {
+  npc.leapTime += dt
+  const u = Math.min(1, npc.leapTime / npc.leapDuration)
+  const nx = lerp(npc.leapFrom, npc.leapTo, u)
+  npc.vx = (nx - npc.x) / Math.max(dt, 0.0001)
+  npc.x = nx
+  npc.y = -4 * npc.leapHeight * u * (1 - u)
+  if (u > 0.5) play(npc, ElfMove.ElfMove.fall)
+  if (u >= 1) {
+    npc.leaping = false
+    npc.y = 0
+    play(npc, ElfMove.ElfMove.land, 1, true)
+  }
+}
+
+/** Mid-hop: up and down under the hop's gravity, `land` on the ground. */
+function stepHop(npc: Npc, dt: number): void {
+  npc.vy += npc.hopGravity * dt
+  npc.y += npc.vy * dt
+  if (npc.y < 0) return
+  npc.y = 0
+  npc.vy = 0
+  npc.hopping = false
+  play(npc, ElfMove.ElfMove.land, 1, true)
+}
+
+/** Showing a move: it plays; a finished one-shot hands back to idling. */
+function updatePlayingMove(npc: Npc, dt: number): void {
+  Animator.update(npc.anim, dt)
+  if (!(Animator.isFinished(npc.anim) && !npc.leaping && !npc.hopping)) return
+  npc.holdLeft = Rng.range(npc.rng, Tuning.holdTime.lowerBound, Tuning.holdTime.upperBound)
+  if (npc.usual === ElfPose.ElfPose.read && !waiting(npc)) pickUsual(npc)
+  const w = wantsWave(npc)
+  show(npc, poseShowing(w ? ElfPose.ElfPose.wave : npc.usual), Tuning.moveBlend)
+  npc.waving = w
+}
+
+/** Holding a pose: waving on and off, and the next usual pose when its time is up. */
+function updateHeldPose(npc: Npc, dt: number, startedWaiting: boolean): void {
+  const w = wantsWave(npc)
+  if (w !== npc.waving) {
+    npc.waving = w
+    if (!w) pickUsual(npc)
+    show(npc, poseShowing(w ? ElfPose.ElfPose.wave : npc.usual), Tuning.poseBlend)
+    Spring.kick(npc.settle, Tuning.poseKick)
+    return
+  }
+  if (w) return
+  npc.holdLeft -= dt
+  // She's back while he reads: the book goes away at once.
+  const bookAway = npc.usual === ElfPose.ElfPose.read && !waiting(npc)
+  if (!(npc.holdLeft <= 0 || bookAway || startedWaiting)) return
+  pickUsual(npc)
+  show(npc, poseShowing(npc.usual), Tuning.poseBlend)
+  Spring.kick(npc.settle, Tuning.poseKick)
+}
+
+function wantsWave(npc: Npc): boolean {
+  return (npc.greeting && f32(npc.time - npc.greetStart) < f32(Tuning.greetFor)) || npc.waveLeft > 0
+}
+
+/** She has done nothing for long enough that he's waiting on her (the book may come out). */
+function waiting(npc: Npc): boolean {
+  return npc.herIdle > Tuning.readAfter
+}
+
+/**
+ * The next idle pose: while he waits on her, his book every other time; otherwise one of the
+ * usual poses, never the same twice running.
+ */
+function pickUsual(npc: Npc): void {
+  if (waiting(npc) && npc.usual !== ElfPose.ElfPose.read) {
+    npc.usual = ElfPose.ElfPose.read
+  } else {
+    const n = Tuning.usualPoses.length
+    let next = npc.usual
+    while (next === npc.usual) next = Tuning.usualPoses[Rng.int(npc.rng, n)]
+    npc.usual = next
+  }
+  npc.holdLeft = Rng.range(npc.rng, Tuning.holdTime.lowerBound, Tuning.holdTime.upperBound)
+}
+
+function show(npc: Npc, s: Showing, fade: number): void {
+  if (sameShowing(s, npc.showing)) return
+  npc.oldShowing = npc.showing
+  npc.oldFrame = currentFrame(npc)
+  npc.showing = s
+  npc.sinceChange = 0
+  npc.fadeTime = fade
+}
+
+function leap(npc: Npc, tx: number): void {
+  const across = Math.abs(tx - npc.x)
+  npc.leapFrom = npc.x
+  npc.leapTo = tx
+  npc.leapTime = 0
+  npc.leapDuration = Tuning.leapBase + across * Tuning.leapPerUnit
+  npc.leapHeight = Tuning.leapHeight + Tuning.leapHeightPerUnit * across
+  npc.leaping = true
+  npc.facing = tx > npc.x ? 1 : -1
+  play(npc, ElfMove.ElfMove.jumpUp, 1, true)
+}
+
+/** The first gap between a and b (in the direction from a to b), or null. */
+function gapBetween(npc: Npc, a: number, b: number): Span.Span | null {
+  const lo = Math.min(a, b)
+  const hi = Math.max(a, b)
+  const gaps = npc.terrain.gaps
+  let best: Span.Span | null = null
+  for (let i = 0; i < gaps.length; i++) {
+    const g = gaps[i]
+    if (!(g.right > lo && g.left < hi)) continue
+    if (best === null || (b >= a ? g.left < best.left : g.right > best.right)) best = g
+  }
+  return best
 }
 
 // Drawing
+
+/** The frame shown now: an idle-sheet frame for poses, a moves-sheet frame for moves. */
+function currentFrame(npc: Npc): number {
+  const s = npc.showing
+  return s.kind === 'pose' ? npc.rig.poses[s.pose] : Animator.frame(npc.anim)
+}
+
+/** His shadow's colour; its alpha fades as he rises. */
+const SHADOW = Color.rgb(52, 28, 70)
 
 /**
  * His shadow on the ground (only where there's ground under him; it stays on the grass when
  * he hops). Draw before him.
  */
 export function drawShadow(npc: Npc, r: Quads.Quads, alpha: number): void {
-  void [npc, r, alpha]
-  return notPorted('Npc.drawShadow')
+  const px = lerp(npc.prevX, npc.x, alpha)
+  const py = lerp(npc.prevY, npc.y, alpha)
+  if (!Terrain.isSolid(npc.terrain, px)) return
+  const lift = clamp(-py / Tuning.shadowFade, 0, 1)
+  const w = Tuning.shadowWidth * (1 - 0.55 * lift)
+  Quads.shape(r, Shape.disc, px - npc.facing * 6, npc.terrain.groundY + 4, w, 0.18 * w, SHADOW, 0.3 * (1 - 0.6 * lift),
+    Blend.alpha, 0.1)
 }
 
 /** What `draw` lays down now (see `Layers`), into `out`. Frame path. */
 export function layers(npc: Npc, out: Layers): Layers {
-  void [npc, out]
-  return notPorted('Npc.layers')
+  const e = npc.fadeTime > 0 ? smooth(Math.min(1, npc.sinceChange / npc.fadeTime)) : 1
+  const old = npc.oldShowing
+  out.topOpacity = 1
+  if (!(e < 1) || old === null) {
+    out.under = null
+    out.underOpacity = 0
+    return out
+  }
+  out.under = old
+  out.underOpacity = 1 - e
+  return out
 }
+
+/** Scratch for `draw`. */
+const drawLayers: Layers = { under: null, underOpacity: 0, topOpacity: 1 }
 
 /**
  * Draws him. After a change of held pose the old pose fades out underneath the new one,
  * which is drawn at full opacity; moves snap.
  */
 export function draw(npc: Npc, r: Quads.Quads, alpha: number): void {
-  void [npc, r, alpha]
-  return notPorted('Npc.draw')
+  const px = lerp(npc.prevX, npc.x, alpha)
+  const py = lerp(npc.prevY, npc.y, alpha)
+  const c = Math.abs(Math.sin(Tuning.chatterFrequency * npc.time)) * npc.talkAmount
+  const l = layers(npc, drawLayers)
+  if (l.under !== null) drawFrame(npc, r, l.under, npc.oldFrame, px, py, c, l.underOpacity)
+  drawFrame(npc, r, npc.showing, currentFrame(npc), px, py, c, l.topOpacity)
 }
 
 /**
@@ -415,6 +840,21 @@ export function draw(npc: Npc, r: Quads.Quads, alpha: number): void {
  * his chatter bounce. Swift `draw(_:alpha:sheet:frame:)`.
  */
 export function drawSheet(npc: Npc, r: Quads.Quads, alpha: number, sheet: SpriteSheet.SpriteSheet, frame: number): void {
-  void [npc, r, alpha, sheet, frame]
-  return notPorted('Npc.drawSheet')
+  const px = lerp(npc.prevX, npc.x, alpha)
+  const py = lerp(npc.prevY, npc.y, alpha)
+  const c = Math.abs(Math.sin(Tuning.chatterFrequency * npc.time)) * npc.talkAmount
+  Quads.spriteScaled(r, sheet, frame, px, py - 7 * c, Tuning.scale * npc.facing, Tuning.scale * (1 + 0.015 * c))
+}
+
+function drawFrame(
+  npc: Npc, r: Quads.Quads, s: Showing, frame: number, px: number, py: number, c: number, opacity: number,
+): void {
+  const isPose = s.kind === 'pose'
+  const sheet = isPose ? npc.idleSheet : npc.movesSheet
+  if (sheet === null || !(opacity > 0.001)) return
+  const sv = isPose ? npc.settle.value : 0
+  const breathe = isPose ? Math.sin(2.2 * npc.time) * 0.008 : 0
+  const sx = Tuning.scale * (1 + 0.4 * sv) * npc.facing
+  const sy = Tuning.scale * (1 - sv + breathe + 0.015 * c)
+  Quads.spriteScaled(r, sheet, frame, px, py - 7 * c, sx, sy, Color.WHITE, opacity)
 }

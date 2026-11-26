@@ -1,8 +1,5 @@
 // Port of FairyWings/Game/Prizes/WingStyle.swift (FlightAbility)
-// SKELETON: signatures only
 // (the maker and `tallTree` are data, ported in full)
-import { notPorted } from '../notPorted'
-
 /** What a pair of worn wings lets her do in the air (spec 4.6, 3.6). */
 export type FlightAbility = {
   /** Her feet can't climb above this, world y (lift fades out over the last stretch below it). */
@@ -27,14 +24,14 @@ export function create(ceiling: number, duration: number | null, climb: number |
  * `FlightAbility` is immutable and shared, so equal ones are usually the same record.
  */
 export function equals(a: FlightAbility | null, b: FlightAbility | null): boolean {
-  void [a, b]
-  return notPorted('FlightAbility.==')
+  if (a === b) return true
+  if (a === null || b === null) return false
+  return a.ceiling === b.ceiling && a.duration === b.duration && a.climb === b.climb
 }
 
 /** Flies for as long as she likes. */
 export function isUnlimited(flight: FlightAbility): boolean {
-  void flight
-  return notPorted('FlightAbility.isUnlimited')
+  return flight.duration === null
 }
 
 /**
