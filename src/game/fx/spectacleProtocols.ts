@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/FX/SpectacleProtocols.swift
-// SKELETON: signatures only
 
 // The few things the spectacle (clue things, effects, party, wing ceremony) needs from objects
 // other packages own: the player, her wings, the wing charm, the star orbs, Twinkle and the sound
@@ -10,7 +9,6 @@
 // of no arguments, a settable one has a `setX` beside it.
 
 import type { Vec2 } from '../../engine/core/math'
-import { notPorted } from '../notPorted'
 
 /** The fairy, as the wing ceremony sees her. */
 export type CeremonyPlayer = {
@@ -79,8 +77,8 @@ export type Reactor = {
 }
 
 /** A reaction with no follow-up (the Swift protocol extension's `react(_:_:)`). */
-export function react(_reactor: Reactor, _kind: ReactionKind, _seconds: number): void {
-  return notPorted('Reactor.react')
+export function react(reactor: Reactor, kind: ReactionKind, seconds: number): void {
+  reactor.react(kind, seconds, null, 0)
 }
 
 /** Fire-and-forget sound playback by spec 12.2 name ("wings", "star", "stomp", …). The integration

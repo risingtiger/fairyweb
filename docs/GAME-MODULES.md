@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**185 modules, 2104 exported members, 1060 `notPorted` bodies left** (113 modules still marked `// SKELETON`).
+**186 modules, 2105 exported members, 988 `notPorted` bodies left** (104 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -21,13 +21,13 @@ fails while this page is stale). The conventions every module follows are checke
 | quest | 5 | 135 | 102 |
 | reading | 17 | 257 | 181 |
 | pool | 13 | 154 | 0 |
-| fx | 9 | 106 | 72 |
+| fx | 9 | 106 | 0 |
 | climb | 27 | 247 | 163 |
 | climbReading | 9 | 94 | 74 |
 | clouds | 22 | 258 | 165 |
 | battle | 20 | 341 | 228 |
 | hud | 2 | 34 | 25 |
-| app | 18 | 80 | 50 |
+| app | 19 | 81 | 50 |
 
 ### Swift files with no module
 
@@ -239,15 +239,15 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `fx/betweenWorlds` | Game/FX/BetweenWorlds.swift | 6 | 4 |  |
-| `fx/ceremony` | Game/FX/Ceremony.swift | 16 | 12 |  |
-| `fx/effects` | Game/FX/Effects.swift | 33 | 27 |  |
-| `fx/objectArt` | Game/FX/ObjectArt.swift | 6 | 2 | assets, clouds/skyFrame |
-| `fx/orbDoor` | Game/FX/OrbDoor.swift | 8 | 4 |  |
-| `fx/party` | Game/FX/Party.swift | 8 | 6 |  |
-| `fx/spectacleProtocols` | Game/FX/SpectacleProtocols.swift | 8 | 1 |  |
-| `fx/starOrbs` | Game/FX/StarOrbs.swift | 15 | 12 |  |
-| `fx/wandStream` | Game/FX/WandStream.swift | 6 | 4 |  |
+| `fx/betweenWorlds` | Game/FX/BetweenWorlds.swift | 6 | 0 |  |
+| `fx/ceremony` | Game/FX/Ceremony.swift | 16 | 0 |  |
+| `fx/effects` | Game/FX/Effects.swift | 33 | 0 |  |
+| `fx/objectArt` | Game/FX/ObjectArt.swift | 6 | 0 | assets, **clouds/skyAtlas**, clouds/skyFrame |
+| `fx/orbDoor` | Game/FX/OrbDoor.swift | 8 | 0 | **clouds/cloudsArt**, clouds/skyFrame |
+| `fx/party` | Game/FX/Party.swift | 8 | 0 |  |
+| `fx/spectacleProtocols` | Game/FX/SpectacleProtocols.swift | 8 | 0 |  |
+| `fx/starOrbs` | Game/FX/StarOrbs.swift | 15 | 0 |  |
+| `fx/wandStream` | Game/FX/WandStream.swift | 6 | 0 | **reading/sentenceSign** |
 
 ### climb: Level 2
 
@@ -364,6 +364,7 @@ What modules read from other game modules while they load (top-level code; every
 | `app/climbAutopilot` | App/ClimbAutopilot.swift | 8 | 6 | game |
 | `app/cloudsAutopilot` | App/CloudsAutopilot.swift | 8 | 6 | game |
 | `app/demo/audioDemo` | — (not a port) | 1 | 0 |  |
+| `app/demo/fxDemo` | — (not a port) | 1 | 0 | **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/orbDoor**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, **fx/wandStream** |
 | `app/demo/inputDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/picturesDemo` | — (not a port) | 1 | 0 | assets, **pool/pictureGallery**, **pool/skySightArt**, **reading/meadowArt** |
 | `app/demo/renderDemo` | — (not a port) | 1 | 0 |  |
