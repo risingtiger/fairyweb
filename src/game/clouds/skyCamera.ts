@@ -1,9 +1,10 @@
 // Port of FairyWings/Game/Clouds/SkyDepth.swift (SkyCamera)
-// SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
 import type * as Camera from '../../engine/render/camera'
-import { notPorted } from '../notPorted'
-import type * as SkyFrameView from './skyFrameView'
+import * as Damped from '../../engine/core/damped'
+import { clamp, lerp } from '../../engine/core/math'
+import * as SkyDepth from './skyDepth'
+import * as SkyFrameView from './skyFrameView'
 
 /** Tunables. */
 export const Tuning = {
@@ -69,50 +70,124 @@ export type SkyCamera = {
   /** Where the stage view is now, valid while `hasStage` (Swift `stage: Vec2?`, unset at the start). Read only. */
   readonly stage: Vec2
   hasStage: boolean
-  // + private state (prevLift, liftDamped, prevRise, riseDamped, pan, prevStage)
+  prevLift: number
+  liftDamped: Damped.Damped
+  prevRise: number
+  riseDamped: Damped.Damped
+  pan: Damped.Damped
+  /** Swift `prevStage: Vec2?`. */
+  prevStage: Vec2
+  hasPrevStage: boolean
+  /** The `LevelCamera` record, made once. */
+  levelCameraRecord: Camera.LevelCamera | null
 }
 
 /** Swift's `init(depth:x:focus:)`. */
-export function create(_depth: number, _x: number, _focus: number): SkyCamera {
-  return notPorted('SkyCamera.create')
+export function create(depth: number, x: number, focus: number): SkyCamera {
+  return {
+    depth, prevDepth: depth, x, prevX: x, focus, prevFocus: focus,
+    speed: 0, panLimit: Tuning.panLimit, liftTarget: 0, lift: 0, riseTarget: 0, rise: 0,
+    focusTarget: focus,
+    stageTarget: { x: 0, y: 0 }, hasStageTarget: false, stageHeight: 1080,
+    stage: { x: 0, y: 0 }, hasStage: false,
+    prevLift: 0, liftDamped: Damped.create(0), prevRise: 0, riseDamped: Damped.create(0), pan: Damped.create(x),
+    prevStage: { x: 0, y: 0 }, hasPrevStage: false, levelCameraRecord: null,
+  }
 }
 
 /** The current centre (after the latest step), into `out` (`LevelCamera.centre`). */
-export function centre(_cam: SkyCamera, _out: Vec2): Vec2 {
-  return notPorted('SkyCamera.centre')
+export function centre(cam: SkyCamera, out: Vec2): Vec2 {
+  out.x = cam.x
+  out.y = SkyDepth.Tuning.eyeY - cam.rise
+  return out
 }
 
 /** One step of following `target` (`LevelCamera.update`). */
-export function update(_cam: SkyCamera, _dt: number, _target: Camera.CameraTarget): void {
-  return notPorted('SkyCamera.update')
+export function update(cam: SkyCamera, dt: number, target: Camera.CameraTarget): void {
+  cam.prevDepth = cam.depth
+  cam.prevX = cam.x
+  cam.prevFocus = cam.focus
+  cam.depth += cam.speed * dt
+  const want = clamp(target.x + target.vx * Tuning.lead, -cam.panLimit, cam.panLimit)
+  cam.x = Damped.follow(cam.pan, want, Tuning.panSmoothing, dt)
+  cam.prevLift = cam.lift
+  cam.lift = Damped.follow(cam.liftDamped, cam.liftTarget, Tuning.liftSmoothing, dt)
+  cam.prevRise = cam.rise
+  cam.rise = Damped.follow(cam.riseDamped, cam.riseTarget, Tuning.riseSmoothing, dt)
+  cam.focus = cam.focusTarget
+  // prevStage = stage ?? stageTarget
+  if (cam.hasStage) {
+    cam.prevStage.x = cam.stage.x
+    cam.prevStage.y = cam.stage.y
+    cam.hasPrevStage = true
+  } else if (cam.hasStageTarget) {
+    cam.prevStage.x = cam.stageTarget.x
+    cam.prevStage.y = cam.stageTarget.y
+    cam.hasPrevStage = true
+  } else {
+    cam.hasPrevStage = false
+  }
+  cam.hasStage = cam.hasStageTarget
+  if (cam.hasStage) {
+    cam.stage.x = cam.stageTarget.x
+    cam.stage.y = cam.stageTarget.y
+  }
 }
 
 /** Puts it at depth `d` and x `px` at once (no glide: skipping ahead). */
-export function place(_cam: SkyCamera, _d: number, _px: number): void {
-  return notPorted('SkyCamera.place')
+export function place(cam: SkyCamera, d: number, px: number): void {
+  cam.depth = d
+  cam.prevDepth = d
+  reset(cam, px, 0)
 }
 
 /** The frame's projection (interpolated), into `out`. Frame path. */
-export function sky(_cam: SkyCamera, _alpha: number, _aspect: number, _out: SkyFrameView.SkyFrameView): SkyFrameView.SkyFrameView {
-  return notPorted('SkyCamera.sky')
+export function sky(cam: SkyCamera, alpha: number, aspect: number, out: SkyFrameView.SkyFrameView): SkyFrameView.SkyFrameView {
+  out.x = lerp(cam.prevX, cam.x, alpha)
+  out.depth = lerp(cam.prevDepth, cam.depth, alpha)
+  out.screenWidth = 1080 * aspect
+  out.lift = lerp(cam.prevLift, cam.lift, alpha)
+  out.rise = lerp(cam.prevRise, cam.rise, alpha)
+  return out
 }
 
 /** The projection on the latest step, into `out`. Frame path. */
-export function skyNow(_cam: SkyCamera, _aspect: number, _out: SkyFrameView.SkyFrameView): SkyFrameView.SkyFrameView {
-  return notPorted('SkyCamera.skyNow')
+export function skyNow(cam: SkyCamera, aspect: number, out: SkyFrameView.SkyFrameView): SkyFrameView.SkyFrameView {
+  return sky(cam, 1, aspect, out)
 }
 
+const scratchView = SkyFrameView.create(0, 0, 0)
+
 /** The view to draw with (the stage's while it's set, else the sky's at her depth), into `out` (`LevelCamera.frame`). */
-export function frame(_cam: SkyCamera, _alpha: number, _aspect: number, _out: Camera.CameraView): Camera.CameraView {
-  return notPorted('SkyCamera.frame')
+export function frame(cam: SkyCamera, alpha: number, aspect: number, out: Camera.CameraView): Camera.CameraView {
+  if (cam.hasStage) {
+    const px = cam.hasPrevStage ? cam.prevStage.x : cam.stage.x
+    const py = cam.hasPrevStage ? cam.prevStage.y : cam.stage.y
+    out.x = lerp(px, cam.stage.x, alpha)
+    out.y = lerp(py, cam.stage.y, alpha)
+    out.width = cam.stageHeight * aspect
+    out.height = cam.stageHeight
+    return out
+  }
+  sky(cam, alpha, aspect, scratchView)
+  return SkyFrameView.view(scratchView, lerp(cam.prevFocus, cam.focus, alpha), out)
 }
 
 /** Jumps straight to x (y is ignored), with nothing left to ease (`LevelCamera.reset`). */
-export function reset(_cam: SkyCamera, _x: number, _y: number): void {
-  return notPorted('SkyCamera.reset')
+export function reset(cam: SkyCamera, x: number, _y: number): void {
+  cam.x = x
+  cam.prevX = x
+  Damped.reset(cam.pan, x)
 }
 
 /** The camera as the game's `LevelCamera` record (made once, when the story is asked for its camera). */
-export function levelCamera(_cam: SkyCamera): Camera.LevelCamera {
-  return notPorted('SkyCamera.levelCamera')
+export function levelCamera(cam: SkyCamera): Camera.LevelCamera {
+  if (cam.levelCameraRecord !== null) return cam.levelCameraRecord
+  cam.levelCameraRecord = {
+    centre: (out) => centre(cam, out),
+    update: (dt, target) => update(cam, dt, target),
+    frame: (alpha, aspect, out) => frame(cam, alpha, aspect, out),
+    reset: (x, y) => reset(cam, x, y),
+  }
+  return cam.levelCameraRecord
 }

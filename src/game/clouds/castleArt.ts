@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Clouds/CastleArt.swift
-// SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
-import { notPorted } from '../notPorted'
 import type * as Assets from '../assets'
 import * as AssetRef from '../world/assetRef'
 
@@ -97,6 +95,54 @@ export type CastleManifestFile = {
  * `CastleManifestFile`). Null data or a file without that shape: the brief's layout. (Swift's
  * `init()` and `init(_ data:)` in one.) Load time.
  */
-export function createCastleManifest(_data: Assets.Json | null = null): CastleManifest {
-  return notPorted('CastleArt.createCastleManifest')
+export function createCastleManifest(data: Assets.Json | null = null): CastleManifest {
+  const m: CastleManifest = {
+    horizon: 0.40, deckY: 0.64, deckLeft: 0.40, deckRight: 0.92,
+    towerCanvas: { x: 1024, y: 1536 }, backCanvas: { x: 1536, y: 1024 }, cuts: new Map(),
+  }
+  if (data === null || !isFile(data)) return m
+  const horizon = data.horizon ?? null
+  if (horizon !== null) m.horizon = horizon
+  const d = data.deck ?? null
+  if (d !== null) {
+    m.deckY = d.y
+    m.deckLeft = d.left
+    m.deckRight = d.right
+  }
+  for (const [name, l] of Object.entries(data.layers)) {
+    const c = data.canvases[name] ?? [1536, 1024]
+    m.cuts.set(name, { canvas: { x: c.length > 0 ? c[0] : 1536, y: c.length > 1 ? c[1] : 1024 }, x: l.x, y: l.y, w: l.w, h: l.h })
+  }
+  const t = m.cuts.get(tower) ?? null
+  if (t !== null) m.towerCanvas = { x: t.canvas.x, y: t.canvas.y }
+  const b = m.cuts.get(towersBack) ?? null
+  if (b !== null) m.backCanvas = { x: b.canvas.x, y: b.canvas.y }
+  return m
+}
+
+// MARK: - The JSON's shape (Swift's `JSONDecoder` fails the whole file on any entry that misfits)
+
+type JsonObject = { readonly [key: string]: Assets.Json }
+
+function isObject(j: Assets.Json | null): j is JsonObject {
+  return typeof j === 'object' && j !== null && !Array.isArray(j)
+}
+
+function isNumber(j: Assets.Json | null): j is number {
+  return typeof j === 'number'
+}
+
+function isFile(j: Assets.Json): j is CastleManifestFile {
+  if (!isObject(j)) return false
+  const canvases = j.canvases ?? null
+  const layers = j.layers ?? null
+  if (!isObject(canvases) || !isObject(layers)) return false
+  if (!Object.values(canvases).every((c) => Array.isArray(c) && c.every((v) => typeof v === 'number'))) return false
+  if (!Object.values(layers).every((l) => isObject(l) && isNumber(l.x ?? null) && isNumber(l.y ?? null) && isNumber(l.w ?? null) && isNumber(l.h ?? null))) {
+    return false
+  }
+  const horizon = j.horizon ?? null
+  if (horizon !== null && !isNumber(horizon)) return false
+  const deck = j.deck ?? null
+  return deck === null || (isObject(deck) && isNumber(deck.y ?? null) && isNumber(deck.left ?? null) && isNumber(deck.right ?? null))
 }

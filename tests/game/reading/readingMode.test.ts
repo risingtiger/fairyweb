@@ -6,7 +6,8 @@
 // sentences; the HUD model; and the level harnesses, which drive a whole story), so each is
 // `test.todo`, naming what it waits for. The level cases' harnesses (StoryHarness,
 // ClimbReadingHarness, CloudsHarness) and the AutoFiller / AutoReader autopilots are not ported yet:
-// their bodies are written against the shape they will need and kept as the Swift steps.
+// their bodies are written against the shape they will need and kept as the Swift steps. The
+// clouds' cases run on tests/game/clouds/harness.ts (Swift's CloudsHarness).
 import { expect, test } from 'bun:test'
 import * as ClimbSentences from '../../../src/game/climbReading/climbSentences'
 import * as PhonicsSettings from '../../../src/game/config/phonicsSettings'
@@ -19,6 +20,14 @@ import * as Phrases from '../../../src/game/pool/phrases'
 import * as GapRules from '../../../src/game/reading/gapRules'
 import * as MarkedSentence from '../../../src/game/reading/markedSentence'
 import * as HudModel from '../../../src/hud/hudModel'
+import * as GameLoop from '../../../src/engine/core/gameLoop'
+import * as Pointer from '../../../src/engine/input/pointer'
+import * as CloudsStory from '../../../src/game/clouds/cloudsStory'
+import * as PhonicsChallenge from '../../../src/game/reading/phonicsChallenge'
+import * as SentenceSign from '../../../src/game/reading/sentenceSign'
+import * as AutoReader from '../../../src/app/autoReader'
+import * as Clouds_ from '../clouds/harness'
+import { storyHarness } from '../quest/harness'
 
 // MARK: Helpers
 
@@ -123,9 +132,12 @@ test('each level goes its own way until the grown-up picks, and the pick is kept
 // ClimbReadingHarness, CloudsHarness) and fill or read with the AutoFiller / AutoReader autopilots.
 // Their Swift steps, for whoever ports the harnesses:
 
-test.todo('each level\'s story tells the HUD its own way (needs StoryHarness, CloudsHarness: test harnesses not ported; quest/readingQuest, clouds/cloudsStory)')
-// meadow.hud.levelReadingMode == .wholeSentence; clouds.hud.levelReadingMode == .fillGaps;
-// clouds.story.turn.levelMode == .fillGaps.
+test('each level\'s story tells the HUD its own way', () => {
+  expect(storyHarness().hud.levelReadingMode).toBe('wholeSentence')
+  const clouds = Clouds_.cloudsHarness()
+  expect(clouds.hud.levelReadingMode).toBe('fillGaps')
+  expect(Clouds_.story(clouds).turn.levelMode).toBe('fillGaps')
+})
 
 test.todo('the meadow can fill the gaps (needs StoryHarness, AutoFiller: not ported; quest/readingQuest)')
 // phonics.mode = .fillGaps; walkToElf; skipToToss; within 2 s turn.phase == .fly while the quest
@@ -150,12 +162,51 @@ test.todo('a tree stop can fill the gaps (needs ClimbReadingHarness, AutoFiller:
 // .arrivals within 60 s; gaps.filled == the sentence's pieces(grouped: false).count; the last
 // stars event is (words, words); the words dissolve.
 
-test.todo('the clouds can read the whole sentence (needs CloudsHarness, AutoReader: not ported; clouds/cloudsStory)')
-// phonics.mode = .wholeSentence; arrive; land on readFirst − 1, hop to readFirst; within 8 s the
-// story reads; within 4 s turn.phase .read with the sign visible and no letters flying; AutoReader
-// reads (ok: story.grownUpOk) until the story chooses; an orb per word; the sign stays up.
+/** Lands her on the cloud before the first challenge's and hops her on to it. */
+function hopToFirstChallenge(h: Clouds_.CloudsHarness): void {
+  Clouds_.arrive(h)
+  const row = CloudsStory.Tuning.readFirst
+  Clouds_.land(h, row - 1)
+  Clouds_.until(h, 4, () => Clouds_.story(h).pip.hop === 'none' && Clouds_.story(h).pip.at === row)
+  Clouds_.hop(h, Clouds_.course(h).clouds[row].lean)
+}
 
-test.todo('switching in the clouds starts the challenge over the other way (needs CloudsHarness: not ported; clouds/cloudsStory)')
-// arrive; hop to readFirst; within 8 s turn.phase .fly; run 2 s; pickReadingMode(.wholeSentence);
-// step 2: turn.phase .toss, the challenge not running, the story still reads; skipReading: within
-// 6 s it chooses, within 3 s she can.
+test('the clouds can read the whole sentence', () => {
+  const h = Clouds_.cloudsHarness()
+  const story = Clouds_.story(h)
+  PhonicsSettings.setMode(h.hud.phonics, 'wholeSentence')
+  hopToFirstChallenge(h)
+  expect(Clouds_.until(h, 8, () => story.phase === 'read')).toBe(true)
+  expect(Clouds_.until(h, 4, () => story.turn.phase === 'read')).toBe(true) // the whole sentence comes up from the horizon
+  expect(SentenceSign.visible(story.turn.sign)).toBe(true)
+  expect(PhonicsChallenge.running(CloudsStory.challenge(story))).toBe(false) // no letters fly
+  const reader = AutoReader.create()
+  const aim = Pointer.createPointerAim()
+  const ok = (): void => CloudsStory.grownUpOk(story)
+  const beat = (_: string): void => {}
+  let now = 0
+  for (let left = Math.trunc(120 / GameLoop.dt); left > 0 && story.phase === 'read'; left--) {
+    now += GameLoop.dt
+    const aimed = AutoReader.read(reader, story.turn.reader, story.turn.sign, story.turn.stream, GameLoop.dt, now, ok, beat, aim)
+    Clouds_.step(h, 1, aimed ? aim : null)
+  }
+  expect(story.phase).toBe('choose') // read word by word: the clouds drop in
+  expect(h.hud.orbs).toBe(story.clue.words.length) // an orb for every word
+  expect(SentenceSign.visible(story.turn.sign)).toBe(true) // the sentence stays up while she chooses
+})
+
+test('switching in the clouds starts the challenge over the other way', () => {
+  const h = Clouds_.cloudsHarness()
+  const story = Clouds_.story(h)
+  hopToFirstChallenge(h)
+  expect(Clouds_.until(h, 8, () => story.turn.phase === 'fly')).toBe(true) // the clouds' own way: letters fly
+  Clouds_.run(h, 2)
+  HudModel.pickReadingMode(h.hud, 'wholeSentence')
+  Clouds_.step(h, 2)
+  expect(story.turn.phase).toBe('toss')
+  expect(PhonicsChallenge.running(CloudsStory.challenge(story))).toBe(false)
+  expect(story.phase).toBe('read')
+  CloudsStory.skipReading(story)
+  expect(Clouds_.until(h, 6, () => story.phase === 'choose')).toBe(true)
+  expect(Clouds_.until(h, 3, () => CloudsStory.canChoose(story))).toBe(true)
+})

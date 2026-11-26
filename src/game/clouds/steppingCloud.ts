@@ -1,6 +1,5 @@
 // Port of FairyWings/Game/Clouds/CloudCourse.swift (SteppingCloud)
-// SKELETON: signatures only
-import { notPorted } from '../notPorted'
+import { clamp, f32, f32Add } from '../../engine/core/math'
 
 /**
  * One stepping cloud: a one-way platform (`Terrain.Platform`) in its row's own units
@@ -47,27 +46,34 @@ export type SteppingCloud = {
 
 /** Swift's `init(row:index:look:size:x:y:halfWalk:standIn:artScale:lean:)`; `squashTime` 10, `squashAmount` 0. */
 export function create(
-  _row: number, _index: number, _look: number, _size: number, _x: number, _y: number, _halfWalk: number,
-  _standIn: number, _artScale: number, _lean = 0,
+  row: number, index: number, look: number, size: number, x: number, y: number, halfWalk: number,
+  standIn: number, artScale: number, lean = 0,
 ): SteppingCloud {
-  return notPorted('SteppingCloud.create')
+  return {
+    row, index, look, size, x, y, halfWalk, standIn, artScale, lean,
+    left: f32(x - halfWalk), right: f32(x + halfWalk), moved: 0, movedY: 0,
+    squashTime: 10, squashAmount: 0,
+  }
 }
 
 /** Something landed: a soft squash. */
-export function landed(_c: SteppingCloud, _impact: number): void {
-  return notPorted('SteppingCloud.landed')
+export function landed(c: SteppingCloud, impact: number): void {
+  c.squashTime = 0
+  c.squashAmount = clamp(impact / 2000, 0.25, 1)
 }
 
 /** How squashed it is now (0 … ~0.06), for drawing. */
-export function squash(_c: SteppingCloud): number {
-  return notPorted('SteppingCloud.squash')
+export function squash(c: SteppingCloud): number {
+  const t = c.squashTime
+  if (!(t < f32(0.9))) return 0
+  return c.squashAmount * 0.06 * Math.exp(-5 * t) * Math.cos(14 * t)
 }
 
-export function update(_c: SteppingCloud, _dt: number): void {
-  return notPorted('SteppingCloud.update')
+export function update(c: SteppingCloud, dt: number): void {
+  c.squashTime = f32Add(c.squashTime, dt)
 }
 
 /** Distance from x to its walkable stretch (0 on it). */
-export function distance(_c: SteppingCloud, _px: number): number {
-  return notPorted('SteppingCloud.distance')
+export function distance(c: SteppingCloud, px: number): number {
+  return Math.max(0, Math.abs(px - c.x) - c.halfWalk)
 }

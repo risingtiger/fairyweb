@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Clouds/TwinkleFairy.swift (Glide)
-// SKELETON: signatures only
-import type { Vec2 } from '../../engine/core/math'
-import { notPorted } from '../notPorted'
+import { f32, f32Add, lerp, sat, smooth, type Vec2 } from '../../engine/core/math'
 
 /**
  * A scripted flight from one point to another (the castle scene's moves): eased, with an arc,
@@ -23,26 +21,31 @@ export type Glide = {
 
 /** Swift's `init(from:to:time:arc:launch:)` (`time` is kept at least 0.001). Event time. */
 export function create(
-  _fromX: number, _fromY: number, _toX: number, _toY: number, _time: number, _arc = 0, _launch = false,
+  fromX: number, fromY: number, toX: number, toY: number, time: number, arc = 0, launch = false,
 ): Glide {
-  return notPorted('Glide.create')
+  return { from: { x: fromX, y: fromY }, to: { x: toX, y: toY }, time: f32(Math.max(time, 0.001)), arc, launch, t: 0 }
 }
 
 /** 0…1 through it. */
-export function u(_g: Glide): number {
-  return notPorted('Glide.u')
+export function u(g: Glide): number {
+  return sat(g.t / g.time)
 }
 
-export function done(_g: Glide): boolean {
-  return notPorted('Glide.done')
+export function done(g: Glide): boolean {
+  return g.t >= g.time
 }
 
 /** Where it is now, into `out`. Frame path. */
-export function point(_g: Glide, _out: Vec2): Vec2 {
-  return notPorted('Glide.point')
+export function point(g: Glide, out: Vec2): Vec2 {
+  const k = u(g)
+  const e = g.launch ? k * k : smooth(k)
+  out.x = lerp(g.from.x, g.to.x, e)
+  out.y = lerp(g.from.y, g.to.y, e) - g.arc * Math.sin(Math.PI * k)
+  return out
 }
 
 /** Moves on `dt` and returns where it is now, in `out`. Frame path. */
-export function step(_g: Glide, _dt: number, _out: Vec2): Vec2 {
-  return notPorted('Glide.step')
+export function step(g: Glide, dt: number, out: Vec2): Vec2 {
+  g.t = f32Add(g.t, dt)
+  return point(g, out)
 }

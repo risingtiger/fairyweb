@@ -1,8 +1,7 @@
 // Port of FairyWings/Game/Clouds/CastleTalk.swift (TalkRunner)
-// SKELETON: signatures only
-import { notPorted } from '../notPorted'
+import { f32, f32Add } from '../../engine/core/math'
 import type * as VoiceCues from '../quest/voiceCues'
-import type * as CastleTalk from './castleTalk'
+import * as CastleTalk from './castleTalk'
 
 /**
  * Plays a list of `CastleTalk` lines one after another: says each (if its file is there), holds
@@ -11,43 +10,71 @@ import type * as CastleTalk from './castleTalk'
 export type TalkRunner = {
   /** The lines said so far (tests and the log). Read only. Starts []. */
   said: string[]
-  // + private state (voice, lines, index, time, now)
+  voice: VoiceCues.VoicePlayer | null
+  lines: readonly CastleTalk.Line[]
+  index: number
+  /** Seconds into the current line (a Swift `Float`: the next starts on its crossing). */
+  time: number
+  now: number
 }
 
-export function create(_voice: VoiceCues.VoicePlayer | null): TalkRunner {
-  return notPorted('TalkRunner.create')
+export function create(voice: VoiceCues.VoicePlayer | null): TalkRunner {
+  return { said: [], voice, lines: [], index: 0, time: 0, now: 0 }
 }
 
 /** Starts `lines` from the first (logs `[talk] <speaker>: <words>` for each). Event time. */
-export function start(_t: TalkRunner, _lines: readonly CastleTalk.Line[], _now: number): void {
-  return notPorted('TalkRunner.start')
+export function start(t: TalkRunner, lines: readonly CastleTalk.Line[], now: number): void {
+  t.lines = lines
+  t.index = -1
+  t.time = 0
+  t.now = now
+  next(t)
 }
 
 /** True once every line has been said (and nothing was started: true too). */
-export function done(_t: TalkRunner): boolean {
-  return notPorted('TalkRunner.done')
+export function done(t: TalkRunner): boolean {
+  return t.index >= t.lines.length
 }
 
 /** Who's talking now (null between lines and when done). */
-export function speaker(_t: TalkRunner): CastleTalk.Speaker | null {
-  return notPorted('TalkRunner.speaker')
+export function speaker(t: TalkRunner): CastleTalk.Speaker | null {
+  if (!(t.index >= 0 && t.index < t.lines.length && t.time < f32(t.lines[t.index].seconds))) return null
+  return t.lines[t.index].speaker
 }
 
 /** The line being said (or waited after), null when done. The record is the list's own. */
-export function line(_t: TalkRunner): CastleTalk.Line | null {
-  return notPorted('TalkRunner.line')
+export function line(t: TalkRunner): CastleTalk.Line | null {
+  return t.index >= 0 && t.index < t.lines.length ? t.lines[t.index] : null
 }
 
-export function update(_t: TalkRunner, _dt: number, _now: number): void {
-  return notPorted('TalkRunner.update')
+export function update(t: TalkRunner, dt: number, now: number): void {
+  t.now = now
+  if (done(t)) return
+  t.time = f32Add(t.time, dt)
+  if (t.time >= f32(f32(t.lines[t.index].seconds) + f32(CastleTalk.gap))) next(t)
 }
 
 /** Stops everything at once, with nothing more to say. */
-export function skipAll(_t: TalkRunner): void {
-  return notPorted('TalkRunner.skipAll')
+export function skipAll(t: TalkRunner): void {
+  t.voice?.skip()
+  t.lines = []
+  t.index = 0
+  t.time = 0
 }
 
 /** The grown-up skipped the talking: this line stops, the next starts after the gap. */
-export function skip(_t: TalkRunner): void {
-  return notPorted('TalkRunner.skip')
+export function skip(t: TalkRunner): void {
+  if (done(t)) return
+  t.voice?.skip()
+  t.time = Math.max(t.time, f32(t.lines[t.index].seconds))
+}
+
+function next(t: TalkRunner): void {
+  t.index += 1
+  t.time = 0
+  if (!(t.index < t.lines.length)) return
+  const l = t.lines[t.index]
+  t.voice?.say(l.file, t.now)
+  t.said.push(l.file)
+  console.log(`[talk] ${l.speaker}: ${l.words}`)
 }

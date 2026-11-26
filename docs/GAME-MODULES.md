@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**208 modules, 2241 exported members, 424 `notPorted` bodies left** (38 modules still marked `// SKELETON`).
+**208 modules, 2243 exported members, 265 `notPorted` bodies left** (19 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -24,10 +24,10 @@ fails while this page is stale). The conventions every module follows are checke
 | fx | 9 | 106 | 0 |
 | climb | 27 | 247 | 48 |
 | climbReading | 9 | 94 | 62 |
-| clouds | 22 | 258 | 153 |
+| clouds | 22 | 260 | 0 |
 | battle | 20 | 341 | 99 |
 | hud | 22 | 163 | 0 |
-| app | 21 | 88 | 18 |
+| app | 21 | 88 | 12 |
 
 ### Swift files with no module
 
@@ -89,7 +89,10 @@ What modules read from other game modules while they load (top-level code; every
 - `climbReading/clueChallenge`: `climbReading/confirmPulse.Tuning`, `climbReading/guideOrb.Tuning`
 - `climbReading/guideOrb`: `climb/perchColor.allPerchColors`
 - `clouds/cloudPip`: `climb/pipWings.Tuning`
-- `clouds/cloudsStory`: `clouds/wingTrophy.Tuning`, `config/audioMix.Voice`
+- `clouds/cloudsStory`: `clouds/wingTrophy.Tuning`, `config/audioMix.Voice`, `clouds/skyFrameView.create()`, `quest/story.createQuestView()`
+- `clouds/skyCamera`: `clouds/skyFrameView.create()`
+- `clouds/skyCritters`: `clouds/skyFrame.create()`
+- `clouds/wingTrophy`: `clouds/skyFrame.create()`
 - `pool/phrases`: `pool/figure.create`, `reading/thingLook.create`, `pool/skySight.one()`, `pool/skySight.two()`, `pool/skySight.red`, `pool/skySight.blue`, `pool/skySight.pink`, `pool/skySight.gold`, `pool/skySight.black`, `pool/skySight.yellow`, `pool/skySight.create()`
 - `pool/skySightArt`: `world/assetRef.optional()`, `clouds/cloudsArt.folder()`, `reading/meadowArt.atlas`, `reading/meadowArt.folder`
 - `prizes/wingStyle`: `prizes/flightAbility.create()`
@@ -290,28 +293,28 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `clouds/castleArt` | Game/Clouds/CastleArt.swift | 20 | 1 | assets, **world/assetRef** |
-| `clouds/castleTalk` | Game/Clouds/CastleTalk.swift | 11 | 2 |  |
-| `clouds/castleVisit` | Game/Clouds/CastleVisit.swift | 18 | 13 | actors/npc, actors/player, actors/sidekick, assets, fx/effects, fx/spectacleProtocols, quest/voiceCues |
-| `clouds/cloudCourse` | Game/Clouds/CloudCourse.swift | 12 | 7 |  |
-| `clouds/cloudPip` | Game/Clouds/CloudPip.swift | 18 | 15 | actors/npc, **climb/pipWings** |
+| `clouds/castleArt` | Game/Clouds/CastleArt.swift | 20 | 0 | assets, **world/assetRef** |
+| `clouds/castleTalk` | Game/Clouds/CastleTalk.swift | 11 | 0 |  |
+| `clouds/castleVisit` | Game/Clouds/CastleVisit.swift | 18 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **assets**, config/audioMix, **fx/effects**, fx/spectacleProtocols, quest/voiceCues |
+| `clouds/cloudCourse` | Game/Clouds/CloudCourse.swift | 12 | 0 |  |
+| `clouds/cloudPip` | Game/Clouds/CloudPip.swift | 18 | 0 | **actors/npc**, **climb/pipWings** |
 | `clouds/cloudsArt` | Game/Clouds/CloudsArt.swift | 16 | 0 |  |
-| `clouds/cloudsStory` | Game/Clouds/CloudsStory.swift | 41 | 32 | actors/npc, actors/player, actors/sidekick, **config/audioMix**, config/phonicsSettings, fx/effects, fx/party, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, pool/skySight, prizes/wings, quest/story, quest/voiceCues, reading/gapSentence, reading/phonicsChallenge, reading/readingTurn, world/level |
-| `clouds/dragon` | Game/Clouds/Dragon.swift | 9 | 7 |  |
-| `clouds/freeFlight` | Game/Clouds/TwinkleFairy.swift (FreeFlight) | 3 | 2 |  |
-| `clouds/glide` | Game/Clouds/TwinkleFairy.swift (Glide) | 6 | 5 |  |
-| `clouds/hoverLoop` | Game/Clouds/TwinkleFairy.swift (HoverLoop) | 6 | 3 |  |
+| `clouds/cloudsStory` | Game/Clouds/CloudsStory.swift | 41 | 0 | actors/npc, **actors/player**, **actors/sidekick**, **actors/starFace**, **assets**, **climb/treeArt**, **climbReading/readingCast**, **config/audioMix**, **config/controls**, **config/phonicsSettings**, **fx/effects**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, **game**, **pool/phraseChoice**, **pool/phrasePool**, **pool/phraseSettings**, pool/skySight, **pool/skySightArt**, **pool/skySights**, prizes/wings, **prizes/wingStyle**, **quest/story**, quest/voiceCues, reading/gapSentence, reading/phonicsChallenge, **reading/readingTurn**, **reading/sentenceSign**, world/level, **hud/hudModel** |
+| `clouds/dragon` | Game/Clouds/Dragon.swift | 9 | 0 |  |
+| `clouds/freeFlight` | Game/Clouds/TwinkleFairy.swift (FreeFlight) | 3 | 0 | **config/controls** |
+| `clouds/glide` | Game/Clouds/TwinkleFairy.swift (Glide) | 6 | 0 |  |
+| `clouds/hoverLoop` | Game/Clouds/TwinkleFairy.swift (HoverLoop) | 6 | 0 |  |
 | `clouds/skyAtlas` | Game/Clouds/CloudsArt.swift (SkyAtlas) | 5 | 0 | assets |
-| `clouds/skyCamera` | Game/Clouds/SkyDepth.swift (SkyCamera) | 11 | 9 |  |
-| `clouds/skyCritters` | Game/Clouds/SkyCritters.swift | 10 | 5 |  |
+| `clouds/skyCamera` | Game/Clouds/SkyDepth.swift (SkyCamera) | 11 | 0 |  |
+| `clouds/skyCritters` | Game/Clouds/SkyCritters.swift | 10 | 0 |  |
 | `clouds/skyDepth` | Game/Clouds/SkyDepth.swift | 3 | 0 |  |
 | `clouds/skyFrame` | Game/Clouds/CloudsArt.swift (SkyFrame) | 4 | 0 |  |
-| `clouds/skyFrameView` | Game/Clouds/SkyDepth.swift (SkyFrameView) | 9 | 8 |  |
-| `clouds/skyScenery` | Game/Clouds/SkyScenery.swift | 13 | 8 | assets |
-| `clouds/steppingCloud` | Game/Clouds/CloudCourse.swift (SteppingCloud) | 6 | 5 |  |
-| `clouds/talkRunner` | Game/Clouds/CastleTalk.swift (TalkRunner) | 9 | 8 | quest/voiceCues |
-| `clouds/twinkleFairy` | Game/Clouds/TwinkleFairy.swift | 11 | 9 |  |
-| `clouds/wingTrophy` | Game/Clouds/WingTrophy.swift | 17 | 14 |  |
+| `clouds/skyFrameView` | Game/Clouds/SkyDepth.swift (SkyFrameView) | 9 | 0 |  |
+| `clouds/skyScenery` | Game/Clouds/SkyScenery.swift | 14 | 0 | **assets** |
+| `clouds/steppingCloud` | Game/Clouds/CloudCourse.swift (SteppingCloud) | 6 | 0 |  |
+| `clouds/talkRunner` | Game/Clouds/CastleTalk.swift (TalkRunner) | 9 | 0 | quest/voiceCues |
+| `clouds/twinkleFairy` | Game/Clouds/TwinkleFairy.swift | 11 | 0 |  |
+| `clouds/wingTrophy` | Game/Clouds/WingTrophy.swift | 18 | 0 | **reading/sentenceSign** |
 
 ### battle: Level 4
 
@@ -373,7 +376,7 @@ What modules read from other game modules while they load (top-level code; every
 | `app/autoReader` | App/AutoReader.swift | 4 | 0 | fx/wandStream, **reading/readAlong**, **reading/sentenceSign** |
 | `app/autopilots` | App/StoryAutopilot.swift (Autopilots) | 1 | 0 | world/level |
 | `app/climbAutopilot` | App/ClimbAutopilot.swift | 8 | 6 | game |
-| `app/cloudsAutopilot` | App/CloudsAutopilot.swift | 8 | 6 | game |
+| `app/cloudsAutopilot` | App/CloudsAutopilot.swift | 8 | 0 | **clouds/cloudCourse**, **clouds/cloudsStory**, **clouds/dragon**, **config/controls**, game, **quest/story**, **reading/gapSentence**, **reading/phonicsChallenge** |
 | `app/demo/audioDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/fxDemo` | — (not a port) | 1 | 0 | **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/orbDoor**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, **fx/wandStream** |
 | `app/demo/hudDemo` | — (not a port) | 1 | 0 | **config/phonicsSettings**, **pool/phrasePool**, **pool/phraseSettings**, **hud/endingVeil**, **hud/hud**, **hud/hudModel**, **hud/sentenceOption** |
