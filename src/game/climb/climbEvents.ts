@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Climb/Fallback.swift (ClimbEvents)
-// SKELETON: signatures only
 import type * as Perch from './perch'
-import { notPorted } from '../notPorted'
 
 /**
  * What happens on the climb that the game turns into sounds, effects and Twinkle reactions
@@ -29,6 +27,14 @@ export type ClimbEvents = {
 export type ClimbEventsParts = Partial<ClimbEvents>
 
 /** A `ClimbEvents` with the members `parts` leaves out doing nothing (the Swift protocol extension). Load time. */
-export function withDefaults(_parts: ClimbEventsParts): ClimbEvents {
-  return notPorted('ClimbEvents.withDefaults')
+export function withDefaults(parts: ClimbEventsParts): ClimbEvents {
+  return {
+    climbLanded: parts.climbLanded ?? (() => {}),
+    climbPerchShakes: parts.climbPerchShakes ?? (() => {}),
+    climbPerchBroke: parts.climbPerchBroke ?? (() => {}),
+    climbPerchRegrew: parts.climbPerchRegrew ?? (() => {}),
+    climbFellOff: parts.climbFellOff ?? (() => {}),
+    climbCaught: parts.climbCaught ?? (() => {}),
+    climbSettled: parts.climbSettled ?? (() => {}),
+  }
 }

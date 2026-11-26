@@ -1,12 +1,12 @@
 // Port of FairyWings/Game/Climb/ClimbPilot.swift
-// SKELETON: signatures only
 // `PilotTarget` has methods, so it is its own module beside this one (`pilotTarget.ts`); the
 // data-only `PilotHold` stays here.
-import type * as InputState from '../../engine/input/inputState'
+import { clamp } from '../../engine/core/math'
+import * as InputState from '../../engine/input/inputState'
 import type * as Terrain from '../../engine/physics/terrain'
 import type * as Player from '../actors/player'
+import * as Controls from '../config/controls'
 import type * as PilotTarget from './pilotTarget'
-import { notPorted } from '../notPorted'
 
 /** What the pilot holds this step: a stick axis (−1 left … +1 right, partial = slower), and the buttons. */
 export type PilotHold = {
@@ -18,12 +18,16 @@ export type PilotHold = {
 
 /** Swift's `PilotHold()`: nothing held. Load time (a new record). */
 export function createPilotHold(): PilotHold {
-  return notPorted('ClimbPilot.createPilotHold')
+  return { axis: 0, jump: false, down: false, run: false }
 }
 
 /** Back to `PilotHold()` in place (axis 0, nothing pressed). Frame path. */
-export function resetPilotHold(_hold: PilotHold): PilotHold {
-  return notPorted('ClimbPilot.resetPilotHold')
+export function resetPilotHold(hold: PilotHold): PilotHold {
+  hold.axis = 0
+  hold.jump = false
+  hold.down = false
+  hold.run = false
+  return hold
 }
 
 /** Tunables. */
@@ -64,31 +68,107 @@ export const Tuning = {
 export type ClimbPilot = {
   /** Hold "run" (fast walking and flying); off = walking-fly speed, as a child who doesn't run. */
   runs: boolean
-  // + private state
+  /** The press last step (a take-off needs jump let go for a step, then pressed again). Private. */
+  jumpWas: boolean
 }
 
 /** A pilot that doesn't run. Load time. */
 export function create(): ClimbPilot {
-  return notPorted('ClimbPilot.create')
+  return { runs: false, jumpWas: false }
 }
 
 /** Forget the last press (a new hop). */
-export function reset(_pilot: ClimbPilot): void {
-  return notPorted('ClimbPilot.reset')
+export function reset(pilot: ClimbPilot): void {
+  pilot.jumpWas = false
 }
 
 /** What to hold this step to get her onto `target`, into `out`. Frame path. */
 export function hold(
-  _pilot: ClimbPilot,
-  _player: Player.Player,
-  _target: Readonly<PilotTarget.PilotTarget>,
-  _terrain: Terrain.Terrain,
-  _out: PilotHold,
+  pilot: ClimbPilot,
+  player: Player.Player,
+  target: Readonly<PilotTarget.PilotTarget>,
+  terrain: Terrain.Terrain,
+  out: PilotHold,
 ): PilotHold {
-  return notPorted('ClimbPilot.hold')
+  const h = resetPilotHold(out)
+  h.run = pilot.runs
+  const width = Math.max(0, target.right - target.left)
+  const inset = Math.min(Tuning.landInset, width / 2)
+  // Aim for the nearest point well inside the perch.
+  const aimX = clamp(player.x, target.left + inset, target.right - inset)
+  const edge = Math.min(inset, 30)
+  const over = player.x >= target.left + edge && player.x <= target.right - edge
+  if (player.levitating || player.ignoresControls) {
+    pilot.jumpWas = false
+    return h
+  }
+  if (player.grounded) return holdGrounded(pilot, player, target, terrain, aimX, over, h)
+  if (!player.flying) return holdJumping(pilot, player, target, aimX, over, h)
+  // Flying (only while jump is held): climb, steer, and once over it, above it and slowed down,
+  // let go and drop on.
+  h.axis = clamp((aimX - player.x) / Tuning.flyEase, -1, 1)
+  h.jump = !(over && player.y < target.y - 1 && Math.abs(player.vx) < Tuning.dropSpeed)
+  pilot.jumpWas = h.jump
+  return h
+}
+
+/** Swift's `Float.greatestFiniteMagnitude`. */
+const FLOAT_MAX = 3.4028234663852886e38
+
+/** On her feet: there already, walk off to a lower perch, or walk to the take-off spot and jump. */
+function holdGrounded(
+  pilot: ClimbPilot, p: Player.Player, t: Readonly<PilotTarget.PilotTarget>, terrain: Terrain.Terrain, aimX: number,
+  over: boolean, h: PilotHold,
+): PilotHold {
+  if (over && Math.abs(p.y - t.y) < 1) { // there
+    pilot.jumpWas = false
+    return h
+  }
+  // Walk to the take-off spot: as close to the aim as this footing allows.
+  let lo = -FLOAT_MAX
+  let hi = FLOAT_MAX
+  const i = p.supportPlatform
+  if (i !== null && i < terrain.platforms.length) {
+    const s = terrain.platforms[i]
+    const si = Math.min(Tuning.takeoffInset, Math.max(0, s.right - s.left) / 2)
+    lo = s.left + si
+    hi = s.right - si
+  }
+  const d = clamp(aimX, lo, hi) - p.x
+  if (t.y >= p.y - 1) {
+    h.axis = clamp((aimX - p.x) / Tuning.walkEase, -1, 1) // it's lower: walk off to it
+  } else if (Math.abs(d) <= Tuning.takeoffNear) {
+    h.axis = clamp((aimX - p.x) / Tuning.walkEase, -1, 1)
+    h.jump = !pilot.jumpWas // a fresh press
+  } else {
+    h.axis = clamp(d / Tuning.walkEase, -1, 1) // to the take-off spot
+  }
+  pilot.jumpWas = h.jump
+  return h
+}
+
+/** In the air, not flying yet: the full jump, then (let go, press) take off at its top. */
+function holdJumping(
+  pilot: ClimbPilot, p: Player.Player, t: Readonly<PilotTarget.PilotTarget>, aimX: number, over: boolean, h: PilotHold,
+): PilotHold {
+  const dxLeft = over ? 0 : Math.abs(aimX - p.x)
+  const wantAbove = Tuning.clearance + Math.min(Tuning.farCap, dxLeft * Tuning.farShare)
+  h.axis = clamp((aimX - p.x) / Tuning.flyEase, -1, 1)
+  if (p.vy < -Tuning.apexSpeed) {
+    h.jump = true // the full jump
+  } else if (p.flightLeft > 0 && p.flight !== null && p.y > t.y - wantAbove + 1) {
+    h.jump = !pilot.jumpWas // let go, then press: take off
+  }
+  pilot.jumpWas = h.jump
+  return h
 }
 
 /** Feeds a hold into the input as scripted presses (`InputSource.script`) at time `now`. Frame path. */
-export function apply(_pilot: ClimbPilot, _hold: Readonly<PilotHold>, _input: InputState.InputState, _now: number): void {
-  return notPorted('ClimbPilot.apply')
+export function apply(_pilot: ClimbPilot, hold: Readonly<PilotHold>, input: InputState.InputState, now: number): void {
+  const script = InputState.InputSource.script
+  InputState.set(input, Controls.Action.right, hold.axis > 0.001, script, Math.max(0, hold.axis), now)
+  InputState.set(input, Controls.Action.left, hold.axis < -0.001, script, Math.max(0, -hold.axis), now)
+  InputState.set(input, Controls.Action.jump, hold.jump, script, 1, now)
+  InputState.set(input, Controls.Action.down, hold.down, script, 1, now)
+  InputState.set(input, Controls.Action.run, hold.run, script, 1, now)
 }

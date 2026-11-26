@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/ClimbReading/ClimbSentences.swift
-// SKELETON: signatures only (`finals` is ported on fill/turn)
 // `ClimbSentence` and `ClimbStop` have methods, so they are their own modules beside this one
 // (`climbSentence.ts`, `climbStop.ts`).
 //

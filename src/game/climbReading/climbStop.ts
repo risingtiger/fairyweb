@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/ClimbReading/ClimbSentences.swift (ClimbStop)
-// SKELETON: signatures only
 import type * as PerchLook from '../climb/perchLook'
-import { notPorted } from '../notPorted'
 
 /**
  * One reading stop: the perches its fork brings in, in slot order (empty: the last stop, whose line
@@ -12,11 +10,11 @@ export type ClimbStop = {
 }
 
 /** Swift `init(_ looks:)`. Load time. */
-export function create(_looks: readonly PerchLook.PerchLook[]): ClimbStop {
-  return notPorted('ClimbStop.create')
+export function create(looks: readonly PerchLook.PerchLook[]): ClimbStop {
+  return { looks }
 }
 
 /** The final stop has no candidates (its sentence sends her to the wings). */
-export function isFinal(_stop: ClimbStop): boolean {
-  return notPorted('ClimbStop.isFinal')
+export function isFinal(stop: ClimbStop): boolean {
+  return stop.looks.length === 0
 }

@@ -580,8 +580,8 @@ function nextFloatingLook(g: Generator): PerchLook.PerchLook {
     }
     g.floatQueue = q
   }
-  const look = g.floatQueue.pop()
-  if (look === undefined) throw new Error('the float queue is never empty here')
+  const look = g.floatQueue[g.floatQueue.length - 1]
+  g.floatQueue.length -= 1
   return look
 }
 
