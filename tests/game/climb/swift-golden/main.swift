@@ -119,6 +119,9 @@ let allLooks: [PerchLook] = {
             }
         }
     }
+    // Out of reach: she falls until the model gives up.
+    let never = ReachModel.hop(dx: 3000, dy: 580, flight: .tallTree)
+    hops.append([0, 3000, 580, b(never.landed), d(never.flightUsed), d(never.time)])
     let env = ReachModel.measure(flight: .tallTree, dxStep: 100, maxDx: 1500)
     return [
         "hops": hops, "envelope": env.rise.map(d),
@@ -163,10 +166,14 @@ let stateNames: [PerchState] = [.arriving, .idle, .shaking, .breaking, .leaving,
             if step == 450 && i == 1 { p.dismiss() }
             if step == 460 && i == 4 { p.breakApart() }
             if step == 600 { p.regrow() }
-            if step == 650 { p.show(atX: 55.5, y: -777.25) }
+            var shown: [Double] = []
+            if step == 650 {
+                p.show(atX: 55.5, y: -777.25)
+                shown = [d(p.left), d(p.right), d(p.y), d(p.moved), d(p.movedY), d(p.drawX(alpha: 0.3)), d(p.drawY(alpha: 0.3))]
+            }
             p.update(dt: GameLoop.dt)
             p.glow = Float(step % 10) / 10
-            rows.append([b(p.takeBreak()), d(p.glow)] + perchRow(p, full: step % 4 == 0))
+            rows.append([b(p.takeBreak()), d(p.glow)] + perchRow(p, full: step % 4 == 0) + shown)
         }
         out.append(rows)
     }
@@ -230,7 +237,7 @@ let stateNames: [PerchState] = [.arriving, .idle, .shaking, .breaking, .leaving,
                              Double(phases.firstIndex(of: f.phase)!), d(f.phaseTime), Double(f.targetIndex), d(f.puff),
                              Double(f.history.count), Double(course.debris.liveCount), d(h.axis), b(h.jump),
                              Double(terrain.platforms.count), b(player.ignoresControls), b(player.levitating),
-                             Double(f.misses), Double(f.breaks), Double(f.settledCount)] + span
+                             Double(f.misses), Double(f.breaks), Double(f.settledCount)] + span + [debrisTint()]
         if steps % 8 == 0 {
             for p in course.perches { row += [Double(stateNames.firstIndex(of: p.state)!), d(p.x), d(p.surfaceY), d(p.left), d(p.right)] }
         }
@@ -245,6 +252,14 @@ let stateNames: [PerchState] = [.arriving, .idle, .shaking, .breaking, .leaving,
             course.fallback.draw(r, player: player)
             quads.append([Double(steps)] + painter.drawn.map(index) + [-9] + r.quads.map(Double.init))
         }
+    }
+
+    /// The live debris's tints, summed (r + 2g + 3b over the pieces alive): the course tints a break
+    /// with the placeholder painter's body colours.
+    func debrisTint() -> Double {
+        var t: Float = 0
+        for p in course.debris.pieces where p.alive { t += p.color.r + 2 * p.color.g + 3 * p.color.b }
+        return Double(t)
     }
 
     func idle(_ n: Int) { for _ in 0..<n { step() } }
@@ -374,6 +389,22 @@ let far = PilotTarget(left: -1300, right: -1250, y: 1000)
         run.idle(200)
         out["finale"] = run.json
     }
+    // Every look breaking: the debris takes each one's body colour (a branch's chips the bark).
+    do {
+        let run = ClimbRun(layout: ClimbFixtures.ladder(count: 5), start: Vec2(0, 0))
+        let rounds: [[PerchLook]] = [
+            [PerchLook(kind: .leaf, color: .green), PerchLook(kind: .leaf, color: .yellow), PerchLook(kind: .leaf, color: .red)],
+            [PerchLook(kind: .flower, color: .red), PerchLook(kind: .flower, color: .pink), PerchLook(kind: .flower, color: .yellow)],
+            [PerchLook(kind: .flower, color: .blue), PerchLook(kind: .flower, color: .purple), PerchLook(kind: .puff)],
+            [PerchLook(kind: .branch), PerchLook(kind: .leaf, color: .green, big: true), PerchLook(kind: .branch)],
+        ]
+        for looks in rounds {
+            let c = run.course.bringCandidates(stop: 1, looks: looks, target: 9)
+            run.idle(300)
+            for p in c { p.breakApart(); run.idle(40) }
+        }
+        out["breaks"] = run.json
+    }
     return out
 }
 
@@ -422,6 +453,7 @@ let far = PilotTarget(left: -1300, right: -1250, y: 1000)
     settle(0, -3000)
     cam.show = 700...900
     settle(-1000, -3000)
+    settle(0, 0)
     cam.show = nil
     settle(0, -3000)
     var target = CameraTarget(x: 0, y: -4000)

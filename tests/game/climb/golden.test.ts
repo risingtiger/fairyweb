@@ -203,6 +203,9 @@ describe('the reach model', () => {
         }
       }
     }
+    // Out of reach: she falls until the model gives up.
+    const never = ReachModel.hop(3000, 580, FlightAbility.tallTree)
+    exactRow([0, 3000, 580, b(never.landed), never.flightUsed, never.time], g.hops[k], 'a hop out of reach')
   })
   test('the envelope and its queries', () => {
     const env = ReachModel.measure(FlightAbility.tallTree, false, 100, 1500)
@@ -264,10 +267,14 @@ test('seven scripted perches, step by step', () => {
       if (step === 450 && i === 1) Perch.dismiss(p)
       if (step === 460 && i === 4) Perch.breakApart(p)
       if (step === 600) Perch.regrow(p)
-      if (step === 650) Perch.show(p, 55.5, -777.25)
+      const shown: number[] = []
+      if (step === 650) {
+        Perch.show(p, 55.5, -777.25)
+        shown.push(p.left, p.right, p.y, p.moved, p.movedY, Perch.drawX(p, 0.3), Perch.drawY(p, 0.3))
+      }
       Perch.update(p, GameLoop.dt)
       p.glow = (step % 10) / 10
-      const row = [b(Perch.takeBreak(p)), Math.fround(p.glow), ...perchRow(p, step % 4 === 0)]
+      const row = [b(Perch.takeBreak(p)), Math.fround(p.glow), ...perchRow(p, step % 4 === 0), ...shown]
       perchCompare(row, rows[step], `perch ${i} step ${step}`, 2)
     }
   })
@@ -305,7 +312,7 @@ function recorder(run: Run.ClimbRun): Recorder {
     const row = [p.x, p.y, p.vx, p.vy, b(p.grounded), p.supportPlatform ?? -1, index(c.standingOn), PHASES.indexOf(f.phase),
       f.phaseTime, f.targetIndex, f.puff, f.history.length, PerchDebris.liveCount(c.debris), run.hold.axis, b(run.hold.jump),
       run.terrain.platforms.length, b(p.ignoresControls), b(p.levitating), f.misses, f.breaks, f.settledCount,
-      has ? 1 : -1, has ? span.lowerBound : 0, has ? span.upperBound : 0]
+      has ? 1 : -1, has ? span.lowerBound : 0, has ? span.upperBound : 0, debrisTint(c.debris)]
     if (run.steps % 8 === 0) for (const q of c.perches) row.push(STATES.indexOf(q.state), q.x, q.surfaceY, q.left, q.right)
     rec.rows.push(row)
     if (run.steps % 20 !== 0) return
@@ -321,6 +328,13 @@ function recorder(run: Run.ClimbRun): Recorder {
     Quads.endFrame(r)
   }
   return rec
+}
+
+/** The live debris's tints, summed (r + 2g + 3b over the pieces alive), as main.swift sums them. */
+function debrisTint(debris: PerchDebris.PerchDebris): number {
+  let t = 0
+  for (const p of debris.pieces) if (p.alive) t += p.color.r + 2 * p.color.g + 3 * p.color.b
+  return t
 }
 
 function readQuads(r: Quads.Quads, from: number): number[] {
@@ -343,8 +357,9 @@ const QUAD_FLOOR = 0.1
  *  doubles, Swift's in `Float`, and once in 9 400 steps a landing falls one step apart. */
 const CLIMB_STEPS = 2
 
-/** Columns of a course row compared exactly: everything but her position and speed, the fall-back's puff and the span. */
-const NEAR_COLUMNS = new Set([0, 1, 2, 3, 10, 13, 22, 23])
+/** Columns of a course row compared exactly: everything but her position and speed, the fall-back's
+ *  puff, the span and the debris's tints. */
+const NEAR_COLUMNS = new Set([0, 1, 2, 3, 10, 13, 22, 23, 24])
 
 function compareCourse(name: string, rec: Recorder): void {
   const g = (golden.courses as Record<string, Recorder>)[name]
@@ -354,7 +369,7 @@ function compareCourse(name: string, rec: Recorder): void {
     const want = g.rows[k]
     expect(row.length).toBe(want.length)
     row.forEach((v, i) => {
-      const perchCol = i >= 24 ? (i - 24) % 5 : -1
+      const perchCol = i >= 25 ? (i - 25) % 5 : -1
       if (NEAR_COLUMNS.has(i) || perchCol > 0) {
         near(v, want[i], `${name} step ${k + 1} column ${i}`)
       } else {
@@ -431,6 +446,23 @@ describe('the course, step by step', () => {
     ClimbCourse.dismissDecoys(run.course, 1)
     Run.idle(run, 240)
     compareCourse('crumbly', rec)
+  })
+  courseTest(`every look breaking tints its debris (${Run.courseNeeds})`, () => {
+    const run = Run.create(Run.ladder(5), { x: 0, y: 0 })
+    const rec = recorder(run)
+    const L = PerchLook.create
+    const rounds = [[L('leaf', 'green'), L('leaf', 'yellow'), L('leaf', 'red')], [L('flower', 'red'), L('flower', 'pink'),
+      L('flower', 'yellow')], [L('flower', 'blue'), L('flower', 'purple'), L('puff')], [L('branch'), L('leaf', 'green', true),
+      L('branch')]]
+    for (const looks of rounds) {
+      const c = ClimbCourse.bringCandidates(run.course, 1, looks, 9)
+      Run.idle(run, 300)
+      for (const p of c) {
+        Perch.breakApart(p)
+        Run.idle(run, 40)
+      }
+    }
+    compareCourse('breaks', rec)
   })
   courseTest(`branch candidates in floating slots, the wings and exit perches (${Run.courseNeeds})`, () => {
     const run = Run.create(Run.ladder(5), { x: 0, y: 0 })
@@ -509,6 +541,7 @@ test('a scripted camera follow, step by step', () => {
   settle(0, -3000)
   show(700, 900)
   settle(-1000, -3000)
+  settle(0, 0)
   cam.hasShow = false
   settle(0, -3000)
   for (let i = 0; i < 200; i++) {
