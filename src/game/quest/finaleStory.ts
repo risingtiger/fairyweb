@@ -187,16 +187,14 @@ const finales = new WeakMap<Story.Story, FinaleStory>()
  * "Yes", "No".
  *
  * NOTE: Swift builds the backdrop's stand-in tree without `tree.json` and Pip's stand-in wings
- * without their sheet; the web skeleton dropped both stand-ins (`TreeBackdrop.create` and
- * `PipWings.create` require the art), so missing art (and headless assets) throws here.
+ * without their sheet; those stand-ins are not ported: without the art (headless assets) the tree
+ * and the wings' picture are simply not drawn.
  */
 export function create(setup: Story.StorySetup): FinaleStory {
   const assets = setup.assets
   const layout = Tree.climbLayoutTree()
   const segments = TreeSegments.createAssets(assets, layout.crownY, layout.seed)
-  if (segments === null) throw new Error('FinaleStory: the tree\'s art (scenes/tree, tree.json) is missing')
   const sheet = Assets.sheet(assets, TreeArt.pipWings)
-  if (sheet === null) throw new Error(`FinaleStory: Pip's wings (${TreeArt.pipWingsFolder}/${TreeArt.pipWings}) are missing`)
   const backdrop = TreeBackdrop.create(layout.crownY, layout.seed, assets.background, segments)
   const things = SkyAtlas.create(Assets.atlas(assets, CloudsArt.things))
   if (things !== null) backdrop.cloudArt = { texture: things.texture, frames: SkyAtlas.frames(things, 'cloud-puffy-') }

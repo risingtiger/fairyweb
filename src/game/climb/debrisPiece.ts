@@ -1,7 +1,6 @@
 // Port of FairyWings/Game/Climb/PerchPainter.swift (DebrisPiece)
-// SKELETON: signatures only
 import * as Color from '../../engine/render/color'
-import { notPorted } from '../notPorted'
+import { sat } from '../../engine/core/math'
 
 /**
  * What a piece is (the painter picks a shape or sprite for it): numbered as Swift's `UInt8` raw
@@ -44,10 +43,13 @@ export type DebrisPiece = {
 
 /** Swift's `DebrisPiece()`: every field at its default (a seed, not alive, white, life 1). Load time. */
 export function create(): DebrisPiece {
-  return notPorted('DebrisPiece.create')
+  return {
+    kind: Kind.seed, alive: false, x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, rotation: 0, spin: 0, size: 0, age: 0,
+    life: 1, phase: 0, color: Color.copy(Color.WHITE, Color.rgb(0, 0, 0)),
+  }
 }
 
 /** 0 at birth … 1 when it dies. */
-export function progress(_piece: DebrisPiece): number {
-  return notPorted('DebrisPiece.progress')
+export function progress(piece: DebrisPiece): number {
+  return sat(piece.age / piece.life)
 }

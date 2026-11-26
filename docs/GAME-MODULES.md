@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**208 modules, 2243 exported members, 265 `notPorted` bodies left** (19 modules still marked `// SKELETON`).
+**208 modules, 2243 exported members, 105 `notPorted` bodies left** (4 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -18,16 +18,16 @@ fails while this page is stale). The conventions every module follows are checke
 | prizes | 4 | 41 | 0 |
 | config | 3 | 33 | 0 |
 | adapters | 8 | 46 | 0 |
-| quest | 5 | 135 | 44 |
+| quest | 5 | 135 | 0 |
 | reading | 17 | 257 | 0 |
 | pool | 13 | 154 | 0 |
 | fx | 9 | 106 | 0 |
-| climb | 27 | 247 | 48 |
-| climbReading | 9 | 94 | 62 |
+| climb | 27 | 247 | 0 |
+| climbReading | 9 | 94 | 0 |
 | clouds | 22 | 260 | 0 |
 | battle | 20 | 341 | 99 |
 | hud | 22 | 163 | 0 |
-| app | 21 | 88 | 12 |
+| app | 21 | 88 | 6 |
 
 ### Swift files with no module
 
@@ -72,8 +72,8 @@ Each is marked by a `NOTE` (or a "Not ported" comment) where it would have been:
 
 - Cycle: `reading/gapRules` ↔ `reading/gapSentence` ↔ `reading/wordPick`.
 - Cycle: `pool/skySights` ↔ `pool/skySightsFigures` ↔ `reading/clueField` ↔ `reading/clueThing`.
-- Cycle: `game` ↔ `quest/readingQuest` ↔ `quest/voiceCues` ↔ `reading/readingTurn`.
 - Cycle: `climb/perch` ↔ `climb/perchClue`.
+- Cycle: `game` ↔ `quest/readingQuest` ↔ `quest/voiceCues` ↔ `reading/readingTurn`.
 - Cycle: `quest/climbStory` ↔ `world/tree`.
 
 What modules read from other game modules while they load (top-level code; everything else runs inside functions). None of these is a read inside an import cycle, and every module loads first in a fresh process (tests/game/imports.test.ts):
@@ -183,7 +183,7 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `quest/climbStory` | Game/Quest/ClimbStory.swift | 51 | 44 | actors/npc, **actors/player**, actors/sidekick, adapters/ceremonyKeepsake, climb/climbCamera, climb/climbCourse, climb/climbEvents, climb/climbLayout, **climb/climbPlayfield**, climb/perch, climb/perchLook, climb/pipWings, climb/treeBackdrop, climbReading/climbReading, climbReading/clueChallenge, climbReading/clueProtocols, fx/effects, fx/spectacleProtocols, fx/starOrbs, game, pool/skySight, reading/readingTurn, world/level, world/levelExit, **world/tree** |
+| `quest/climbStory` | Game/Quest/ClimbStory.swift | 51 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **adapters/ceremonyKeepsake**, **assets**, **climb/atlasPerchPainter**, **climb/climbCamera**, **climb/climbCourse**, **climb/climbEvents**, **climb/climbLayout**, **climb/climbPlayfield**, **climb/fallback**, **climb/perch**, climb/perchLook, **climb/pipWings**, **climb/treeArt**, **climb/treeBackdrop**, **climb/treeSegments**, **climbReading/climbReading**, climbReading/clueChallenge, climbReading/clueProtocols, **climbReading/readingCast**, **clouds/cloudsArt**, **clouds/skyAtlas**, **config/audioMix**, **config/phonicsSettings**, **fx/ceremony**, **fx/effects**, fx/spectacleProtocols, fx/starOrbs, **game**, pool/skySight, **pool/skySightArt**, **reading/readingTurn**, world/level, **world/levelExit**, **world/tree** |
 | `quest/finaleStory` | Game/Quest/FinaleStory.swift | 21 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **assets**, **climb/pipWings**, **climb/treeArt**, **climb/treeBackdrop**, **climb/treeSegments**, **clouds/cloudsArt**, **clouds/skyAtlas**, **config/audioMix**, **fx/effects**, **fx/party**, fx/spectacleProtocols, **game**, **prizes/wings**, **reading/sentenceSign**, world/level, **world/tree** |
 | `quest/readingQuest` | Game/Quest/ReadingQuest.swift | 42 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, climbReading/clueProtocols, **climbReading/readingCast**, **config/audioMix**, **config/phonicsSettings**, fx/effects, **fx/party**, fx/spectacleProtocols, fx/starOrbs, fx/wandStream, **game**, **pool/phraseChoice**, **pool/phrasePool**, **pool/phrases**, **pool/phraseSettings**, pool/skySightArt, **prizes/wingCharm**, **reading/clueField**, **reading/clueThing**, reading/meadowArt, reading/readAlong, **reading/readingTurn**, **reading/sentenceSign**, world/leftWall, **world/levelExit**, **world/obstacleCourse** |
 | `quest/story` | Game/Quest/Story.swift | 13 | 0 | actors/npc, actors/player, actors/sidekick, assets, config/phonicsSettings, fx/effects, fx/party, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, prizes/wingCharm, prizes/wings, reading/readingTurn, world/leftWall, world/level, world/levelExit, world/obstacleCourse |
@@ -247,46 +247,46 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `climb/atlasPerchPainter` | Game/Climb/AtlasPerchPainter.swift | 17 | 11 | assets |
-| `climb/atlasSprite` | Game/Climb/AtlasPerchPainter.swift (AtlasSprite) | 6 | 4 |  |
+| `climb/atlasPerchPainter` | Game/Climb/AtlasPerchPainter.swift | 17 | 0 | **assets** |
+| `climb/atlasSprite` | Game/Climb/AtlasPerchPainter.swift (AtlasSprite) | 6 | 0 |  |
 | `climb/climbCamera` | Game/Climb/ClimbCamera.swift | 14 | 0 |  |
 | `climb/climbCourse` | Game/Climb/ClimbCourse.swift | 16 | 0 | actors/player, pool/skySight, pool/skySightArt, **pool/skySights**, **pool/skySightsFigures** |
 | `climb/climbEvents` | Game/Climb/Fallback.swift (ClimbEvents) | 3 | 0 |  |
 | `climb/climbLayout` | Game/Climb/ClimbLayout.swift | 32 | 0 | **world/sideWalls** |
 | `climb/climbPilot` | Game/Climb/ClimbPilot.swift | 9 | 0 | actors/player, **config/controls** |
 | `climb/climbPlayfield` | Game/Climb/Perch.swift (ClimbPlayfield) | 6 | 0 |  |
-| `climb/debrisPiece` | Game/Climb/PerchPainter.swift (DebrisPiece) | 5 | 2 |  |
+| `climb/debrisPiece` | Game/Climb/PerchPainter.swift (DebrisPiece) | 5 | 0 |  |
 | `climb/fallback` | Game/Climb/Fallback.swift | 13 | 0 | **actors/player**, **clouds/cloudsArt**, clouds/skyFrame |
 | `climb/perch` | Game/Climb/Perch.swift | 33 | 0 | climbReading/clueProtocols, pool/skySight |
-| `climb/perchAtlasFile` | Game/Climb/AtlasPerchPainter.swift (PerchAtlasFile) | 4 | 1 | assets |
+| `climb/perchAtlasFile` | Game/Climb/AtlasPerchPainter.swift (PerchAtlasFile) | 4 | 0 | assets |
 | `climb/perchClue` | Game/Climb/Perch+Clue.swift | 1 | 0 | climbReading/clueProtocols |
 | `climb/perchColor` | Game/Climb/PerchLook.swift (PerchColor) | 4 | 0 |  |
-| `climb/perchDebris` | Game/Climb/PerchPainter.swift (PerchDebris) | 8 | 6 |  |
+| `climb/perchDebris` | Game/Climb/PerchPainter.swift (PerchDebris) | 8 | 0 |  |
 | `climb/perchExtra` | Game/Climb/PerchLook.swift (PerchExtra) | 4 | 0 |  |
 | `climb/perchKind` | Game/Climb/PerchLook.swift (PerchKind) | 4 | 0 |  |
 | `climb/perchLook` | Game/Climb/PerchLook.swift | 5 | 0 |  |
 | `climb/perchMetrics` | Game/Climb/Perch.swift (PerchMetrics) | 3 | 0 |  |
 | `climb/perchPainter` | Game/Climb/PerchPainter.swift | 1 | 0 |  |
 | `climb/pilotTarget` | Game/Climb/ClimbPilot.swift (PilotTarget) | 6 | 0 |  |
-| `climb/pipWings` | Game/Climb/PipWings.swift | 20 | 16 | actors/npc, actors/player, actors/sidekick |
+| `climb/pipWings` | Game/Climb/PipWings.swift | 20 | 0 | **actors/npc**, **actors/player**, actors/sidekick |
 | `climb/reachModel` | Game/Climb/ReachModel.swift | 9 | 0 | **actors/player**, **config/controls**, prizes/flightAbility |
 | `climb/treeArt` | Game/Climb/TreeArt.swift | 9 | 0 |  |
-| `climb/treeBackdrop` | Game/Climb/TreeBackdrop.swift | 7 | 4 | clouds/skyFrame |
-| `climb/treeManifest` | Game/Climb/TreeBackdrop.swift (TreeManifest) | 3 | 1 | assets |
-| `climb/treeSegments` | Game/Climb/TreeBackdrop.swift (TreeSegments) | 5 | 3 | assets |
+| `climb/treeBackdrop` | Game/Climb/TreeBackdrop.swift | 7 | 0 | **clouds/cloudsArt**, clouds/skyFrame |
+| `climb/treeManifest` | Game/Climb/TreeBackdrop.swift (TreeManifest) | 3 | 0 | assets |
+| `climb/treeSegments` | Game/Climb/TreeBackdrop.swift (TreeSegments) | 5 | 0 | **assets** |
 
 ### climbReading: Level 2's reading
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `climbReading/climbReading` | Game/ClimbReading/ClimbReading.swift | 23 | 22 | config/phonicsSettings, fx/starOrbs, fx/wandStream, pool/phraseChoice, pool/phraseSettings, quest/story, reading/readAlong, reading/readingTurn, reading/sentenceSign |
+| `climbReading/climbReading` | Game/ClimbReading/ClimbReading.swift | 23 | 0 | config/phonicsSettings, **fx/starOrbs**, **fx/wandStream**, pool/phraseChoice, **pool/phrasePool**, **pool/phrases**, **pool/phraseSettings**, quest/story, **reading/orbGlyphs**, **reading/readAlong**, **reading/readingTurn**, **reading/sentenceSign** |
 | `climbReading/climbSentence` | Game/ClimbReading/ClimbSentences.swift (ClimbSentence) | 6 | 0 | **climb/perchColor**, climb/perchLook, **pool/phrase**, **pool/phraseChoice**, pool/skySight, **reading/markedSentence**, **reading/wordPick** |
 | `climbReading/climbSentences` | Game/ClimbReading/ClimbSentences.swift | 5 | 0 | **climb/perchLook**, reading/markedSentence |
 | `climbReading/climbStop` | Game/ClimbReading/ClimbSentences.swift (ClimbStop) | 3 | 0 | climb/perchLook |
-| `climbReading/clueChallenge` | Game/ClimbReading/ClueChallenge.swift | 25 | 21 | quest/story, reading/readingTurn |
+| `climbReading/clueChallenge` | Game/ClimbReading/ClueChallenge.swift | 25 | 0 | **actors/sidekick**, **actors/starFace**, quest/story, **reading/readingTurn** |
 | `climbReading/clueProtocols` | Game/ClimbReading/ClueProtocols.swift | 3 | 0 | climb/perchLook, pool/skySight |
-| `climbReading/confirmPulse` | Game/ClimbReading/ConfirmPulse.swift | 8 | 6 |  |
-| `climbReading/guideOrb` | Game/ClimbReading/GuideOrb.swift | 18 | 13 | **climb/perchColor**, fx/effects, fx/spectacleProtocols, quest/story |
+| `climbReading/confirmPulse` | Game/ClimbReading/ConfirmPulse.swift | 8 | 0 | **actors/sidekick**, **actors/starFace** |
+| `climbReading/guideOrb` | Game/ClimbReading/GuideOrb.swift | 18 | 0 | **climb/perchColor**, fx/effects, fx/spectacleProtocols, quest/story |
 | `climbReading/readingCast` | Game/ClimbReading/ClueProtocols.swift (ReadingCast) | 3 | 0 | actors/player, actors/sidekick, config/audioMix, fx/effects, fx/spectacleProtocols |
 
 ### clouds: Level 3 and the castle
@@ -375,7 +375,7 @@ What modules read from other game modules while they load (top-level code; every
 | `app/autoFiller` | App/AutoFiller.swift | 4 | 0 | **reading/gapSentence**, **reading/phonicsChallenge**, reading/readingTurn |
 | `app/autoReader` | App/AutoReader.swift | 4 | 0 | fx/wandStream, **reading/readAlong**, **reading/sentenceSign** |
 | `app/autopilots` | App/StoryAutopilot.swift (Autopilots) | 1 | 0 | world/level |
-| `app/climbAutopilot` | App/ClimbAutopilot.swift | 8 | 6 | game |
+| `app/climbAutopilot` | App/ClimbAutopilot.swift | 8 | 0 | **climb/climbCourse**, **climb/climbPilot**, **climb/fallback**, **climb/perch**, **climb/pilotTarget**, **climb/pipWings**, **climbReading/climbReading**, **config/controls**, **game**, **quest/climbStory**, **quest/story**, **reading/sentenceSign**, **world/levelExit** |
 | `app/cloudsAutopilot` | App/CloudsAutopilot.swift | 8 | 0 | **clouds/cloudCourse**, **clouds/cloudsStory**, **clouds/dragon**, **config/controls**, game, **quest/story**, **reading/gapSentence**, **reading/phonicsChallenge** |
 | `app/demo/audioDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/fxDemo` | — (not a port) | 1 | 0 | **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/orbDoor**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, **fx/wandStream** |

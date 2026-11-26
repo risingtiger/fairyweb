@@ -86,14 +86,20 @@ describe('Autopilots', () => {
     expect(log).toEqual(['[autopilot] the seam-test level (story "seam") has no autopilot yet: play it by hand'])
   })
 
+  test('the tree has ClimbAutopilot', () => {
+    expect(Autopilots.make(Tree.tree(), false)).not.toBeNull()
+    expect(log).toEqual(['[autopilot] on (the tall tree)'])
+    expect(Autopilots.make(Tree.tree(), true)).not.toBeNull()
+    expect(log[1]).toBe('[autopilot] on (the tall tree) (pausing at beats)')
+  })
+
   test('the clouds and the castle have CloudsAutopilot', () => {
     expect(Autopilots.make(Clouds.clouds(), false)).not.toBeNull()
     expect(Autopilots.make(Clouds.castle(), true)).not.toBeNull()
     expect(log).toEqual(['[autopilot] on (the clouds)', '[autopilot] on (the clouds) (pausing at beats)'])
   })
 
-  test.todo('the tree and the dragons have theirs (needs ClimbAutopilot, DragonsAutopilot)', () => {
-    expect(Autopilots.make(Tree.tree(), false)).not.toBeNull()
+  test.todo('the dragons have theirs (needs DragonsAutopilot)', () => {
     expect(Autopilots.make(Dragons.dragons(), false)).not.toBeNull()
     expect(Autopilots.make(Dragons.dragonBoss(), false)).not.toBeNull()
   })
@@ -248,6 +254,7 @@ describe('StoryAutopilot', () => {
     expect(down(input, Action.right)).toBe(false)
   })
 
+  // A step of driving allocates nothing: tests/app/autopilotAllocation.alone.ts (a process of its own).
   // AutoReader's timings run in tests/app/host.mocked.ts ("AutoReader"), on a stand-in sign.
 })
 

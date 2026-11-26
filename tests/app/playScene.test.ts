@@ -1,5 +1,5 @@
 // PlayScene (PlayScene.swift; LevelSeamTests.swift's `testTheSceneSwapsToTheNextLevelOnceSheHasFloatedAWhile`).
-// The game is a stand-in where the scene only hands it on; what needs `Game`'s own bodies is a todo.
+// The game is a stand-in where the scene only hands it on; the level seam runs the real tall tree.
 import { describe, expect, test } from 'bun:test'
 import * as FrameDriver from '../../src/engine/core/frameDriver'
 import * as GameLoop from '../../src/engine/core/gameLoop'
@@ -9,6 +9,8 @@ import * as Assets from '../../src/game/assets'
 import * as Game from '../../src/game/game'
 import * as Story from '../../src/game/quest/story'
 import * as Meadow from '../../src/game/world/meadow'
+import * as Tree from '../../src/game/world/tree'
+import * as TreeFoot from '../../src/game/world/treeFoot'
 import * as HudModel from '../../src/hud/hudModel'
 import * as LaunchOptions from '../../src/app/launchOptions'
 import * as PlayScene from '../../src/app/playScene'
@@ -71,11 +73,11 @@ describe('PlayScene', () => {
     expect(r.renderScale).toBe(0.75)
   })
 
-  test.todo('the scene swaps to the next level once she has floated a while (needs Game, LevelExit, HudModel)', () => {
+  test('the scene swaps to the next level once she has floated a while', () => {
     // LevelSeamTests' version opens a seam-test level's door and floats her between worlds; on the web
-    // the meadow's own exit is used the same way.
+    // the tall tree's own exit (placed by its story) is used the same way, and the next level is its foot.
     const hud = HudModel.create()
-    const game = Game.create(Meadow.meadow(), Assets.headless(), hud)
+    const game = Game.create(Tree.tree(), Assets.headless(), hud)
     const scene = PlayScene.create(game, hud, null, LaunchOptions.create(''))
     const loop = GameLoop.create()
     const exit = game.exit
@@ -93,7 +95,7 @@ describe('PlayScene', () => {
     exit.state = 6 // LevelExit.State.between
     exit.stateTime = 0
     let made = 0
-    const next = Game.create(Meadow.meadow(), Assets.headless(), null)
+    const next = Game.create(TreeFoot.treeFoot(), Assets.headless(), null)
     PlayScene.queueNextLevel(scene, false, () => {
       made += 1
       return next

@@ -4,11 +4,15 @@
 //
 // Each case leans on other packages (the pool's MarkedSentence, GapRules, PhrasePool; the climb's
 // sentences; the HUD model; and the level harnesses, which drive a whole story), so each is
-// `test.todo`, naming what it waits for. The level cases' harnesses (StoryHarness,
-// ClimbReadingHarness, CloudsHarness) and the AutoFiller / AutoReader autopilots are not ported yet:
-// their bodies are written against the shape they will need and kept as the Swift steps. The
-// clouds' cases run on tests/game/clouds/harness.ts (Swift's CloudsHarness).
+// `test.todo`, naming what it waits for. The tree's case runs on climbReadingHarness.ts, the clouds'
+// cases on tests/game/clouds/harness.ts (Swift's CloudsHarness); the others are kept as the Swift steps.
 import { expect, test } from 'bun:test'
+import * as GameLoop from '../../../src/engine/core/gameLoop'
+import * as Pointer from '../../../src/engine/input/pointer'
+import * as AutoFiller from '../../../src/app/autoFiller'
+import * as ClimbReading from '../../../src/game/climbReading/climbReading'
+import * as ReadingTurn from '../../../src/game/reading/readingTurn'
+import { climbReadingHarness, held, step as climbStep, stop, until } from '../climbReading/climbReadingHarness'
 import * as ClimbSentences from '../../../src/game/climbReading/climbSentences'
 import * as PhonicsSettings from '../../../src/game/config/phonicsSettings'
 import * as Phrase from '../../../src/game/pool/phrase'
@@ -20,8 +24,6 @@ import * as Phrases from '../../../src/game/pool/phrases'
 import * as GapRules from '../../../src/game/reading/gapRules'
 import * as MarkedSentence from '../../../src/game/reading/markedSentence'
 import * as HudModel from '../../../src/hud/hudModel'
-import * as GameLoop from '../../../src/engine/core/gameLoop'
-import * as Pointer from '../../../src/engine/input/pointer'
 import * as CloudsStory from '../../../src/game/clouds/cloudsStory'
 import * as PhonicsChallenge from '../../../src/game/reading/phonicsChallenge'
 import * as SentenceSign from '../../../src/game/reading/sentenceSign'
@@ -156,11 +158,31 @@ test.todo('skipping the gaps way counts every word as read (needs StoryHarness: 
 // fillGaps; walkToElf; skipToToss; until .fly; quest.skipReading; one step: the party, stars ==
 // goal, gaps.gapsLeft == 0; within 20 s the quest leads on.
 
-test.todo('a tree stop can fill the gaps (needs ClimbReadingHarness, AutoFiller: not ported; climbReading/climbReading)')
-// settings.mode = .fillGaps on reading.turn; landedOnStop(0); within 2 s turn.phase .fly while the
-// stop is .read and the stage holds her; AutoFiller (ok: reading.grownUpOk) until the stop's
-// .arrivals within 60 s; gaps.filled == the sentence's pieces(grouped: false).count; the last
-// stars event is (words, words); the words dissolve.
+test('a tree stop can fill the gaps', () => {
+  const h = climbReadingHarness()
+  const settings = PhonicsSettings.create()
+  PhonicsSettings.setMode(settings, 'fillGaps')
+  ReadingTurn.setSettings(h.reading.turn, settings)
+  ClimbReading.landedOnStop(h.reading, 0)
+  expect(until(h, 2, () => h.reading.turn.phase === 'fly')).toBe(true)
+  expect(stop(h, 0).phase).toBe('read') // held for reading while the letters fly
+  expect(held(h.stage)).toBe(true)
+  const filler = AutoFiller.create()
+  const aim = Pointer.createPointerAim()
+  let now = 0
+  let left = Math.trunc(60 / GameLoop.dt)
+  while (left > 0 && stop(h, 0).phase !== 'arrivals') {
+    now += GameLoop.dt
+    const aimed = AutoFiller.fill(filler, h.reading.turn, GameLoop.dt, now, () => ClimbReading.grownUpOk(h.reading), () => {}, aim)
+    climbStep(h, 1, aimed ? aim : null)
+    left -= 1
+  }
+  expect(stop(h, 0).phase).toBe('arrivals') // filled in and read: the perches come in
+  const read = ClimbReading.sentence(h.reading, 0)
+  expect(h.reading.turn.gaps.filled).toBe(MarkedSentence.piecesFrom(read.pieces, false).length)
+  expect(h.events.stars.at(-1)).toEqual({ count: read.words.length, goal: read.words.length })
+  expect(ReadingTurn.signVisible(h.reading.turn) && h.reading.turn.gaps.sign.presence > 0.99).toBe(false) // the words dissolve
+})
 
 /** Lands her on the cloud before the first challenge's and hops her on to it. */
 function hopToFirstChallenge(h: Clouds_.CloudsHarness): void {

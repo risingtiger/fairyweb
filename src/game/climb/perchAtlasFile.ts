@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Climb/AtlasPerchPainter.swift (PerchAtlasFile)
-// SKELETON: signatures only
 import type * as Assets from '../assets'
-import { notPorted } from '../notPorted'
 
 /** A perch's walkable line inside its frame, pixels. */
 export type Surface = {
@@ -44,6 +42,47 @@ export type PerchAtlasFile = {
  * h, anchor, surface? } } }`). `json` is the file's parsed value (`Assets.Atlas.json`); Swift
  * decodes the raw `Data` straight into this type. Load time.
  */
-export function decode(_json: Assets.Json): PerchAtlasFile | null {
-  return notPorted('PerchAtlasFile.decode')
+export function decode(json: Assets.Json): PerchAtlasFile | null {
+  if (!isObject(json)) return null
+  const image = field(json, 'image')
+  const entries = field(json, 'frames')
+  if (typeof image !== 'string' || !isObject(entries)) return null
+  const frames = new Map<string, Frame>()
+  for (const name of Object.keys(entries)) {
+    const f = frame(entries[name])
+    if (f === null) return null
+    frames.set(name, f)
+  }
+  return { image, frames }
+}
+
+type JsonObject = { readonly [key: string]: Assets.Json }
+
+function isObject(json: Assets.Json): json is JsonObject {
+  return typeof json === 'object' && json !== null && !Array.isArray(json)
+}
+
+/** A key's value, or null when it is absent. */
+function field(o: JsonObject, key: string): Assets.Json {
+  return key in o ? o[key] : null
+}
+
+/** One frame's entry, or null if it hasn't the shape (Swift's decoder then fails the whole file). */
+function frame(e: Assets.Json): Frame | null {
+  if (!isObject(e)) return null
+  const x = field(e, 'x')
+  const y = field(e, 'y')
+  const w = field(e, 'w')
+  const h = field(e, 'h')
+  const anchor = field(e, 'anchor')
+  if (typeof x !== 'number' || typeof y !== 'number' || typeof w !== 'number' || typeof h !== 'number') return null
+  if (!Array.isArray(anchor) || !anchor.every((v: Assets.Json) => typeof v === 'number')) return null
+  const s = field(e, 'surface')
+  if (s === null) return { x, y, w, h, anchor: (anchor as number[]).slice(), surface: null }
+  if (!isObject(s)) return null
+  const left = field(s, 'left')
+  const right = field(s, 'right')
+  const sy = field(s, 'y')
+  if (typeof left !== 'number' || typeof right !== 'number' || typeof sy !== 'number') return null
+  return { x, y, w, h, anchor: (anchor as number[]).slice(), surface: { left, right, y: sy } }
 }

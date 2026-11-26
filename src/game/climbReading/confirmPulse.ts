@@ -1,13 +1,14 @@
 // Port of FairyWings/Game/ClimbReading/ConfirmPulse.swift
-// SKELETON: signatures only
 import { closed } from '../../engine/core/closedRange'
+import { f32, f32Add, f32Sub, lerp } from '../../engine/core/math'
 import * as ParticlePool from '../../engine/fx/particlePool'
 import * as Color from '../../engine/render/color'
-import type * as Quads from '../../engine/render/quads'
-import { Shape } from '../../engine/render/shape'
+import * as Quads from '../../engine/render/quads'
+import { Blend, Shape } from '../../engine/render/shape'
+import * as Sidekick from '../actors/sidekick'
+import * as StarFace from '../actors/starFace'
 import type * as ClueProtocols from './clueProtocols'
-import type * as ReadingCast from './readingCast'
-import { notPorted } from '../notPorted'
+import * as ReadingCast from './readingCast'
 
 /** Tunables (DESIGN §6.2.9). */
 export const Tuning = {
@@ -70,35 +71,100 @@ export type ConfirmPulse = {
   time: number
   /** Washes begun so far (0…3). */
   washes: number
-  // + private state
+  // Private state (this module only).
+  candidate: ClueProtocols.ClueCandidate | null
+  /** Where her feet are (latest step), world units: the rings spread from here. */
+  feetX: number
+  feetY: number
+  previousFeetX: number
+  previousFeetY: number
 }
 
 /** Load time. */
-export function create(_cast: ReadingCast.ReadingCast): ConfirmPulse {
-  return notPorted('ConfirmPulse.create')
+export function create(cast: ReadingCast.ReadingCast): ConfirmPulse {
+  return { cast, active: false, time: 0, washes: 0, candidate: null, feetX: 0, feetY: 0, previousFeetX: 0, previousFeetY: 0 }
 }
 
 /** The perch's glow `t` seconds in: three soft washes (0 → 1 → 0), then 0. (Swift's static `glow(at:)`.) */
-export function glow(_t: number): number {
-  return notPorted('ConfirmPulse.glow')
+export function glow(t: number): number {
+  if (!(t > 0 && t < f32(Tuning.duration))) return 0
+  const s = Math.sin(Tuning.pulses * Math.PI * t / Tuning.duration)
+  return s * s
 }
 
-/** When wash `k` (0…2) begins, seconds. */
-export function washStart(_k: number): number {
-  return notPorted('ConfirmPulse.washStart')
+/** When wash `k` (0…2) begins, seconds (a `Float`, as the Swift: the wash clock is compared with it). */
+export function washStart(k: number): number {
+  return f32(f32(k * f32(Tuning.duration)) / Tuning.pulses)
 }
 
 /** The right perch was landed on: off it goes (chimes, Twinkle, the first wash and ring). Event time. */
-export function start(_pulse: ConfirmPulse, _candidate: ClueProtocols.ClueCandidate): void {
-  return notPorted('ConfirmPulse.start')
+export function start(pulse: ConfirmPulse, candidate: ClueProtocols.ClueCandidate): void {
+  const old = pulse.candidate
+  if (old !== null && old !== candidate) old.setGlow(0)
+  pulse.candidate = candidate
+  pulse.active = true
+  pulse.time = 0
+  pulse.washes = 0
+  const p = pulse.cast.player
+  pulse.feetX = p.x
+  pulse.feetY = p.y
+  pulse.previousFeetX = p.x
+  pulse.previousFeetY = p.y
+  ReadingCast.play(pulse.cast, 'star')
+  ReadingCast.play(pulse.cast, 'collect')
+  Sidekick.react(pulse.cast.star, StarFace.StarFace.spin, Tuning.spinFor, StarFace.StarFace.cheer, Tuning.cheerFor)
+  wash(pulse)
 }
 
 /** One step: the washes, the rings, the perch's glow. Frame path. */
-export function update(_pulse: ConfirmPulse, _dt: number): void {
-  return notPorted('ConfirmPulse.update')
+export function update(pulse: ConfirmPulse, dt: number): void {
+  if (!pulse.active) return
+  pulse.time = f32Add(pulse.time, dt)
+  pulse.previousFeetX = pulse.feetX
+  pulse.previousFeetY = pulse.feetY
+  const p = pulse.cast.player
+  pulse.feetX = p.x
+  pulse.feetY = p.y
+  while (pulse.washes < Tuning.pulses && pulse.time >= washStart(pulse.washes)) wash(pulse)
+  pulse.candidate?.setGlow(glow(pulse.time))
+  if (pulse.time >= f32(f32(Tuning.duration) + f32(Tuning.ringLife))) {
+    pulse.active = false
+    pulse.candidate?.setGlow(0)
+    pulse.candidate = null
+  }
 }
 
+const WASH = Color.rgb(255, 240, 190)
+const RING = Color.rgb(255, 226, 120)
+const RING_INNER = Color.rgb(255, 250, 235)
+
 /** The rings spreading from her feet and the soft column of light over the perch. Frame path. */
-export function draw(_pulse: ConfirmPulse, _r: Quads.Quads, _alpha: number): void {
-  return notPorted('ConfirmPulse.draw')
+export function draw(pulse: ConfirmPulse, r: Quads.Quads, alpha: number): void {
+  if (!pulse.active) return
+  const fx = lerp(pulse.previousFeetX, pulse.feetX, alpha)
+  const fy = lerp(pulse.previousFeetY, pulse.feetY, alpha)
+  const g = glow(pulse.time)
+  if (g > 0.01) {
+    Quads.beginGlowLayer(r)
+    Quads.shape(r, Shape.glow, fx, fy - 0.35 * Tuning.washHeight, Tuning.washWidth, Tuning.washHeight, WASH, 0.55 * g,
+      Blend.alpha, 0)
+    Quads.endGlowLayer(r)
+  }
+  for (let k = 0; k < pulse.washes; k++) {
+    const age = f32Sub(pulse.time, washStart(k))
+    if (!(age >= 0 && age < f32(Tuning.ringLife))) continue
+    const u = age / Tuning.ringLife
+    const e = 1 - (1 - u) * (1 - u)
+    const w = lerp(80, Tuning.ringSize, e)
+    Quads.shape(r, Shape.ring, fx, fy, w, w * Tuning.ringFlat, RING, 0.9 * (1 - u), Blend.alpha, 0.07)
+    const w2 = 0.7 * w
+    Quads.shape(r, Shape.ring, fx, fy, w2, w2 * Tuning.ringFlat, RING_INNER, 0.8 * (1 - u), Blend.additive, 0.06)
+  }
+}
+
+/** A wash begins: a fountain of sparkles from her feet (a big one first). */
+function wash(pulse: ConfirmPulse): void {
+  ParticlePool.spray(pulse.cast.effects.particles, pulse.feetX, pulse.feetY, Tuning.fountain,
+    pulse.washes === 0 ? 1 : Tuning.laterFountain)
+  pulse.washes += 1
 }

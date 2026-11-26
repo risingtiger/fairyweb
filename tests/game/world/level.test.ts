@@ -21,6 +21,13 @@ import * as Dragons from '../../../src/game/world/dragons'
 import * as Level from '../../../src/game/world/level'
 import * as LevelRegistry from '../../../src/game/world/levelRegistry'
 import * as Meadow from '../../../src/game/world/meadow'
+import * as Tree from '../../../src/game/world/tree'
+import * as TreeFoot from '../../../src/game/world/treeFoot'
+import * as ClimbLayout from '../../../src/game/climb/climbLayout'
+import * as ClimbPlayfield from '../../../src/game/climb/climbPlayfield'
+import * as PerchMetrics from '../../../src/game/climb/perchMetrics'
+import * as TreeArt from '../../../src/game/climb/treeArt'
+import * as FinaleStory from '../../../src/game/quest/finaleStory'
 import * as SkyIsland from '../../../src/game/world/skyIsland'
 import { readIndex } from '../../assets/files'
 
@@ -59,7 +66,10 @@ describe('WorldAndPrizesTests (level)', () => {
     expect(m.elfFacing).toBe(-1)
     expect(m.charms.map((c) => c.style)).toEqual(['purple', 'rainbow'])
   })
-  test.todo('LevelRegistry.first() is the meadow and next(meadow) the tree (needs every level built: the tree\'s layout needs climbReading/climbSentences.forkLooks)')
+  test('LevelRegistry.first() is the meadow and next(meadow) the tree', () => {
+    expect(LevelRegistry.first().id).toBe('meadow')
+    expect(LevelRegistry.next(Meadow.meadow())?.id).toBe('tree') // the tall tree follows the meadow
+  })
 })
 
 describe('the levels, number for number against their Swift files', () => {
@@ -132,7 +142,35 @@ describe('the levels, number for number against their Swift files', () => {
     expect(boss.sheets).toBe(d.sheets)
   })
 
-  test.todo('the tall tree and its foot (Tree.swift, TreeFoot.swift: needs climbReading/climbSentences.forkLooks for the layout)')
+  test('the tall tree and its foot (Tree.swift, TreeFoot.swift)', () => {
+    const t = Tree.tree()
+    expect([t.id, t.world, t.story, t.restY, t.playerFacing, t.elfFacing, t.hasElf]).toEqual(['tree', 'tree', 'climb', -335, 1, -1, true])
+    expect(t.skyColor).toEqual(Color.rgb(30, 148, 251))
+    expect(t.layers.map((l) => [l.image, l.subdirectory, l.scale, l.top, l.factorX, l.factorY, l.fadeTop, l.isGround])).toEqual([
+      ['sky', 'scenes/meadow', 1080 / 724, -875, 0.04, 0.06, 120, false],
+      ['ground', 'scenes/meadow', 1.474, -366 * 1.474, 1, 1, 0, true]])
+    expect([t.playerStart, t.elfStart]).toEqual([ClimbPlayfield.start, ClimbPlayfield.pipStart])
+    expect([t.exit.placement, t.exit.swing, t.exit.period, t.exit.arriveDrop, t.exit.arriveTime, t.exit.reach]).toEqual(
+      ['story', Tree.TreeExit.swing, Tree.TreeExit.period, 700, 2, Tree.TreeExit.reach])
+    expect([t.startWings, t.flight, t.worldCeiling]).toEqual([['purple'], FlightAbility.tallTree, FlightAbility.tallTree.ceiling])
+    expect(t.cameraTopLimit).toBe(ClimbLayout.cameraTopLimit(Tree.climbLayoutTree()))
+    expect([t.playfield?.lowerBound, t.playfield?.upperBound]).toEqual([ClimbPlayfield.left, ClimbPlayfield.right])
+    // Required on the web (Swift: optional), except Level 3's sky things and the pictures.
+    expect(t.textures.map((a) => [a.name, a.folder, a.isOptional])).toEqual(TreeArt.segments.map((n) => [n, 'scenes/tree', false]))
+    expect(t.sheets.map((a) => [a.name, a.folder, a.isOptional])).toEqual([['pip-wings', 'sprites/pip-wings', false]])
+    expect(t.atlases.slice(0, 3).map((a) => [a.name, a.isOptional])).toEqual([['perches', false], ['extras', false], ['sky-things', true]])
+    expect(t.dataFiles.map((a) => [a.name, a.folder])).toEqual([['tree', 'scenes/tree']])
+    expect(Tree.TreeExit.scale).toBe(ClimbLayout.Tuning.exitScale)
+    expect(Tree.TreeExit.reach).toBe(PerchMetrics.of('leaf', ClimbLayout.Tuning.exitScale).walkWidth / 2)
+    expect([Tree.TreeExit.swing, Tree.TreeExit.period]).toEqual([PerchMetrics.of('leaf').sway, PerchMetrics.of('leaf').swayPeriod])
+    const f = TreeFoot.treeFoot()
+    expect([f.id, f.world, f.story, f.restY, f.playerFacing, f.elfFacing, f.hasElf]).toEqual(
+      ['treeFoot', 'tree', 'finale', FinaleStory.Tuning.viewY, 1, -1, true])
+    expect([f.skyColor, f.layers, f.textures, f.sheets, f.dataFiles]).toEqual([t.skyColor, t.layers, t.textures, t.sheets, t.dataFiles])
+    expect([f.playerStart, f.elfStart]).toEqual([{ x: FinaleStory.Tuning.landX, y: FinaleStory.Tuning.startY }, ClimbPlayfield.pipStart])
+    expect([f.exit.swing, f.exit.period, f.startWings]).toEqual([0, 1, ['purple']])
+    expect(f.atlases.map((a) => [a.name, a.isOptional])).toEqual([['sky-things', true]])
+  })
 })
 
 describe('LevelRegistry', () => {
