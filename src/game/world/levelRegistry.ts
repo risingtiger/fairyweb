@@ -1,7 +1,4 @@
 // Port of FairyWings/Game/World/LevelRegistry.swift
-// SKELETON: signatures only
-// (the two lists are ported in full)
-import { notPorted } from '../notPorted'
 import * as Clouds from './clouds'
 import * as Dragons from './dragons'
 import type * as Level from './level'
@@ -41,19 +38,26 @@ let shortcutsMade: readonly Level.Level[] | null = null
 
 /** What the grown-ups panel calls a level ("Level 1: The meadow" …; its id for an unknown one). */
 export function title(level: Level.Level): string {
-  void level
-  return notPorted('LevelRegistry.title')
+  switch (level.id) {
+    case 'meadow': return 'Level 1: The meadow'
+    case 'tree': return 'Level 2: The tall tree'
+    case 'treeFoot': return 'Level 2: Pip gets his wings'
+    case 'clouds': return 'Level 3: Across the clouds'
+    case 'castle': return "Level 4: Twinkle's castle"
+    case 'dragons': return 'Level 4: The dragon fights'
+    case 'dragonBoss': return 'Level 4: The final dragon'
+    default: return level.id
+  }
 }
 
 /** Where the game starts. */
 export function first(): Level.Level {
-  return notPorted('LevelRegistry.first')
+  return all()[0]!
 }
 
 /** The level after `level`, or null when it's the last one. Swift `next(after:)`. */
 export function next(level: Level.Level): Level.Level | null {
-  void level
-  return notPorted('LevelRegistry.next')
+  return nextIn(level, all())
 }
 
 /**
@@ -61,12 +65,12 @@ export function next(level: Level.Level): Level.Level | null {
  * there at all. Swift `next(after:in:)`.
  */
 export function nextIn(level: Level.Level, levels: readonly Level.Level[]): Level.Level | null {
-  void [level, levels]
-  return notPorted('LevelRegistry.nextIn')
+  const i = levels.findIndex((l) => l.id === level.id)
+  if (i < 0 || i + 1 >= levels.length) return null
+  return levels[i + 1]!
 }
 
 /** A level by id (in `all` or `shortcuts`), or null. */
 export function level(id: string): Level.Level | null {
-  void id
-  return notPorted('LevelRegistry.level')
+  return [...all(), ...shortcuts()].find((l) => l.id === id) ?? null
 }

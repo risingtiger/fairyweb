@@ -1,8 +1,6 @@
 // Port of FairyWings/Game/Adapters/CeremonyAdapters.swift (CeremonyWardrobe)
-// SKELETON: signatures only
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
-import { notPorted } from '../notPorted'
-import type * as Wings from '../prizes/wings'
+import * as Wings from '../prizes/wings'
 
 /** The flash fades at this rate per second. */
 export const flashFade = 2
@@ -21,23 +19,25 @@ export type CeremonyWardrobe = {
  * Defaults: flash 0.
  */
 export function create(wings: Wings.Wings): CeremonyWardrobe {
-  void wings
-  return notPorted('CeremonyWardrobe.init')
+  return { wings, flash: 0 }
 }
 
 export function celebrate(wardrobe: CeremonyWardrobe, on: boolean): void {
-  void [wardrobe, on]
-  return notPorted('CeremonyWardrobe.celebrate')
+  Wings.celebrate(wardrobe.wings, on)
 }
 
 /** One step: the flash fades. */
 export function update(wardrobe: CeremonyWardrobe, dt: number): void {
-  void [wardrobe, dt]
-  return notPorted('CeremonyWardrobe.update')
+  wardrobe.flash = Math.max(0, wardrobe.flash - flashFade * dt)
 }
 
 /** The wardrobe as the ceremony's `CeremonyWings` (the conformance; its `flash` reads and writes this record's). Load time. */
 export function ceremonyWings(wardrobe: CeremonyWardrobe): SpectacleProtocols.CeremonyWings {
-  void wardrobe
-  return notPorted('CeremonyWardrobe.ceremonyWings')
+  return {
+    celebrate: (on) => celebrate(wardrobe, on),
+    flash: () => wardrobe.flash,
+    setFlash: (value) => {
+      wardrobe.flash = value
+    },
+  }
 }

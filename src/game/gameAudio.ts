@@ -1,22 +1,29 @@
 // Port of FairyWings/Game/Assets.swift (GameAudio)
-// SKELETON: signatures only
-import type * as AudioMixer from '../engine/audio/audioMixer'
-import type * as MusicPlayer from '../engine/audio/musicPlayer'
-import type * as SoundBank from '../engine/audio/soundBank'
-import type * as VoiceQueue from '../engine/audio/voiceQueue'
-import type * as SoundBankPlayer from './adapters/soundBankPlayer'
-import type * as AudioMix from './config/audioMix'
-import { notPorted } from './notPorted'
+import * as AudioMixer from '../engine/audio/audioMixer'
+import * as MusicPlayer from '../engine/audio/musicPlayer'
+import * as SoundBank from '../engine/audio/soundBank'
+import * as VoiceQueue from '../engine/audio/voiceQueue'
+import * as SoundBankPlayer from './adapters/soundBankPlayer'
+import * as BattleTalk from './battle/battleTalk'
+import * as CastleTalk from './clouds/castleTalk'
+import * as AudioMix from './config/audioMix'
 
 /**
  * The game's sound: the engine's mixer with its three buses, the sound effects, the music
  * playlist and the elf's voice (spec 12), set up with `AudioMix`.
  *
- * Made once at boot, before the first tap (the music player must exist before
- * `AudioMixer.start`, docs/engine/audio.md). `loadVoice` first (the lines are what the child
- * follows), then `loadSounds`; `start` **synchronously inside the first tap's handler**;
- * `update` every displayed frame. Fields the Swift marks `private(set)` are read only outside
- * this module.
+ * The boot, in this order (docs/engine/audio.md):
+ * 1. `create` at page load, before any tap (the music player's elements must exist before
+ *    `AudioMixer.start` blesses them);
+ * 2. `await loadVoice` — every voice line and `music/tracks.json` — before the Play button is
+ *    enabled;
+ * 3. `start` **synchronously inside the Play tap's handler** (no `await` before it): the first
+ *    track starts inside the gesture, which iPadOS needs to let that `<audio>` element play later;
+ * 4. `update` every displayed frame. `loadSounds` runs with the first level's load (`Assets.load`).
+ *
+ * If `start` runs before the playlist is in, the mixer still starts but no track does then; the
+ * music begins from `MusicPlayer.update` once the tracks exist (outside the gesture, so iPadOS may
+ * hold it until the next tap). Fields the Swift marks `private(set)` are read only outside this module.
  */
 export type GameAudio = {
   readonly mixer: AudioMixer.AudioMixer
@@ -26,6 +33,8 @@ export type GameAudio = {
   sounds: SoundBank.SoundBank<AudioMix.SoundName> | null
   /** The same, played by name for the spectacle and the quest. */
   sfx: SoundBankPlayer.SoundBankPlayer | null
+  /** The sound bank's decoding, once `loadSounds` has started it (a later call waits on it). Private. */
+  soundsLoaded: Promise<void> | null
 }
 
 /**
@@ -34,17 +43,22 @@ export type GameAudio = {
  * Defaults: sounds, sfx null.
  */
 export function create(): GameAudio {
-  return notPorted('GameAudio.init')
+  const mixer = AudioMixer.create()
+  const music = MusicPlayer.create(mixer, AudioMix.Music.manifest, AudioMix.Music.folder, AudioMix.Music.seed)
+  const voice = VoiceQueue.create(mixer, music, AudioMix.Voice.folder)
+  return { mixer, music, voice, sounds: null, sfx: null, soundsLoaded: null }
 }
 
 /**
  * Decodes every voice line (spec 12.4: `AudioMix.Voice.all`), the castle's (`CastleTalk.all`)
- * and the dragon fights' (`BattleTalk.all`). Resolves when all are decoded (a missing line is
- * logged and skipped, never a rejection). Boot.
+ * and the dragon fights' (`BattleTalk.all`), and reads the music's playlist (`music/tracks.json`,
+ * which the Swift `MusicPlayer` init read; on the web it is asynchronous). Resolves when all are in
+ * (a missing line is logged and skipped, never a rejection). Await it before enabling the Play
+ * button, so `start` finds the playlist. Boot.
  */
-export function loadVoice(audio: GameAudio): Promise<void> {
-  void audio
-  return notPorted('GameAudio.loadVoice')
+export async function loadVoice(audio: GameAudio): Promise<void> {
+  const lines = [...AudioMix.Voice.all, ...CastleTalk.all, ...BattleTalk.all].map((line) => line.file)
+  await Promise.all([VoiceQueue.preload(audio.voice, lines), MusicPlayer.load(audio.music)])
 }
 
 /**
@@ -54,8 +68,18 @@ export function loadVoice(audio: GameAudio): Promise<void> {
  * manifest is empty.
  */
 export function loadSounds(audio: GameAudio): Promise<void> {
-  void audio
-  return notPorted('GameAudio.loadSounds')
+  if (audio.soundsLoaded === null) audio.soundsLoaded = makeSounds(audio)
+  return audio.soundsLoaded
+}
+
+/** Reads the manifest, makes the bank and its player (silent until decoded), then decodes every take. */
+async function makeSounds(audio: GameAudio): Promise<void> {
+  const manifest = await SoundBank.manifest(AudioMix.soundsManifest, AudioMix.soundsFolder)
+  if (manifest.size === 0) console.log('GameAudio: sounds/sounds.json is missing or unreadable; using default take names')
+  const bank = SoundBank.create(audio.mixer, AudioMix.soundSpecs(manifest), AudioMix.soundsFolder)
+  audio.sounds = bank
+  audio.sfx = SoundBankPlayer.create(bank)
+  await SoundBank.load(bank)
 }
 
 /**
@@ -64,12 +88,12 @@ export function loadSounds(audio: GameAudio): Promise<void> {
  * `onStart`: the web needs no warm-up, docs/engine/audio.md.)
  */
 export function start(audio: GameAudio): void {
-  void audio
-  return notPorted('GameAudio.start')
+  AudioMixer.start(audio.mixer)
+  MusicPlayer.start(audio.music)
 }
 
 /** Every displayed frame: music fades and crossfades, the voice queue (`now`: the sim clock, seconds). */
 export function update(audio: GameAudio, dt: number, now: number): void {
-  void [audio, dt, now]
-  return notPorted('GameAudio.update')
+  MusicPlayer.update(audio.music, dt)
+  VoiceQueue.update(audio.voice, dt, now)
 }

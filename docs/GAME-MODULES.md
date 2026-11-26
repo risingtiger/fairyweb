@@ -8,16 +8,16 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**184 modules, 2096 exported members, 1330 `notPorted` bodies left** (154 modules still marked `// SKELETON`).
+**184 modules, 2099 exported members, 1176 `notPorted` bodies left** (132 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
-| core | 4 | 60 | 50 |
-| world | 15 | 107 | 57 |
+| core | 4 | 61 | 0 |
+| world | 15 | 109 | 0 |
 | actors | 9 | 108 | 0 |
 | prizes | 4 | 41 | 0 |
-| config | 3 | 33 | 8 |
-| adapters | 8 | 46 | 39 |
+| config | 3 | 33 | 0 |
+| adapters | 8 | 46 | 0 |
 | quest | 5 | 135 | 102 |
 | reading | 17 | 256 | 202 |
 | pool | 13 | 151 | 95 |
@@ -92,7 +92,7 @@ What modules read from other game modules while they load (top-level code; every
 
 - `actors/npc`: `actors/elfPose.ElfPose`, `actors/elfPose.allElfPoses`, `actors/elfMove.allElfMoves`
 - `actors/sidekick`: `actors/starFace.StarFace`
-- `assets`: `prizes/wingStyle.all`
+- `assets`: `prizes/wingStyle.all`, `gameAudio.loadSounds()`, `world/level.makeBackground()`
 - `battle/battleArt`: `actors/npc.Tuning`
 - `battle/battleMagic`: `clouds/twinkleFairy.Tuning`
 - `battle/dragonStory`: `clouds/castleVisit.Tuning`, `battle/fightDragon.Tuning`
@@ -114,9 +114,9 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `assets` | Game/Assets.swift | 18 | 12 | prizes/wings, **prizes/wingStyle**, world/level |
-| `game` | Game/Game.swift | 35 | 33 | actors/npc, actors/player, actors/sidekick, adapters/ceremonyFairy, adapters/ceremonyWardrobe, adapters/ceremonyWingCharm, adapters/twinkleReactor, fx/ceremony, fx/effects, fx/objectArt, fx/party, fx/spectacleProtocols, pool/phraseChoice, pool/skySightArt, prizes/flightAbility, prizes/wingCharm, prizes/wings, quest/readingQuest, quest/story, quest/voiceCues, world/leftWall, world/level, world/levelExit, world/obstacleCourse, world/sideWalls, hud/hudModel |
-| `gameAudio` | Game/Assets.swift (GameAudio) | 6 | 5 | adapters/soundBankPlayer, config/audioMix |
+| `assets` | Game/Assets.swift | 19 | 0 | **fx/objectArt**, prizes/wings, **prizes/wingStyle**, **world/assetRef**, **world/level** |
+| `game` | Game/Game.swift | 35 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **adapters/audioAdapters**, **adapters/ceremonyAdapters**, **adapters/ceremonyFairy**, **adapters/ceremonyWardrobe**, **adapters/ceremonyWingCharm**, **adapters/soundBankPlayer**, **adapters/twinkleReactor**, **clouds/cloudsArt**, **clouds/skyAtlas**, config/audioMix, **config/controls**, **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/objectArt**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, pool/phraseChoice, **pool/skySightArt**, prizes/flightAbility, **prizes/wingCharm**, **prizes/wings**, **prizes/wingStyle**, **quest/readingQuest**, **quest/story**, quest/voiceCues, **reading/meadowArt**, **world/leftWall**, **world/level**, **world/levelExit**, **world/obstacleCourse**, **world/sideWalls**, **hud/hudModel** |
+| `gameAudio` | Game/Assets.swift (GameAudio) | 6 | 0 | **adapters/soundBankPlayer**, **battle/battleTalk**, **clouds/castleTalk**, **config/audioMix** |
 | `notPorted` | — (not a port) | 1 | 0 |  |
 
 ### world: levels, the course, the exit
@@ -125,17 +125,17 @@ What modules read from other game modules while they load (top-level code; every
 |---|---|---:|---:|---|
 | `world/assetRef` | Game/World/Level.swift (AssetRef) | 3 | 0 |  |
 | `world/clouds` | Game/World/Clouds.swift | 3 | 0 | **climb/treeArt**, **clouds/castleArt**, **clouds/cloudsArt**, **clouds/cloudsStory**, **clouds/skyDepth**, **pool/skySightArt**, **prizes/flightAbility**, **prizes/wingStyle** |
-| `world/courseDef` | Game/World/Level.swift (CourseDef) | 3 | 1 |  |
+| `world/courseDef` | Game/World/Level.swift (CourseDef) | 3 | 0 |  |
 | `world/dragons` | Game/World/Dragons.swift | 2 | 0 | **battle/battleArt**, **battle/dragonStory**, **clouds/castleArt**, **clouds/cloudsArt**, **pool/skySightArt**, **prizes/wingStyle** |
-| `world/floatingIsland` | Game/World/ObstacleCourse.swift (FloatingIsland) | 9 | 7 |  |
-| `world/leftWall` | Game/World/LeftWall.swift | 7 | 5 | actors/player |
-| `world/level` | Game/World/Level.swift | 15 | 2 | **actors/player**, prizes/flightAbility, quest/story |
-| `world/levelExit` | Game/World/LevelExit.swift | 22 | 17 | actors/player, fx/betweenWorlds, fx/effects, fx/orbDoor, fx/spectacleProtocols, reading/meadowArt |
-| `world/levelRegistry` | Game/World/LevelRegistry.swift | 7 | 5 |  |
+| `world/floatingIsland` | Game/World/ObstacleCourse.swift (FloatingIsland) | 9 | 0 |  |
+| `world/leftWall` | Game/World/LeftWall.swift | 7 | 0 | **actors/player** |
+| `world/level` | Game/World/Level.swift | 17 | 0 | **actors/player**, prizes/flightAbility, quest/story |
+| `world/levelExit` | Game/World/LevelExit.swift | 22 | 0 | **actors/player**, **clouds/cloudsArt**, **fx/betweenWorlds**, **fx/effects**, **fx/orbDoor**, fx/spectacleProtocols, **reading/meadowArt** |
+| `world/levelRegistry` | Game/World/LevelRegistry.swift | 7 | 0 |  |
 | `world/meadow` | Game/World/Meadow.swift | 1 | 0 | **assets**, **clouds/cloudsArt**, **pool/skySightArt**, **quest/readingQuest**, quest/story, **reading/meadowArt** |
-| `world/obstacleCourse` | Game/World/ObstacleCourse.swift | 18 | 11 | actors/player, clouds/skyFrame, reading/meadowArt |
-| `world/sideWalls` | Game/World/SideWalls.swift | 6 | 4 | actors/player |
-| `world/skyIsland` | Game/World/LevelExit.swift (SkyIsland) | 7 | 5 |  |
+| `world/obstacleCourse` | Game/World/ObstacleCourse.swift | 18 | 0 | **actors/player**, **clouds/cloudsArt**, clouds/skyFrame, **reading/meadowArt** |
+| `world/sideWalls` | Game/World/SideWalls.swift | 6 | 0 | **actors/player** |
+| `world/skyIsland` | Game/World/LevelExit.swift (SkyIsland) | 7 | 0 |  |
 | `world/tree` | Game/World/Tree.swift | 3 | 0 | **climb/climbLayout**, **climb/climbPlayfield**, **climb/perchMetrics**, **climb/treeArt**, **climbReading/climbSentences**, **clouds/cloudsArt**, **pool/skySightArt**, **prizes/flightAbility**, **prizes/wingStyle**, **quest/climbStory** |
 | `world/treeFoot` | Game/World/TreeFoot.swift | 1 | 0 | **climb/climbPlayfield**, **clouds/cloudsArt**, **prizes/wingStyle**, **quest/finaleStory** |
 
@@ -166,22 +166,22 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `config/audioMix` | Game/Config/AudioMix.swift | 11 | 1 |  |
+| `config/audioMix` | Game/Config/AudioMix.swift | 11 | 0 |  |
 | `config/controls` | Game/Config/Controls.swift | 8 | 0 |  |
-| `config/phonicsSettings` | Game/Config/PhonicsSettings.swift | 14 | 7 |  |
+| `config/phonicsSettings` | Game/Config/PhonicsSettings.swift | 14 | 0 |  |
 
 ### adapters: the protocol glue
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `adapters/audioAdapters` | Game/Adapters/AudioAdapters.swift | 1 | 1 | quest/voiceCues |
-| `adapters/ceremonyAdapters` | Game/Adapters/CeremonyAdapters.swift | 2 | 2 | fx/spectacleProtocols, fx/starOrbs |
-| `adapters/ceremonyFairy` | Game/Adapters/CeremonyAdapters.swift (CeremonyFairy) | 10 | 9 | actors/player, fx/spectacleProtocols |
-| `adapters/ceremonyKeepsake` | Game/Adapters/CeremonyAdapters.swift (CeremonyKeepsake) | 9 | 8 | actors/player, climb/pipWings, fx/spectacleProtocols |
-| `adapters/ceremonyWardrobe` | Game/Adapters/CeremonyAdapters.swift (CeremonyWardrobe) | 6 | 4 | fx/spectacleProtocols, prizes/wings |
-| `adapters/ceremonyWingCharm` | Game/Adapters/CeremonyAdapters.swift (CeremonyWingCharm) | 9 | 8 | actors/player, fx/spectacleProtocols, prizes/wingCharm |
-| `adapters/soundBankPlayer` | Game/Adapters/AudioAdapters.swift (SoundBankPlayer) | 4 | 3 | config/audioMix, fx/spectacleProtocols |
-| `adapters/twinkleReactor` | Game/Adapters/CeremonyAdapters.swift (TwinkleReactor) | 5 | 4 | actors/sidekick, actors/starFace, fx/spectacleProtocols |
+| `adapters/audioAdapters` | Game/Adapters/AudioAdapters.swift | 1 | 0 | quest/voiceCues |
+| `adapters/ceremonyAdapters` | Game/Adapters/CeremonyAdapters.swift | 2 | 0 | fx/spectacleProtocols, **fx/starOrbs** |
+| `adapters/ceremonyFairy` | Game/Adapters/CeremonyAdapters.swift (CeremonyFairy) | 10 | 0 | **actors/player**, fx/spectacleProtocols |
+| `adapters/ceremonyKeepsake` | Game/Adapters/CeremonyAdapters.swift (CeremonyKeepsake) | 9 | 0 | actors/player, **climb/pipWings**, fx/spectacleProtocols |
+| `adapters/ceremonyWardrobe` | Game/Adapters/CeremonyAdapters.swift (CeremonyWardrobe) | 6 | 0 | fx/spectacleProtocols, **prizes/wings** |
+| `adapters/ceremonyWingCharm` | Game/Adapters/CeremonyAdapters.swift (CeremonyWingCharm) | 9 | 0 | actors/player, fx/spectacleProtocols, **prizes/wingCharm** |
+| `adapters/soundBankPlayer` | Game/Adapters/AudioAdapters.swift (SoundBankPlayer) | 4 | 0 | **config/audioMix**, fx/spectacleProtocols |
+| `adapters/twinkleReactor` | Game/Adapters/CeremonyAdapters.swift (TwinkleReactor) | 5 | 0 | **actors/sidekick**, **actors/starFace**, fx/spectacleProtocols |
 
 ### quest: the Story record and the meadow, climb and finale stories
 

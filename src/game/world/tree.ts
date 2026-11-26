@@ -64,9 +64,9 @@ export const TreeExit = {
  * the foot of the trunk; the climb story (`ClimbStory`) builds the perches, the five reading
  * stops, the finale and the door out.
  *
- * The tree's art is optional (`AssetRef.optional`): until the asset package drops it into
- * the bundle, the story draws a procedural stand-in tree and placeholder perches; once it's
- * there they're used automatically (docs/level2/ART-SLOT-IN.md).
+ * On iOS the tree's art is optional (`AssetRef.optional`): without it the story draws a procedural
+ * stand-in tree and placeholder perches. Those stand-ins are not ported (docs/GAME-MODULES.md
+ * "Stand-ins"), so here the segments, their manifest, the perch atlases and Pip's wings are required.
  *
  * Built on first use (Swift's lazy `static let`; every level is): its camera limit comes from the
  * generated layout.
@@ -108,15 +108,18 @@ function makeTree(): Level.Level {
     cameraTopLimit: ClimbLayout.cameraTopLimit(climbLayoutTree()),
     playfield: closed(ClimbPlayfield.left, ClimbPlayfield.right),
     hasElf: true,
-    textures: TreeArt.segments.map((name: string) => AssetRef.optional(name, TreeArt.sceneFolder)),
-    sheets: [AssetRef.optional(TreeArt.pipWings, TreeArt.pipWingsFolder)],
+    // Required on the web (Swift: `AssetRef.optional`): the procedural tree, the placeholder
+    // perches and Pip's stand-in wings that iOS drew without them are not ported, so a missing file
+    // stops the load with its name instead of leaving the climb without its tree.
+    textures: TreeArt.segments.map((name: string) => AssetRef.create(name, TreeArt.sceneFolder)),
+    sheets: [AssetRef.create(TreeArt.pipWings, TreeArt.pipWingsFolder)],
     atlases: [
-      AssetRef.optional(TreeArt.perches, TreeArt.spriteFolder),
-      AssetRef.optional(TreeArt.extras, TreeArt.spriteFolder),
+      AssetRef.create(TreeArt.perches, TreeArt.spriteFolder),
+      AssetRef.create(TreeArt.extras, TreeArt.spriteFolder),
       // Level 3's puffy clouds and dandelion seed, for the sky and the rescue.
       AssetRef.optional(CloudsArt.things, CloudsArt.folder(CloudsArt.things)),
       ...SkySightArt.pictureAtlases,
     ],
-    dataFiles: [AssetRef.optional(TreeArt.manifest, TreeArt.sceneFolder)],
+    dataFiles: [AssetRef.create(TreeArt.manifest, TreeArt.sceneFolder)],
   })
 }

@@ -16,7 +16,7 @@ import * as Tree from './tree'
  * ("Will you help Pip find Twinkle?"); "Yes" sends them flying off together as the scene
  * fades and blurs out (`FinaleStory`).
  *
- * It's the tall tree's own ground, sky and (optional) art, framed from one spot. Built on first
+ * It's the tall tree's own ground, sky and art, framed from one spot. Built on first
  * use (Swift's lazy `static let`; every level is).
  */
 export function treeFoot(): Level.Level {

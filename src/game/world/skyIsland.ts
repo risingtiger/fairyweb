@@ -1,6 +1,5 @@
 // Port of FairyWings/Game/World/LevelExit.swift (SkyIsland)
-// SKELETON: signatures only
-import { notPorted } from '../notPorted'
+import { approach, lerp, smooth, TAU } from '../../engine/core/math'
 
 /** Tunables. */
 export const Tuning = {
@@ -55,7 +54,8 @@ export type SkyIsland = {
   time: number
   /** 1 swaying fully … 0 at rest. */
   sway: number
-  // + private state
+  /** Easing to rest (`settle`). */
+  settling: boolean
 }
 
 /**
@@ -63,30 +63,35 @@ export type SkyIsland = {
  * surfaceY.
  */
 export function create(middle: number, swing: number, period: number, surfaceY: number, reach: number = Tuning.reach): SkyIsland {
-  void [middle, swing, period, surfaceY, reach]
-  return notPorted('SkyIsland.init')
+  return {
+    left: middle - reach, right: middle + reach, y: surfaceY, moved: 0, movedY: 0,
+    middle, swing, period, surfaceY, reach, x: middle, prevX: middle, time: 0, sway: 1, settling: false,
+  }
 }
 
 /** Where the centre is `t` seconds into the sway at strength `sway`. */
 export function position(middle: number, swing: number, period: number, sway: number, t: number): number {
-  void [middle, swing, period, sway, t]
-  return notPorted('SkyIsland.position')
+  return middle + swing * sway * Math.sin(TAU * t / period)
 }
 
 /** One step: sway (easing to rest once settling), and remember how far it moved. */
 export function update(island: SkyIsland, dt: number): void {
-  void [island, dt]
-  return notPorted('SkyIsland.update')
+  island.prevX = island.x
+  island.time += dt
+  if (island.settling) island.sway = approach(island.sway, 0, dt / Tuning.settleTime)
+  island.x = position(island.middle, island.swing, island.period, smooth(island.sway), island.time)
+  island.moved = island.x - island.prevX
+  // Swift's computed `left`/`right` (the platform's edges follow the centre).
+  island.left = island.x - island.reach
+  island.right = island.x + island.reach
 }
 
 /** Comes gently to rest. */
 export function settle(island: SkyIsland): void {
-  void island
-  return notPorted('SkyIsland.settle')
+  island.settling = true
 }
 
 /** The centre x to draw at. */
 export function drawX(island: SkyIsland, alpha: number): number {
-  void [island, alpha]
-  return notPorted('SkyIsland.drawX')
+  return lerp(island.prevX, island.x, alpha)
 }

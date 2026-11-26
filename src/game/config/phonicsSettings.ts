@@ -1,6 +1,5 @@
 // Port of FairyWings/Game/Config/PhonicsSettings.swift
-// SKELETON: signatures only
-import { notPorted } from '../notPorted'
+import * as Prefs from '../../engine/core/prefs'
 
 /**
  * The three ways a reading challenge goes (`ReadingTurn` runs any of them, in every level).
@@ -47,8 +46,12 @@ export type PhonicsSettings = {
    * outlines; off, the gaps are empty, so the grown-up says the word as the hint instead.
    */
   readonly outlineGaps: boolean
-  // + private state (whether it is kept in Prefs)
+  /** Kept in `Prefs` (Swift's `store` was given). Private. */
+  readonly stored: boolean
 }
+
+/** The writable view of the record, for this module's setters only. */
+type Mutable = { -readonly [K in keyof PhonicsSettings]: PhonicsSettings[K] }
 
 /**
  * Letters that make one sound together, sounded out as one (tapped, lit and underlined
@@ -78,8 +81,21 @@ export const Key = {
  * strings). Allocation-free: frame path.
  */
 export function soundLength(i: number, count: number, letter: (index: number) => string): number {
-  void [i, count, letter]
-  return notPorted('PhonicsSettings.soundLength')
+  for (let n = 0; n < groupBytes.length; n++) {
+    const g = groupBytes[n]!
+    if (i + g.length > count) continue
+    if (spells(g, i, letter)) return g.length
+  }
+  return 1
+}
+
+/** True if the letters from `i` on are `g` (ASCII, any case): Swift's `asciiValue | 0x20` test. */
+function spells(g: readonly number[], i: number, letter: (index: number) => string): boolean {
+  for (let k = 0; k < g.length; k++) {
+    const b = letter(i + k).charCodeAt(0)
+    if (!(b < 128) || (b | 0x20) !== g[k]) return false
+  }
+  return true
 }
 
 /**
@@ -88,8 +104,16 @@ export function soundLength(i: number, count: number, letter: (index: number) =>
  * Allocates: load or event time.
  */
 export function sounds(word: string, grouped: boolean): SoundSpan[] {
-  void [word, grouped]
-  return notPorted('PhonicsSettings.sounds')
+  const chars = Array.from(word)
+  const letter = (index: number): string => chars[index]!
+  const out: SoundSpan[] = []
+  let i = 0
+  while (i < chars.length) {
+    const take = grouped ? soundLength(i, chars.length, letter) : 1
+    out.push({ first: i, count: take })
+    i += take
+  }
+  return out
 }
 
 /**
@@ -99,31 +123,43 @@ export function sounds(word: string, grouped: boolean): SoundSpan[] {
  * Defaults (nothing stored, or `store` false): mode null; groupSounds false; outlineGaps true.
  */
 export function create(store = false): PhonicsSettings {
-  void store
-  return notPorted('PhonicsSettings.create')
+  if (!store) return { mode: null, groupSounds: false, outlineGaps: true, stored: false }
+  return {
+    mode: storedMode(),
+    groupSounds: Prefs.bool(Key.groupSounds),
+    outlineGaps: Prefs.bool(Key.outlineGaps, true),
+    stored: true,
+  }
+}
+
+/** The mode kept in `Prefs`, or null when none (or not one of the modes) is kept. */
+function storedMode(): ReadingMode | null {
+  const raw = Prefs.string(Key.mode)
+  return allReadingModes.find((m) => m === raw) ?? null
 }
 
 /** The way a level's challenges go: the grown-up's pick, else the level's own way (Swift
  *  `mode(levelDefault:)`, its label appended beside the `mode` field). */
 export function modeLevelDefault(settings: PhonicsSettings, levelDefault: ReadingMode): ReadingMode {
-  void [settings, levelDefault]
-  return notPorted('PhonicsSettings.mode')
+  return settings.mode ?? levelDefault
 }
 
 /** Sets `mode` (the Swift `didSet`: saved under `Key.mode` when kept; null removes it). */
 export function setMode(settings: PhonicsSettings, mode: ReadingMode | null): void {
-  void [settings, mode]
-  return notPorted('PhonicsSettings.setMode')
+  ;(settings as Mutable).mode = mode
+  if (!settings.stored) return
+  if (mode === null) Prefs.remove(Key.mode)
+  else Prefs.setString(Key.mode, mode)
 }
 
 /** Sets `groupSounds` (the Swift `didSet`: saved under `Key.groupSounds` when kept). */
 export function setGroupSounds(settings: PhonicsSettings, on: boolean): void {
-  void [settings, on]
-  return notPorted('PhonicsSettings.setGroupSounds')
+  ;(settings as Mutable).groupSounds = on
+  if (settings.stored) Prefs.setBool(Key.groupSounds, on)
 }
 
 /** Sets `outlineGaps` (the Swift `didSet`: saved under `Key.outlineGaps` when kept). */
 export function setOutlineGaps(settings: PhonicsSettings, on: boolean): void {
-  void [settings, on]
-  return notPorted('PhonicsSettings.setOutlineGaps')
+  ;(settings as Mutable).outlineGaps = on
+  if (settings.stored) Prefs.setBool(Key.outlineGaps, on)
 }
