@@ -22,10 +22,7 @@
 // flags, shapes) are whole numbers, so any difference fails.
 import { beforeAll, describe, expect, test } from 'bun:test'
 import golden from './golden.json'
-import { installCloudsShim } from './cloudsShim'
 import * as Run from './battleRun'
-
-const shimmed = installCloudsShim()
 
 const TOLERANCE = 1e-3
 const POS = 0.02
@@ -109,7 +106,6 @@ let runs: Record<string, Recording> = {}
 
 beforeAll(async () => {
   runs = Run.runAll(await Run.loadArt())
-  if (shimmed) console.log('[battle golden] Glide and HoverLoop are the test shims (clouds not merged yet)')
 })
 
 describe('Level 4 against the Swift', () => {

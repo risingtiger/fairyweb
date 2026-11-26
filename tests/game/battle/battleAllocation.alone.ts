@@ -37,9 +37,6 @@ import * as SpellTrail from '../../../src/game/battle/spellTrail'
 import * as WandTier from '../../../src/game/battle/wandTier'
 import * as SkyAtlas from '../../../src/game/clouds/skyAtlas'
 import * as Effects from '../../../src/game/fx/effects'
-import { installCloudsShim } from './cloudsShim'
-
-installCloudsShim()
 
 const root = `${import.meta.dir}/../../../assets-src`
 const dt = GameLoop.dt
