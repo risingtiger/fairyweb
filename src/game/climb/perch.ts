@@ -1,15 +1,19 @@
 // Port of FairyWings/Game/Climb/Perch.swift
-// SKELETON: signatures only
 // `ClimbPlayfield` and `PerchMetrics` have methods, so they are their own modules beside this one
 // (`climbPlayfield.ts`, `perchMetrics.ts`); the data-only `PerchStability`, `PerchState` and
 // `PerchRole` stay here.
-import type * as ClosedRange from '../../engine/core/closedRange'
+import * as ClosedRange from '../../engine/core/closedRange'
 import { closed } from '../../engine/core/closedRange'
-import type * as AABB from '../../engine/physics/aabb'
+import { clamp, f32, f32Add, f32Sub, lerp, sat, smooth, smoothstep, TAU } from '../../engine/core/math'
+import * as Rng from '../../engine/core/rng'
+import * as Spring from '../../engine/core/spring'
+import * as AABB from '../../engine/physics/aabb'
 import type * as ClueProtocols from '../climbReading/clueProtocols'
+import * as ClimbPlayfield from './climbPlayfield'
+import * as PerchClue from './perchClue'
+import * as PerchKind from './perchKind'
 import type * as PerchLook from './perchLook'
-import type * as PerchMetrics from './perchMetrics'
-import { notPorted } from '../notPorted'
+import * as PerchMetrics from './perchMetrics'
 import type * as SkySight from '../pool/skySight'
 
 /**
@@ -180,7 +184,34 @@ export type Perch = {
    * candidates by identity.
    */
   readonly clue: ClueProtocols.ClueCandidate
-  // + private state
+  // Private state (this module only).
+  /** The picture has started fading (`retirePicture`). */
+  pictureRetired: boolean
+  /** Drift phases, radians. */
+  readonly swayPhase: number
+  readonly bobPhase: number
+  readonly tiltPhase: number
+  /** The puff's springy dip. */
+  readonly dip: Spring.Spring
+  /** Arriving: how far above its spot it starts, and over how long it comes in (seconds). */
+  arriveRise: number
+  arriveFor: number
+  /** It broke and the course hasn't heard yet (`takeBreak`). */
+  brokePending: boolean
+}
+
+/** `Perch` with the fields only this module writes made writable. */
+type Writable = { -readonly [K in keyof Perch]: Perch[K] }
+
+/** Stands in for `clue` for the moment between making a perch and making its clue record. */
+const NO_CLUE: ClueProtocols.ClueCandidate = {
+  look: () => { throw new Error('Perch.clue used before it was made') },
+  surfaceX: () => 0,
+  surfaceY: () => 0,
+  arrived: () => false,
+  gone: () => false,
+  glow: () => 0,
+  setGlow: () => {},
 }
 
 /**
@@ -189,69 +220,121 @@ export type Perch = {
  * UInt32. Event time (allocates).
  */
 export function create(
-  _look: PerchLook.PerchLook,
-  _x: number,
-  _y: number,
-  _stability: PerchStability = 'stable',
-  _role: PerchRole = { kind: 'path', section: 0 },
-  _side = 0,
-  _reach = 0,
-  _scale: number | null = null,
-  _seed = 1,
+  look: PerchLook.PerchLook,
+  x: number,
+  y: number,
+  stability: PerchStability = 'stable',
+  role: PerchRole = { kind: 'path', section: 0 },
+  side = 0,
+  reach = 0,
+  scale: number | null = null,
+  seed = 1,
 ): Perch {
-  return notPorted('Perch.create')
+  const s = scale ?? (look.big ? 1.3 : 1)
+  const branch = look.kind === 'branch'
+  const sd = side < 0 ? -1 : 1
+  const homeX = branch ? branchMiddle(sd, reach) : x
+  const rng = Rng.create(Math.imul(seed, 2_654_435_761) + 0x9e37_79b9)
+  const swayPhase = Rng.range(rng, 0, TAU)
+  const bobPhase = Rng.range(rng, 0, TAU)
+  const tiltPhase = Rng.range(rng, 0, TAU)
+  const perch: Perch = {
+    look, role, metrics: PerchMetrics.of(look.kind, s), scale: s, homeX, homeY: y,
+    side: branch ? sd : 0, reach: branch ? reach : 0, seed: seed >>> 0,
+    stability, state: 'idle', stateTime: 0, glow: 0, dismissed: false, picture: null, pictureShown: 1,
+    x: homeX, surfaceY: y, prevX: homeX, prevY: y, moved: 0, movedY: 0, left: 0, right: 0, y,
+    grown: 1, appear: 1, tilt: 0, brokeX: 0, brokeY: 0, inTerrain: false, time: 0,
+    clue: NO_CLUE,
+    pictureRetired: false, swayPhase, bobPhase, tiltPhase,
+    dip: Spring.create(Tuning.dipStiffness, Tuning.dipDamping), arriveRise: 0, arriveFor: Tuning.arriveTime,
+    brokePending: false,
+  }
+  place(perch)
+  perch.prevX = perch.x
+  perch.prevY = perch.surfaceY
+  ;(perch as Writable).clue = PerchClue.clueCandidate(perch)
+  return perch
 }
 
-/** The middle of a fully grown branch's walking surface, world x. */
-export function branchMiddle(_side: number, _reach: number): number {
-  return notPorted('Perch.branchMiddle')
+/**
+ * The middle of a fully grown branch's walking surface, world x. In 32 bits, as Swift's `Float`s:
+ * the layout generator places by it and must come out exactly as on iOS.
+ */
+export function branchMiddle(side: number, reach: number): number {
+  const edge = ClimbPlayfield.edge(side)
+  const inner = f32(edge - side * Tuning.branchInset)
+  const tip = f32(edge - f32(side * f32(reach - Tuning.branchTipShort)))
+  return f32(inner + tip) / 2
+}
+
+// MARK: Platform
+
+/** `left`, `right` and `y` (Swift's computed `Platform` members) from where it is now. */
+function refreshPlatform(perch: Perch): void {
+  if (perch.look.kind !== 'branch') {
+    perch.left = perch.x - perch.metrics.walkWidth / 2
+    perch.right = perch.x + perch.metrics.walkWidth / 2
+  } else if (perch.side < 0) {
+    perch.left = ClimbPlayfield.left + Tuning.branchInset
+    perch.right = tipEnd(perch)
+  } else {
+    perch.left = tipEnd(perch)
+    perch.right = ClimbPlayfield.right - Tuning.branchInset
+  }
+  perch.y = perch.surfaceY
+}
+
+/** A branch's walkable end toward its tip now, world x. */
+function tipEnd(perch: Perch): number {
+  return ClimbPlayfield.edge(perch.side) - perch.side * (perch.reach * perch.grown - Tuning.branchTipShort)
 }
 
 // MARK: What the story asks about (the reading clues use these names)
 
 /** The middle of the walking surface now, world units. */
-export function surfaceX(_perch: Perch): number {
-  return notPorted('Perch.surfaceX')
+export function surfaceX(perch: Perch): number {
+  return perch.look.kind === 'branch' ? (perch.left + perch.right) / 2 : perch.x
 }
 
 /** The walkable width now, world units. */
-export function walkWidth(_perch: Perch): number {
-  return notPorted('Perch.walkWidth')
+export function walkWidth(perch: Perch): number {
+  return Math.max(0, perch.right - perch.left)
 }
 
 /** It has finished drifting / growing into place. */
-export function arrived(_perch: Perch): boolean {
-  return notPorted('Perch.arrived')
+export function arrived(perch: Perch): boolean {
+  return perch.state !== 'arriving'
 }
 
 /** It broke or was dismissed (it is out of play). */
-export function gone(_perch: Perch): boolean {
-  return notPorted('Perch.gone')
+export function gone(perch: Perch): boolean {
+  return perch.state === 'breaking' || perch.state === 'leaving' || perch.state === 'gone'
 }
 
 /** She can stand on it now (the course keeps exactly these in the terrain). */
-export function standable(_perch: Perch): boolean {
-  return notPorted('Perch.standable')
+export function standable(perch: Perch): boolean {
+  const s = perch.state
+  return s === 'arriving' || s === 'idle' || s === 'shaking' || s === 'regrowing'
 }
 
 /** True while it shakes, about to break. */
-export function shaking(_perch: Perch): boolean {
-  return notPorted('Perch.shaking')
+export function shaking(perch: Perch): boolean {
+  return perch.state === 'shaking'
 }
 
 /** Floating perches drift; branches stay put. */
-export function floats(_perch: Perch): boolean {
-  return notPorted('Perch.floats')
+export function floats(perch: Perch): boolean {
+  return PerchKind.floats(perch.look.kind)
 }
 
 /** For a branch, where its art starts beyond the playfield edge (off-screen), world x. */
-export function rootX(_perch: Perch): number {
-  return notPorted('Perch.rootX')
+export function rootX(perch: Perch): number {
+  return ClimbPlayfield.edge(perch.side) + perch.side * Tuning.branchRootBeyond
 }
 
 /** For a branch, where its tip is now (as far as it has grown), world x. */
-export function tipX(_perch: Perch): number {
-  return notPorted('Perch.tipX')
+export function tipX(perch: Perch): number {
+  return ClimbPlayfield.edge(perch.side) - perch.side * perch.reach * perch.grown
 }
 
 // MARK: Things that happen to it
@@ -260,54 +343,210 @@ export function tipX(_perch: Perch): number {
  * Brings it in: a floating perch drifts down into its spot from `rise` above it over ~2 s; a
  * branch grows in from its edge over ~1.5 s. It's standable on the way.
  */
-export function arrive(_perch: Perch, _rise: number = Tuning.arriveRise): void {
-  return notPorted('Perch.arrive')
+export function arrive(perch: Perch, rise: number = Tuning.arriveRise): void {
+  perch.state = 'arriving'
+  perch.stateTime = 0
+  perch.dismissed = false
+  if (perch.look.kind === 'branch') {
+    perch.arriveFor = Tuning.growTime
+    perch.grown = 0
+  } else {
+    perch.arriveFor = Tuning.arriveTime
+    perch.arriveRise = Math.max(0, rise)
+  }
+  restart(perch)
+}
+
+/** Where it is now from its clock, at rest from here (no motion this step). */
+function restart(perch: Perch): void {
+  place(perch)
+  perch.prevX = perch.x
+  perch.prevY = perch.surfaceY
+  perch.moved = 0
+  perch.movedY = 0
 }
 
 /**
  * She landed on it (`impact`: her downward speed, units/s). A puff dips; a crumbly or trap perch
  * starts shaking. Returns true if it started shaking.
  */
-export function landed(_perch: Perch, _impact = 0): boolean {
-  return notPorted('Perch.landed')
+export function landed(perch: Perch, impact = 0): boolean {
+  if (perch.look.kind === 'puff') Spring.kick(perch.dip, clamp(impact, 0, 1900) * Tuning.dipKick)
+  const s = perch.state
+  if (perch.stability === 'stable' || !(s === 'idle' || s === 'arriving' || s === 'regrowing')) return false
+  perch.state = 'shaking'
+  perch.stateTime = 0
+  return true
 }
 
 /**
  * Breaks it now (shaking does this by itself): it leaves the terrain at once and its pieces fall
  * (leaf tears in two, branch snaps, puff bursts into seeds, flower drops its petals).
  */
-export function breakApart(_perch: Perch): void {
-  return notPorted('Perch.breakApart')
+export function breakApart(perch: Perch): void {
+  if (!standable(perch)) return
+  perch.brokeX = surfaceX(perch)
+  perch.brokeY = perch.surfaceY
+  perch.state = 'breaking'
+  perch.stateTime = 0
+  perch.glow = 0
+  perch.brokePending = true
 }
 
 /** True once after it broke (the course spawns the debris and tells the game). */
-export function takeBreak(_perch: Perch): boolean {
-  return notPorted('Perch.takeBreak')
+export function takeBreak(perch: Perch): boolean {
+  const broke = perch.brokePending
+  perch.brokePending = false
+  return broke
 }
 
 /** Its picture fades away (the fork is decided). */
-export function retirePicture(_perch: Perch): void {
-  return notPorted('Perch.retirePicture')
+export function retirePicture(perch: Perch): void {
+  perch.pictureRetired = true
 }
 
 /** Sends it away harmlessly (a decoy after the right pick): it leaves the terrain at once and fades and drifts away. */
-export function dismiss(_perch: Perch): void {
-  return notPorted('Perch.dismiss')
+export function dismiss(perch: Perch): void {
+  if (gone(perch)) return
+  perch.dismissed = true
+  perch.state = 'leaving'
+  perch.stateTime = 0
 }
 
 /**
  * Grows a broken perch back in the same place, sturdy now, with a sparkle (the course does this for
  * traps once she has floated back down). Ignored unless it broke.
  */
-export function regrow(_perch: Perch): void {
-  return notPorted('Perch.regrow')
+export function regrow(perch: Perch): void {
+  if (perch.dismissed || !(perch.state === 'breaking' || perch.state === 'gone')) return
+  perch.stability = 'stable'
+  perch.state = 'regrowing'
+  perch.stateTime = 0
+  perch.grown = 1
+  restart(perch)
 }
 
 // MARK: Step
 
+// Timers count in 32 bits (docs/PORTING.md §5): `stateTime` (each state ends when it crosses its
+// time) and the picture's fade (`pictureShown`, a constant-rate ramp the course compares with
+// 0.01). The drift clock `time` only feeds `sin`, so it stays a double.
+
 /** One step: drift, arrive, shake, break, regrow, leave; remembers how far it moved. Frame path. */
-export function update(_perch: Perch, _dt: number): void {
-  return notPorted('Perch.update')
+export function update(perch: Perch, dt: number): void {
+  perch.prevX = perch.x
+  perch.prevY = perch.surfaceY
+  perch.time += dt
+  perch.stateTime = f32Add(perch.stateTime, dt)
+  if (perch.pictureRetired) {
+    perch.pictureShown = Math.max(0, f32Sub(perch.pictureShown, f32(f32(dt) / f32(Tuning.pictureFadeFor))))
+  }
+  stepState(perch)
+  if (perch.look.kind === 'puff') {
+    Spring.update(perch.dip, dt)
+    perch.dip.value = clamp(perch.dip.value, -Tuning.dipMax * 0.4, Tuning.dipMax)
+  }
+  place(perch)
+  perch.moved = perch.x - perch.prevX
+  perch.movedY = perch.surfaceY - perch.prevY
+}
+
+/** The state machine: each timed state moves on once its time is up. */
+function stepState(perch: Perch): void {
+  const t = perch.stateTime
+  switch (perch.state) {
+    case 'arriving':
+      if (t >= f32(perch.arriveFor)) enter(perch, 'idle')
+      return
+    case 'shaking':
+      if (t >= f32(Tuning.shakeTime)) breakApart(perch)
+      return
+    case 'breaking':
+      if (t >= f32(Tuning.breakTime)) enter(perch, 'gone')
+      return
+    case 'regrowing':
+      if (t >= f32(Tuning.regrowTime)) enter(perch, 'idle')
+      return
+    case 'leaving':
+      if (t >= f32(Tuning.leaveTime)) enter(perch, 'gone')
+      return
+    case 'idle':
+    case 'gone':
+      return
+  }
+}
+
+function enter(perch: Perch, state: PerchState): void {
+  perch.state = state
+  perch.stateTime = 0
+}
+
+/** How far through its current change it is (0…1; 1 when settled). */
+function progress(perch: Perch): number {
+  switch (perch.state) {
+    case 'arriving': return sat(perch.stateTime / perch.arriveFor)
+    case 'regrowing': return sat(perch.stateTime / Tuning.regrowTime)
+    case 'leaving': return 1 - sat(perch.stateTime / Tuning.leaveTime)
+    case 'gone': return perch.dismissed ? 0 : 1
+    default: return 1
+  }
+}
+
+/** Works out where it is now from its clock and state (and refreshes the platform's fields). */
+function place(perch: Perch): void {
+  const p = progress(perch)
+  if (perch.look.kind === 'branch') {
+    placeBranch(perch, p)
+  } else {
+    placeFloating(perch, p)
+  }
+  refreshPlatform(perch)
+}
+
+function placeBranch(perch: Perch, p: number): void {
+  switch (perch.state) {
+    case 'arriving':
+    case 'leaving':
+      perch.grown = smooth(p)
+      break
+    case 'gone':
+      perch.grown = perch.dismissed ? 0 : 1
+      break
+    default:
+      perch.grown = 1
+  }
+  perch.appear = perch.state === 'regrowing' ? smooth(p) : 1
+  perch.x = perch.homeX
+  perch.surfaceY = perch.homeY
+  perch.tilt = 0
+}
+
+function placeFloating(perch: Perch, p: number): void {
+  const m = perch.metrics
+  const sway = m.sway * Math.sin(TAU * perch.time / m.swayPeriod + perch.swayPhase)
+  const bob = m.bob * Math.sin(TAU * perch.time / m.bobPeriod + perch.bobPhase)
+  let offsetY = perch.dip.value
+  switch (perch.state) {
+    case 'arriving':
+      offsetY -= perch.arriveRise * (1 - smooth(p))
+      perch.appear = smoothstep(0, 0.35, p)
+      break
+    case 'leaving':
+      offsetY -= Tuning.leaveRise * (1 - smooth(p))
+      perch.appear = p
+      break
+    case 'regrowing':
+      perch.appear = smooth(p)
+      break
+    case 'gone':
+      perch.appear = perch.dismissed ? 0 : 1
+      break
+    default:
+      perch.appear = 1
+  }
+  perch.x = perch.homeX + sway
+  perch.surfaceY = perch.homeY + bob + offsetY
+  perch.tilt = m.tilt * Math.sin(TAU * perch.time / (m.swayPeriod * 0.8) + perch.tiltPhase)
 }
 
 // MARK: Drawing helpers (for painters)
@@ -318,43 +557,84 @@ export function update(_perch: Perch, _dt: number): void {
  * surface's middle at (x, y) for the next draw, at rest: no drift, no tilt. Never use it on a perch
  * in play (the course moves those). Frame path (Swift `show(atX:y:)`).
  */
-export function show(_perch: Perch, _x: number, _y: number): void {
-  return notPorted('Perch.show')
+export function show(perch: Perch, x: number, y: number): void {
+  if (perch.look.kind === 'branch') return
+  perch.x = x
+  perch.surfaceY = y
+  perch.prevX = x
+  perch.prevY = y
+  perch.moved = 0
+  perch.movedY = 0
+  perch.tilt = 0
+  refreshPlatform(perch)
 }
 
 /** The middle of the walking surface to draw at, interpolated by `alpha`. */
-export function drawX(_perch: Perch, _alpha: number): number {
-  return notPorted('Perch.drawX')
+export function drawX(perch: Perch, alpha: number): number {
+  return lerp(perch.prevX, perch.x, alpha)
 }
 
-export function drawY(_perch: Perch, _alpha: number): number {
-  return notPorted('Perch.drawY')
+export function drawY(perch: Perch, alpha: number): number {
+  return lerp(perch.prevY, perch.surfaceY, alpha)
 }
 
 /** The shaking wobble now, world units (0 unless shaking; the look only, she isn't jolted). */
-export function shakeOffset(_perch: Perch): number {
-  return notPorted('Perch.shakeOffset')
+export function shakeOffset(perch: Perch): number {
+  if (perch.state !== 'shaking') return 0
+  const p = sat(perch.stateTime / Tuning.shakeTime)
+  return Math.sin(perch.stateTime * Tuning.shakeRate) * Tuning.shakeAmount * (0.4 + 0.6 * p)
 }
 
 /** The puff's dip now (world units, + down), for squashing its drawing. */
-export function dipAmount(_perch: Perch): number {
-  return notPorted('Perch.dipAmount')
+export function dipAmount(perch: Perch): number {
+  return perch.dip.value
 }
 
 /**
  * The drawn body's box with every bit of drift it can do (the layout keeps these apart). `scale`
- * null as for `create`. A new record: load time (the layout generator).
+ * null as for `create`. A new record: load time (the layout generator). In 32 bits, as Swift's
+ * `Float`s, so the layout's clearance checks decide exactly as on iOS.
  */
 export function reachBox(
-  _look: PerchLook.PerchLook,
-  _x: number,
-  _y: number,
-  _side: number,
-  _reach: number,
-  _scale: number | null = null,
-  _margin = 0,
+  look: PerchLook.PerchLook,
+  x: number,
+  y: number,
+  side: number,
+  reach: number,
+  scale: number | null = null,
+  margin = 0,
 ): AABB.AABB {
-  return notPorted('Perch.reachBox')
+  const m = PerchMetrics.of(look.kind, f32(scale ?? (look.big ? 1.3 : 1)))
+  const bodyAbove = f32(m.bodyAbove)
+  const bodyBelow = f32(f32(m.bodyHeight) - bodyAbove)
+  if (look.kind === 'branch') {
+    const edge = ClimbPlayfield.edge(side)
+    const a = f32(edge + side * Tuning.branchRootBeyond)
+    const b = f32(edge - side * reach)
+    return AABB.create(f32(Math.min(a, b) - margin), f32(f32(y - bodyAbove) - margin),
+      f32(Math.max(a, b) + margin), f32(f32(y + bodyBelow) + margin))
+  }
+  const half = f32(m.bodyWidth) / 2
+  return AABB.create(
+    f32(f32(f32(x - half) - m.sway) - margin),
+    f32(f32(f32(y - bodyAbove) - m.bob) - margin),
+    f32(f32(f32(x + half) + m.sway) + margin),
+    f32(f32(f32(f32(y + bodyBelow) + m.bob) + Tuning.dipMax) + margin),
+  )
+}
+
+/** Metrics for the two sizes of each kind, made on first use (the static `showSpanLook` is frame path). */
+const metricsCache: (PerchMetrics.PerchMetrics | null)[] = [null, null, null, null, null, null, null, null]
+
+function metricsFor(look: PerchLook.PerchLook, scale: number | null): PerchMetrics.PerchMetrics {
+  if (scale !== null && scale !== 1 && scale !== 1.3) return PerchMetrics.of(look.kind, scale)
+  const big = scale === null ? look.big : scale === 1.3
+  const i = PerchKind.allPerchKinds.indexOf(look.kind) * 2 + (big ? 1 : 0)
+  const cached = metricsCache[i]
+  if (cached !== null) return cached
+  const made = PerchMetrics.of(look.kind, big ? 1.3 : 1)
+  metricsCache[i] = made
+  return made
 }
 
 /**
@@ -366,22 +646,51 @@ export function reachBox(
  * (null) is spelt out because `out` comes last.
  */
 export function showSpanLook(
-  _look: PerchLook.PerchLook,
-  _x: number,
-  _side: number,
-  _reach: number,
-  _scale: number | null,
-  _out: ClosedRange.ClosedRange,
+  look: PerchLook.PerchLook,
+  x: number,
+  side: number,
+  reach: number,
+  scale: number | null,
+  out: ClosedRange.ClosedRange,
 ): ClosedRange.ClosedRange {
-  return notPorted('Perch.showSpanLook')
+  return showSpanWith(metricsFor(look, scale), look.kind === 'branch', x, side, reach, out)
+}
+
+function showSpanWith(
+  m: PerchMetrics.PerchMetrics, branch: boolean, x: number, side: number, reach: number, out: ClosedRange.ClosedRange,
+): ClosedRange.ClosedRange {
+  if (branch) {
+    const tip = ClimbPlayfield.edge(side) - side * reach
+    const middle = branchMiddle(side, reach)
+    return ClosedRange.set(out, Math.min(tip, middle), Math.max(tip, middle))
+  }
+  const half = m.bodyWidth / 2 + m.sway
+  return ClosedRange.set(out, x - half, x + half)
 }
 
 /** What has to be in view to see it at home (`showSpanLook`), into `out`. Frame path. */
-export function showSpan(_perch: Perch, _out: ClosedRange.ClosedRange): ClosedRange.ClosedRange {
-  return notPorted('Perch.showSpan')
+export function showSpan(perch: Perch, out: ClosedRange.ClosedRange): ClosedRange.ClosedRange {
+  return showSpanWith(perch.metrics, perch.look.kind === 'branch', perch.homeX, perch.side, perch.reach, out)
 }
 
 /** The drawn body's box now (with stem), for culling, into `out`. Frame path. */
-export function drawBox(_perch: Perch, _out: AABB.AABB): AABB.AABB {
-  return notPorted('Perch.drawBox')
+export function drawBox(perch: Perch, out: AABB.AABB): AABB.AABB {
+  const m = perch.metrics
+  const below = PerchMetrics.bodyBelow(m)
+  if (perch.look.kind === 'branch') {
+    const a = rootX(perch)
+    const b = tipX(perch)
+    out.minX = Math.min(a, b) - 80
+    out.minY = perch.surfaceY - m.bodyAbove - 60
+    out.maxX = Math.max(a, b) + 80
+    out.maxY = perch.surfaceY + below + 200
+    return out
+  }
+  // Breaking pieces fall well below it; leaving ones rise above it.
+  const fall = perch.state === 'breaking' ? 1200 : 0
+  out.minX = perch.x - m.bodyWidth / 2 - 120
+  out.minY = perch.surfaceY - m.bodyAbove - 140
+  out.maxX = perch.x + m.bodyWidth / 2 + 120
+  out.maxY = perch.surfaceY + below + m.stem + 60 + fall
+  return out
 }
