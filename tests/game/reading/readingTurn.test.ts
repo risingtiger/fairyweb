@@ -35,8 +35,8 @@ import { floatCountdown, floatStep } from './floatSteps'
 import { type LoggedQuad, logQuads } from './quadLog'
 
 const dt = GameLoop.dt
-const NEEDS = 'needs SentenceSign, ReadAlong, OrbLetter (sign), WandStream, StarOrbs, Effects (fx), Player, Sidekick '
-  + '(actors), PhonicsSettings (world)'
+const NEEDS = 'needs SentenceSign, ReadAlong, OrbLetter (sign), WandStream, StarOrbs, Effects (fx), '
+  + 'PhonicsSettings (world)'
 const NEEDS_GAPS = `${NEEDS}, MarkedSentence (pool)`
 const NEEDS_PICK = `${NEEDS}, WordPick (sign), GapRules, Phrases (pool)`
 

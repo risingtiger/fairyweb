@@ -1,6 +1,6 @@
 // Nothing the turn runs every frame allocates (docs/PORTING.md §4): every per-frame phase of
 // ReadingTurn, GapSentence and PhonicsChallenge, stepped and drawn, each in windows of 10 000 frames
-// (the quietest of three after a warm-up), with the events of that phase left in (launches, taps,
+// (the median of three after a warm-up), with the events of that phase left in (launches, taps,
 // the ✓). A phase that lasts less than a measurement (the toss, the rise, the cheers, the dissolve)
 // is stepped with a finer clock so it lasts all of it: the per-frame code is the same at any step
 // length. Every case first shows its windows see one small object a frame (allocationProbe.ts).
@@ -23,13 +23,13 @@ import * as GapSentence from '../../../src/game/reading/gapSentence'
 import type * as MarkedSentence from '../../../src/game/reading/markedSentence'
 import * as PhonicsChallenge from '../../../src/game/reading/phonicsChallenge'
 import * as ReadingTurn from '../../../src/game/reading/readingTurn'
-import { leaking, measure } from './allocationProbe'
+import { leaking, measure, median } from './allocationProbe'
 
 const dt = GameLoop.dt
 const NEEDS_FLY = 'needs OrbLetter, OrbGlyphs (sign), WandStream (fx)'
 const NEEDS_GAPS = 'needs SentenceSign, OrbLetter (sign)'
 const NEEDS_TURN = 'needs SentenceSign, ReadAlong, OrbLetter, WordPick (sign), WandStream, StarOrbs, Effects (fx), '
-  + 'Player, Sidekick (actors), MarkedSentence (pool), PhonicsSettings (world)'
+  + 'MarkedSentence (pool), PhonicsSettings (world)'
 
 /** Frames a window. */
 const WINDOW = 10_000
@@ -41,10 +41,10 @@ function fine(seconds: number): number {
   return seconds / (2 * SPAN)
 }
 
-/** The quietest window of `frame` is 0; that of the same frames plus a small object each is not. */
+/** The median window of `frame` is 0; that of the same frames plus a small object each is not. */
 function expectNoAllocation(frame: (i: number) => void): void {
-  expect(Math.min(...measure(frame, WINDOW))).toBe(0)
-  expect(Math.min(...measure(leaking(frame), WINDOW))).toBeGreaterThan(0)
+  expect(median(measure(frame, WINDOW))).toBe(0)
+  expect(median(measure(leaking(frame), WINDOW))).toBeGreaterThan(0)
 }
 
 function press(x: number, y: number, at: number): Pointer.PointerAim {

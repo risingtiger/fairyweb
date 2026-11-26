@@ -8,9 +8,9 @@
 // of frames without taking a new block (the bare method read 0 for such a leak in 10 000-frame
 // windows here). So before each window the probe fills them: ballast, chains of small objects,
 // arrays and closures kept alive until the window is measured, then an eden collection to clear the
-// young garbage the ballast's own bookkeeping left. Windows are long, the quietest of three counts,
-// and every test runs a control: the same frames plus one small object each must read above 0
-// (it reads about 320 KB a window).
+// young garbage the ballast's own bookkeeping left. Windows are long, the median of three counts
+// (a collection in the middle of one can zero it), and every test runs a control: the same frames
+// plus one small object each must read above 0 (it reads about 320 KB a window).
 import { edenGC, heapStats } from 'bun:jsc'
 
 /** Small things of the sizes a stray per-frame allocation would be, each holding the one before
@@ -58,6 +58,12 @@ export function measure(frame: (i: number) => void, size: number, count = 3, war
     if (kept.length !== KINDS.length) throw new Error('the ballast went missing')
   }
   return windows
+}
+
+/** The middle of three or more windows. */
+export function median(windows: readonly number[]): number {
+  const sorted = windows.slice().sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)]
 }
 
 /** Where the control keeps its object (so it isn't optimised away). */
