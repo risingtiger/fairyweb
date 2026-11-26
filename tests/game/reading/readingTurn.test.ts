@@ -30,11 +30,14 @@ import * as PhonicsChallenge from '../../../src/game/reading/phonicsChallenge'
 import * as ReadingTurn from '../../../src/game/reading/readingTurn'
 import * as SentenceSign from '../../../src/game/reading/sentenceSign'
 import * as WordPick from '../../../src/game/reading/wordPick'
+import * as WandStream from '../../../src/game/fx/wandStream'
+import { floatCountdown, floatStep } from './floatSteps'
+import { type LoggedQuad, logQuads } from './quadLog'
 
 const dt = GameLoop.dt
 const NEEDS = 'needs SentenceSign, ReadAlong, OrbLetter (sign), WandStream, StarOrbs, Effects (fx), Player, Sidekick '
-  + '(actors), ReadingCast (climbReading), PhonicsSettings (config)'
-const NEEDS_GAPS = `${NEEDS}, MarkedSentence (pool), SkyDepth (clouds)`
+  + '(actors), PhonicsSettings (world)'
+const NEEDS_GAPS = `${NEEDS}, MarkedSentence (pool)`
 const NEEDS_PICK = `${NEEDS}, WordPick (sign), GapRules, Phrases (pool)`
 
 // MARK: Helpers
@@ -224,7 +227,7 @@ test.todo(`a word read cheers and earns its star; the next word begins 0.2 s lat
   expect(r.sounds).toContain('star')
   expect(StarOrbs.waiting(r.turn.starOrbs)).toBe(true) // its orb waits under the word
   expect(r.turn.stars).toBe(0)
-  r.step(ReadingQuest.Tuning.wordCheerFor + dt) // (24 steps of 1/120 add up to a hair under 0.2)
+  r.step(ReadingQuest.Tuning.wordCheerFor) // 24 steps (see the pinned timers below)
   expect(r.turn.phase).toBe('read')
   expect(r.turn.currentWord).toBe(1)
   r.step(ReadingQuest.Tuning.starRise)
@@ -243,10 +246,10 @@ test.todo(`every word read: the cheer, then the words dissolve and the turn is d
   expect(r.words).toEqual([0, 1, 2, 3])
   expect(ReadingTurn.canSkipReading(r.turn)).toBe(false)
   expect(ReadingTurn.reading(r.turn)).toBe(false)
-  r.step(ReadingTurn.Tuning.allReadFor)
+  expect(stepsUntil(r, () => r.turn.phase === 'dissolve')).toBe(49) // the cheer: 49 steps (pinned below)
   expect(r.turn.phase).toBe('dissolve')
   expect(r.turn.sign.shown).toBe(false)
-  r.step(ReadingTurn.Tuning.dissolveFor)
+  expect(stepsUntil(r, () => r.turn.phase === 'done')).toBe(49)
   expect(r.turn.phase).toBe('done')
   expect(ReadingTurn.finished(r.turn)).toBe(true)
   expect(r.turn.prepared).toBe(false)
@@ -560,4 +563,212 @@ test.todo(`its PhonicsEvents record is made once and is its flying letters' (${N
   e.phonicsPicked(0, 0)
   e.phonicsMissed()
   expect(r.sounds).toEqual(['attack'])
+})
+
+// MARK: Timers, pinned to the step (iOS counts them in Float; floatSteps.ts)
+
+/** Steps one at a time until `done`; how many it took (at most `limit`). */
+function stepsUntil(r: Rig, done: () => boolean, limit = 2000): number {
+  for (let k = 1; k <= limit; k++) {
+    r.step(dt)
+    if (done()) return k
+  }
+  return -1
+}
+
+test.todo(`the word cheer lasts 24 steps, the all-read cheer and the dissolve 49 each (${NEEDS})`, () => {
+  // Float: 24 steps of 1/120 reach 0.2 (23 do not); 49 reach 0.4.
+  expect([floatStep(ReadingQuest.Tuning.wordCheerFor), floatStep(ReadingTurn.Tuning.allReadFor),
+    floatStep(ReadingTurn.Tuning.dissolveFor)]).toEqual([24, 49, 49])
+  const r = rig()
+  reading(r)
+  ReadingTurn.confirm(r.turn, 'word')
+  r.step(dt)
+  expect(r.turn.phase).toBe('wordCheer')
+  expect(stepsUntil(r, () => r.turn.phase === 'read')).toBe(24)
+  ReadingTurn.confirm(r.turn, 'sentence')
+  r.step(dt)
+  expect(r.turn.phase).toBe('allRead')
+  expect(stepsUntil(r, () => r.turn.phase === 'dissolve')).toBe(49)
+  expect(stepsUntil(r, () => r.turn.phase === 'done')).toBe(49)
+})
+
+test.todo(`a word's star joins the swirl on the 133rd step, counting the one it popped on (${NEEDS})`, () => {
+  expect(floatCountdown(ReadingQuest.Tuning.starRise)).toBe(133) // Float: 1.1 less 1/120 a step reaches 0 on the 133rd
+  const r = rig()
+  reading(r)
+  ReadingTurn.confirm(r.turn, 'word')
+  r.step(dt) // the star pops: step 1
+  expect(StarOrbs.waiting(r.turn.starOrbs)).toBe(true)
+  expect(stepsUntil(r, () => r.turn.stars === 1)).toBe(132)
+})
+
+test.todo(`the sentence with gaps comes up on the 97th step after the last letter is caught (${NEEDS_GAPS})`, () => {
+  expect(floatStep(ReadingTurn.Tuning.sentenceAfter, true)).toBe(97) // Float: 97 steps of 1/120 pass 0.8
+  const r = rig()
+  ReadingTurn.setSettings(r.turn, settings('fillGaps'))
+  ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
+  ReadingTurn.toss(r.turn, r.view)
+  stepsUntil(r, () => {
+    ReadingTurn.confirm(r.turn, 'letters')
+    return r.turn.flying.phase === 'finished'
+  })
+  expect(r.turn.flying.phase).toBe('finished')
+  expect(stepsUntil(r, () => r.turn.phase === 'rise')).toBe(97)
+  expect(r.turn.flying.phase).toBe('idle') // the letters' challenge is reset as the sentence comes up
+})
+
+// MARK: Behaviour pinned
+
+test.todo(`prepare tells the sentence first, then that no stars are earned yet (${NEEDS})`, () => {
+  const r = rig()
+  const heard: string[] = []
+  r.turn.events = {
+    readingStars: (count, goal) => heard.push(`stars ${count}/${goal}`),
+    readingSentence: (id, locked) => heard.push(`sentence ${id} ${locked}`),
+    readingFinished: () => {},
+  }
+  ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
+  expect(heard).toEqual(['sentence a-big-pink-ball false', 'stars 0/4'])
+})
+
+test.todo(`a word confirmed from afar while the letters fly catches the picked letter's word (${NEEDS_GAPS})`, () => {
+  const r = rig()
+  ReadingTurn.setSettings(r.turn, settings('fillGaps'))
+  ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES) // B[i]g … [B]all
+  ReadingTurn.toss(r.turn, r.view)
+  // She taps flying letters until she has picked the B (Ball's, the second word missing one).
+  const at = { x: 0, y: 0 }
+  expect(r.until(() => {
+    if (PhonicsChallenge.pickedText(r.turn.flying) === 'B') return true
+    if (PhonicsChallenge.tapCandidate(r.turn.flying, at)) {
+      r.step(dt, { x: at.x, y: at.y, pressX: at.x, pressY: at.y, pressed: true, pressedAt: r.now + 0.001 })
+    }
+    return false
+  }, 30)).toBe(true)
+  ReadingTurn.confirm(r.turn, 'word')
+  r.step(dt)
+  expect(r.caught).toEqual(['B']) // not Big's i, the first word missing one
+})
+
+// MARK: Draw order (as the Swift draws)
+
+/** What `drawScreen` draws, and the same parts drawn one after another in the Swift's order. */
+function drawnInOrder(r: Rig): { all: LoggedQuad[]; parts: LoggedQuad[][] } {
+  const t = r.turn
+  const all = logQuads((q) => ReadingTurn.drawScreen(t, q, 0.5))
+  const parts = [
+    logQuads((q) => SentenceSign.drawShade(q, t.shade)),
+    logQuads((q) => SentenceSign.drawBackdrop(t.sign, q, 0.5)),
+    logQuads((q) => WandStream.draw(t.stream, q, 0.5)),
+    logQuads((q) => SentenceSign.draw(t.sign, q, 0.5)),
+    logQuads((q) => PhonicsChallenge.draw(t.flying, q, 0.5)),
+    logQuads((q) => GapSentence.draw(t.gaps, q, 0.5)),
+  ]
+  return { all, parts }
+}
+
+test.todo(`the screen: the shade, the sign's backdrop, the wand stream, the sign, the flying letters, the sentence with gaps (${NEEDS_GAPS})`, () => {
+  // Reading a word, a letter lit: the backdrop, then the stream to it, then the letters.
+  const r = rig()
+  reading(r)
+  const sign = r.turn.sign
+  const b = SentenceSign.slot(sign, SentenceSign.firstLetter(sign, 0), { x: 0, y: 0 })
+  r.step(0.5, { x: b.x, y: b.y + 0.2 * sign.letterHeight, pressX: b.x, pressY: b.y + 0.2 * sign.letterHeight, pressed: true,
+    pressedAt: r.now + 0.001 })
+  const whole = drawnInOrder(r)
+  expect(whole.parts.slice(1, 4).every((p) => p.length > 0)).toBe(true)
+  expect(whole.all).toEqual(whole.parts.slice(0, 4).flat())
+  // The gaps way, a letter just caught and whooshing off: the shade, the flying letters' sparkles,
+  // then the caught one.
+  const g = rig()
+  ReadingTurn.setSettings(g.turn, settings('fillGaps'))
+  ReadingTurn.prepare(g.turn, 'a-big-pink-ball', WORDS, PIECES)
+  ReadingTurn.toss(g.turn, g.view)
+  g.step(0.6) // the first letter is on its way
+  ReadingTurn.confirm(g.turn, 'letters')
+  g.step(0.2) // caught: it whooshes off over 0.7 s, its sparkles still about
+  expect(g.caught.length).toBe(1)
+  const gaps = drawnInOrder(g)
+  expect([gaps.parts[0].length, gaps.parts[4].length, gaps.parts[5].length].every((n) => n > 0)).toBe(true)
+  expect(gaps.all).toEqual(gaps.parts.flat())
+})
+
+// MARK: From afar (CompanionTests.swift, at the turn: `confirm` stays for the HUD's ✓)
+
+test.todo(`the whole sentence, letter by letter and word by word (${NEEDS})`, () => {
+  const r = rig()
+  reading(r)
+  ReadingTurn.confirm(r.turn, 'letters')
+  r.step(dt)
+  expect(r.turn.phase).toBe('wordCheer') // "A": one sound, read
+  ReadingTurn.confirm(r.turn, 'word')
+  r.step(dt)
+  expect(r.until(() => r.turn.phase === 'read', 2)).toBe(true) // a word between words is dropped
+  expect(r.turn.reader.word).toBe(1)
+  expect(r.turn.reader.soundsSaid).toBe(0)
+  const chimes = r.sounds.filter((s) => s === 'collect').length
+  ReadingTurn.confirm(r.turn, 'letters')
+  r.step(dt)
+  expect(r.turn.reader.step).toBe('sounds')
+  expect(r.turn.reader.letter).toBe(1) // "Big": the B said, on to the i
+  expect(r.sounds.filter((s) => s === 'collect').length).toBe(chimes + 1) // with its chime
+  ReadingTurn.confirm(r.turn, 'word')
+  r.step(dt)
+  expect(r.turn.phase).toBe('wordCheer') // the rest of "Big" and its swipe
+  expect(r.until(() => r.turn.phase === 'read', 2)).toBe(true)
+  expect(r.turn.reader.word).toBe(2)
+  expect(r.until(() => r.turn.stars === 2, 2)).toBe(true) // its star joins the swirl
+  ReadingTurn.confirm(r.turn, 'word') // all of "Pink" at once
+  r.step(dt)
+  expect(r.turn.phase).toBe('wordCheer')
+  expect(r.until(() => r.turn.stars === 3, 2)).toBe(true)
+})
+
+test.todo(`filling the gaps letter by letter and word by word (${NEEDS_GAPS})`, () => {
+  const r = rig()
+  ReadingTurn.setSettings(r.turn, settings('fillGaps'))
+  ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES) // "A B[i]g Pink [B]all"
+  ReadingTurn.toss(r.turn, r.view)
+  expect(r.turn.phase).toBe('fly')
+  const turn = r.turn
+  // The word catches the i (Big is the first word missing a piece).
+  ReadingTurn.confirm(turn, 'word')
+  r.step(dt)
+  expect(GapSentence.tileCount(turn.gaps)).toBe(1)
+  expect(PhonicsChallenge.piecesLeft(turn.flying) + (PhonicsChallenge.running(turn.flying) ? 0 : 1)).toBe(1) // the B still to come
+  ReadingTurn.confirm(turn, 'letters')
+  r.step(dt)
+  expect(GapSentence.tileCount(turn.gaps)).toBe(2) // the B: the nearest, or the next to come
+  expect(r.until(() => turn.phase === 'fill' && GapSentence.trayReady(turn.gaps), 6)).toBe(true) // the sentence comes up
+  ReadingTurn.confirm(turn, 'letters')
+  r.step(dt)
+  expect(turn.gaps.filled).toBe(1) // the i into Big's gap
+  expect(r.until(() => GapSentence.wanted(turn.gaps) === 'B', 2)).toBe(true)
+  expect(r.until(() => turn.stars === 1, 2)).toBe(true) // Big is whole: its star
+  ReadingTurn.confirm(turn, 'word')
+  r.step(dt)
+  expect(turn.gaps.filled).toBe(2) // Ball's gap
+  expect(r.until(() => turn.phase === 'readAll', 2)).toBe(true) // whole: she reads it all
+  ReadingTurn.confirm(turn, 'word')
+  r.step(dt)
+  ReadingTurn.confirm(turn, 'letters')
+  r.step(3)
+  expect(turn.phase).toBe('readAll') // nothing left to fill: only the sentence counts now
+  ReadingTurn.confirm(turn, 'sentence')
+  expect(r.until(() => turn.phase === 'allRead', 2)).toBe(true) // the grown-up's ✓ from afar
+  expect(turn.stars).toBe(ReadingTurn.starGoal(turn))
+})
+
+test.todo(`confirming the sentence while the letters fly fills every gap (${NEEDS_GAPS})`, () => {
+  const r = rig()
+  ReadingTurn.setSettings(r.turn, settings('fillGaps'))
+  ReadingTurn.prepare(r.turn, 'a-big-pink-ball', WORDS, PIECES)
+  ReadingTurn.toss(r.turn, r.view)
+  expect(r.turn.phase).toBe('fly')
+  ReadingTurn.confirm(r.turn, 'sentence')
+  r.step(dt)
+  expect(r.turn.phase).toBe('allRead')
+  expect(GapSentence.gapsLeft(r.turn.gaps)).toBe(0)
+  expect(r.turn.stars).toBe(ReadingTurn.starGoal(r.turn))
 })

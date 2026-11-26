@@ -52,7 +52,7 @@ test.todo('a bracketed sentence reads without its brackets (needs MarkedSentence
   expect(MarkedSentence.create('A Box That Spins').pieces).toEqual([]) // no brackets, nothing missing
 })
 
-test.todo('every picked set of gaps leaves out sounds she can work out (needs PhrasePool, PhraseSettings, GapRules (pool), ClimbSentences.finals (climbReading))', () => {
+test.todo('every picked set of gaps leaves out sounds she can work out (needs PhrasePool, PhraseSettings, GapRules (pool))', () => {
   const settings = PhraseSettings.create(false, 7)
   for (const phrase of Phrases.all) {
     for (const gaps of [PhrasePool.fewGaps, PhrasePool.moreGaps]) {
@@ -86,7 +86,7 @@ test.todo('the phonics rules catch pieces that aren\'t one simple sound (needs G
   }
 })
 
-test.todo('a choice keeps its phrase\'s words and ids (needs PhrasePool, PhraseSettings, Phrase, PhraseWords (pool), ClimbSentences.finals (climbReading))', () => {
+test.todo('a choice keeps its phrase\'s words and ids (needs PhrasePool, PhraseSettings, Phrase, PhraseWords (pool))', () => {
   const settings = PhraseSettings.create(false, 1)
   const first = PhrasePool.choice(Phrases.all[0]!, settings, 'fillGaps', PhrasePool.fewGaps)
   expect(first.phrase.id).toBe('a-big-pink-ball')
@@ -102,7 +102,7 @@ test.todo('a choice keeps its phrase\'s words and ids (needs PhrasePool, PhraseS
 
 // MARK: The grown-up's pick
 
-test.todo('each level goes its own way until the grown-up picks, and the pick is kept (needs PhonicsSettings (config), HudModel (hud), Prefs storage)', () => {
+test.todo('each level goes its own way until the grown-up picks, and the pick is kept (needs PhonicsSettings (world), HudModel (hud))', () => {
   const store = PhonicsSettings.create(true)
   PhonicsSettings.setMode(store, null)
   const model = HudModel.create(store)

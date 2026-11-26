@@ -3,7 +3,7 @@
 // afar, stopping. (Its frames are measured in turnAllocation.test.ts.)
 //
 // Every case runs the challenge, which draws its letters through OrbLetter/OrbGlyphs (the sign
-// package), streams through WandStream (fx) and places its sounds with SkyDepth.scale (clouds):
+// package) and streams through WandStream (fx):
 // until those bodies land they are `test.todo`, each naming what it waits for.
 import { expect, test } from 'bun:test'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
@@ -11,11 +11,16 @@ import type { Vec2 } from '../../../src/engine/core/math'
 import * as InputState from '../../../src/engine/input/inputState'
 import type * as Pointer from '../../../src/engine/input/pointer'
 import * as SkyDepth from '../../../src/game/clouds/skyDepth'
+import * as ParticlePool from '../../../src/engine/fx/particlePool'
+import { Shape } from '../../../src/engine/render/shape'
 import * as Controls from '../../../src/game/config/controls'
+import * as WandStream from '../../../src/game/fx/wandStream'
 import * as PhonicsChallenge from '../../../src/game/reading/phonicsChallenge'
+import { floatCountdown, floatStep } from './floatSteps'
+import { hasColour, logQuads, where } from './quadLog'
 
 const dt = GameLoop.dt
-const NEEDS = 'needs OrbLetter, OrbGlyphs (sign), WandStream (fx), SkyDepth.scale (clouds)'
+const NEEDS = 'needs OrbLetter, OrbGlyphs (sign), WandStream (fx)'
 
 // MARK: Helpers
 
@@ -313,4 +318,175 @@ test.todo(`skipping a sentence's pieces collects those to come and those in the 
   expect(PhonicsChallenge.piecesLeft(ch)).toBe(0)
   expect(ch.phase).toBe('finished')
   expect(ch.picked).toBe(-1)
+})
+
+// MARK: Timers, pinned to the step (iOS counts them in Float; floatSteps.ts)
+
+test.todo(`the first sound leaves on step 49, then one every 288 steps (${NEEDS})`, () => {
+  // Float: 0.4 less 1/120 a step reaches 0 on the 49th; 2.4 on the 288th.
+  expect([floatCountdown(0.4), floatCountdown(PhonicsChallenge.Tuning.every)]).toEqual([49, 288])
+  const ch = PhonicsChallenge.create()
+  PhonicsChallenge.startRound(ch, 0, 0)
+  const stepsUntilSent = (n: number): number => {
+    let k = 0
+    while (ch.sent < n) {
+      k += 1
+      PhonicsChallenge.update(ch, dt, k * dt, null, null, 0, 0)
+    }
+    return k
+  }
+  expect(stepsUntilSent(1)).toBe(49)
+  expect(stepsUntilSent(2)).toBe(288)
+  expect(stepsUntilSent(3)).toBe(288)
+})
+
+test.todo(`a sound that rushed past is gone on the 109th step counting the one it passed on (${NEEDS})`, () => {
+  // Float: 1/120 added 109 times passes 0.9 (`>`), 108 times does not.
+  expect(floatStep(PhonicsChallenge.Tuning.grace, true)).toBe(109)
+  const ch = PhonicsChallenge.create()
+  PhonicsChallenge.startPieces(ch, ['B'], 0)
+  let now = 0
+  const step = (): void => {
+    now += dt
+    PhonicsChallenge.update(ch, dt, now, null, null, 0, 0)
+  }
+  while (!ch.items.some((it) => it.used)) step()
+  const it = ch.items.find((x) => x.used)
+  if (it === undefined) throw new Error('no sound')
+  while (!it.passed) step()
+  expect(PhonicsChallenge.piecesLeft(ch)).toBe(0)
+  for (let k = 2; k < 109; k++) {
+    step()
+    expect(it.used).toBe(true)
+  }
+  step()
+  expect(it.used).toBe(false)
+  expect(PhonicsChallenge.piecesLeft(ch)).toBe(1) // it comes round again
+})
+
+test.todo(`a round's collected sound bursts for 85 steps (${NEEDS})`, () => {
+  expect(floatStep(0.7, true)).toBe(85) // Float: 85 steps of 1/120 pass 0.7
+  const ch = PhonicsChallenge.create()
+  PhonicsChallenge.startRound(ch, 0, 0)
+  const clock = { now: 0 }
+  const t = untilCandidate(ch, clock)
+  if (t === null) throw new Error('no sound')
+  PhonicsChallenge.update(ch, dt, clock.now, press(t.x, t.y, clock.now), null, 0, 0)
+  const it = ch.items[ch.picked]
+  PhonicsChallenge.grownUpOk(ch)
+  expect(it.collected).toBe(true)
+  for (let k = 1; k < 85; k++) {
+    PhonicsChallenge.update(ch, dt, clock.now + k * dt, null, null, 0, 0)
+    expect(it.used).toBe(true)
+  }
+  PhonicsChallenge.update(ch, dt, clock.now + 85 * dt, null, null, 0, 0)
+  expect(it.used).toBe(false)
+})
+
+// MARK: Behaviour pinned
+
+test.todo(`a new sound takes either other lane, at random (not always the next) (${NEEDS})`, () => {
+  const ch = PhonicsChallenge.create()
+  PhonicsChallenge.startRound(ch, 0, 0)
+  const turns = new Set<number>()
+  let sent = 0
+  let lane = -1
+  for (let k = 1; k < Math.trunc(60 / dt); k++) {
+    PhonicsChallenge.update(ch, dt, k * dt, null, null, 0, 0)
+    if (ch.sent === sent) continue
+    sent = ch.sent
+    if (lane >= 0) turns.add((ch.lastLane - lane + 3) % 3)
+    lane = ch.lastLane
+  }
+  expect([...turns].sort()).toEqual([1, 2])
+})
+
+test.todo(`a piece the sentence misses twice flies twice (${NEEDS})`, () => {
+  const ch = PhonicsChallenge.create()
+  const events = record(ch)
+  PhonicsChallenge.startPieces(ch, ['e', 'e'], 0)
+  expect(PhonicsChallenge.piecesLeft(ch)).toBe(2)
+  run(ch, 3, { now: 0 })
+  expect(ch.sent).toBe(2)
+  expect(PhonicsChallenge.catchPiece(ch, 'e')).toBe(true)
+  expect(PhonicsChallenge.catchPiece(ch, 'e')).toBe(true)
+  expect(PhonicsChallenge.catchPiece(ch, 'e')).toBe(false)
+  expect(events.sounds).toEqual(['e', 'e'])
+})
+
+test.todo(`a picked sound slows to 0.45 of its speed (${NEEDS})`, () => {
+  const ch = PhonicsChallenge.create()
+  PhonicsChallenge.startRound(ch, 0, 0)
+  const clock = { now: 0 }
+  const t = untilCandidate(ch, clock)
+  if (t === null) throw new Error('no sound')
+  PhonicsChallenge.update(ch, dt, clock.now, press(t.x, t.y, clock.now), null, 0, 0)
+  const it = ch.items[ch.picked]
+  const T = PhonicsChallenge.Tuning
+  const d0 = it.delta
+  PhonicsChallenge.update(ch, dt, clock.now + dt, null, null, 0, 0)
+  expect(d0 - it.delta).toBeCloseTo(T.speed * T.pickedSlow * dt * (0.6 + 0.4 * Math.min(1, d0 / 3)), 12)
+  const other = ch.items.find((x) => x.used && !x.picked && x.delta > T.goneDelta)
+  if (other === undefined) return
+  const e0 = other.delta
+  PhonicsChallenge.update(ch, dt, clock.now + 2 * dt, null, null, 0, 0)
+  expect(e0 - other.delta).toBeCloseTo(T.speed * dt * (0.6 + 0.4 * Math.min(1, e0 / 3)), 12)
+})
+
+test.todo(`confirmed from afar with nothing picked, the nearest sound in the air is caught (${NEEDS})`, () => {
+  const ch = PhonicsChallenge.create()
+  const events = record(ch)
+  PhonicsChallenge.startRound(ch, 2, 0)
+  let k = 0
+  while (ch.items.filter((it) => it.used && !it.passed).length < 2) {
+    k += 1
+    PhonicsChallenge.update(ch, dt, k * dt, null, null, 0, 0)
+  }
+  const inAir = ch.items.filter((it) => it.used && !it.passed)
+  const nearest = inAir.reduce((a, b) => (b.delta < a.delta ? b : a))
+  const farthest = inAir.reduce((a, b) => (b.delta > a.delta ? b : a))
+  expect(nearest).not.toBe(farthest)
+  expect(PhonicsChallenge.confirmNearest(ch)).toBe(true)
+  expect(nearest.collected).toBe(true)
+  expect(farthest.collected).toBe(false)
+  expect(events.sounds).toEqual([ch.sounds[nearest.sound].text])
+})
+
+// MARK: Draw order (as the Swift draws)
+
+test.todo(`the stream and the sparkles first, then the sounds far to near, each its line, its ring, its orbs (${NEEDS})`, () => {
+  const ch = PhonicsChallenge.create()
+  PhonicsChallenge.startRound(ch, 2, 0)
+  const T = PhonicsChallenge.Tuning
+  const t = { x: 0, y: 0 }
+  let k = 0
+  const step = (aim: Pointer.PointerAim | null): void => {
+    k += 1
+    PhonicsChallenge.update(ch, dt, k * dt, aim, null, 200, 420)
+  }
+  // One sound near enough to tap, another still far off (but showing).
+  const far = (): boolean => ch.items.some((it, i) => it.used && it.delta > 2.5 && ch.letters[i * T.maxLetters].opacity > 0.01)
+  while (!(PhonicsChallenge.tapCandidate(ch, t) && far())) step(null)
+  step(press(t.x, t.y, k * dt))
+  for (let n = 0; n < 40; n++) step(null) // the stream reaches it
+  expect(PhonicsChallenge.hasPicked(ch)).toBe(true)
+  const all = logQuads((r) => PhonicsChallenge.draw(ch, r, 0.5))
+  const first = logQuads((r) => {
+    WandStream.draw(ch.stream, r, 0.5)
+    ParticlePool.draw(ch.stream.particles, r)
+    ParticlePool.draw(ch.particles, r)
+  })
+  expect(first.length).toBeGreaterThan(0)
+  expect(all.slice(0, first.length)).toEqual(first)
+  // Far first: once a near sound's dots start, no far sound's dot follows.
+  const nearDot = T.strokeWidth * T.letterHeight * SkyDepth.scale(2.5)
+  const dots = where(all, (q) => q.shape === Shape.disc).map((i) => all[i].w)
+  const firstNear = dots.findIndex((d) => d >= nearDot)
+  expect(firstNear).toBeGreaterThan(0)
+  expect(dots.slice(firstNear).every((d) => d >= nearDot)).toBe(true)
+  // The picked sound: its line, then its ring, then its orbs.
+  const ring = where(all, (q) => q.shape === Shape.ring && hasColour(q, 255, 220, 120))
+  expect(ring.length).toBe(1)
+  expect(all[ring[0] - 1].shape).toBe(Shape.disc)
+  expect(all[ring[0] + 1].shape).toBe(Shape.orb)
 })

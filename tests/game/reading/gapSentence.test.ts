@@ -11,11 +11,14 @@ import * as GameLoop from '../../../src/engine/core/gameLoop'
 import { lerp, type Vec2 } from '../../../src/engine/core/math'
 import * as InputState from '../../../src/engine/input/inputState'
 import type * as Pointer from '../../../src/engine/input/pointer'
+import { Shape } from '../../../src/engine/render/shape'
 import * as StrokeFont from '../../../src/engine/text/strokeFont'
 import * as Controls from '../../../src/game/config/controls'
 import * as GapSentence from '../../../src/game/reading/gapSentence'
 import * as MarkedSentence from '../../../src/game/reading/markedSentence'
 import * as SentenceSign from '../../../src/game/reading/sentenceSign'
+import { floatStep } from './floatSteps'
+import { hasColour, logQuads, where } from './quadLog'
 
 const dt = GameLoop.dt
 const NEEDS_SIGN = 'needs SentenceSign, OrbLetter (sign)'
@@ -372,4 +375,118 @@ test.todo(`pick the word: three words float up, nothing underlined; the right on
   GapSentence.showSentence(h, 0, -170)
   driver(h).step(4)
   expect(GapSentence.wanted(h)).toBe('Yummy') // an out-of-range word is the last
+})
+
+// MARK: Timers, pinned to the step (iOS counts them in Float; floatSteps.ts)
+
+test.todo(`after the ✓ it cheers for 312 steps (${NEEDS_SIGN})`, () => {
+  expect(floatStep(GapSentence.Tuning.cheerFor)).toBe(312) // Float: 312 steps of 1/120 reach 2.6
+  const d = filling()
+  for (let k = 0; k < PIECES.length; k++) {
+    GapSentence.fillCurrent(d.g)
+    d.step(0.5)
+  }
+  GapSentence.grownUpOk(d.g)
+  for (let k = 1; k < 312; k++) {
+    d.step(dt)
+    expect(d.g.phase).toBe('cheering')
+  }
+  d.step(dt)
+  expect(d.g.phase).toBe('done')
+})
+
+test.todo(`a wrong piece shakes for 54 steps and is back in the tray on the 103rd (${NEEDS_SIGN})`, () => {
+  // Float: the shake reaches 0.45 on its 55th step; the flight back, from −0.45, reaches 0.4 on its 103rd.
+  expect([floatStep(GapSentence.Tuning.shakeFor), floatStep(GapSentence.Tuning.backFor, false, -GapSentence.Tuning.shakeFor)])
+    .toEqual([55, 103])
+  const d = filling()
+  const g = d.g
+  const from = wrong(g)
+  const to = dropAt(g)
+  const i = g.tiles.findIndex((t) => t.used && t.mode === 'tray' && t.text !== GapSentence.wanted(g))
+  const tile = g.tiles[i]
+  const L = g.letters[i * GapSentence.Tuning.maxLetters]
+  // Drag it onto the gap, then let go: the letting-go step is step 1.
+  const at = d.now + 0.001
+  for (let k = 0; k <= 30; k++) {
+    d.step(dt, { x: from.x + (to.x - from.x) * k / 30, y: from.y + (to.y - from.y) * k / 30, pressX: from.x, pressY: from.y,
+      pressed: true, pressedAt: at })
+  }
+  const offset = (): number => L.swarm.anchor.x - (tile.at.x + tile.xs[0] * tile.height)
+  d.step(dt)
+  expect(g.wrongPicks).toBe(1)
+  expect(tile.mode).toBe('back')
+  for (let k = 2; k <= 54; k++) d.step(dt)
+  expect(offset()).not.toBe(0) // still shaking on step 54
+  d.step(dt)
+  expect(offset()).toBe(0) // still on step 55
+  for (let k = 56; k < 103; k++) {
+    d.step(dt)
+    expect(tile.mode).toBe('back')
+  }
+  d.step(dt)
+  expect(tile.mode).toBe('tray')
+})
+
+// MARK: Behaviour pinned
+
+test.todo(`a word confirmed from afar gets every gap it still has (${NEEDS_SIGN})`, () => {
+  const pieces: MarkedSentence.GapPiece[] = [
+    { word: 1, first: 0, text: 'H' }, { word: 1, first: 2, text: 't' }, { word: 4, first: 0, text: 'Ow' },
+  ]
+  const d = filling(WORDS, pieces)
+  expect(GapSentence.fillWord(d.g)).toBe(true)
+  expect(d.g.filled).toBe(2) // the H and the t of Hat at once
+  d.step(0.5)
+  expect(GapSentence.wanted(d.g)).toBe('Ow')
+})
+
+test.todo(`pick the word floats at most eight words, spaced for all it was given (${NEEDS_SIGN})`, () => {
+  const g = GapSentence.create()
+  const choices = ['Stop', 'Soooo', 'Dogs', 'Cat', 'Sun', 'Red', 'Big', 'Hat', 'Fox', 'Cup']
+  GapSentence.startPick(g, ['Ice', 'Cream', 'Is', 'Soooo', 'Yummy'], 3, choices, 0)
+  expect(GapSentence.tileCount(g)).toBe(GapSentence.Tuning.maxPieces)
+  expect(g.tiles.map((t) => t.text)).toEqual(choices.slice(0, 8))
+  expect(g.tiles.map((t) => t.at.x)).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k - 4.5) * 500))
+})
+
+// MARK: Draw order (as the Swift draws)
+
+test.todo(`the piece being dragged is drawn last, on its gold glow (${NEEDS_SIGN})`, () => {
+  const d = filling()
+  const g = d.g
+  const from = right(g)
+  const aim: Pointer.PointerAim = { x: from.x, y: from.y, pressX: from.x, pressY: from.y, pressed: true, pressedAt: d.now + 0.001 }
+  d.step(dt, aim)
+  aim.y += 200
+  d.step(0.5, aim)
+  expect(GapSentence.isDragging(g)).toBe(true)
+  const all = logQuads((r) => GapSentence.draw(g, r, 0.5))
+  const glow = where(all, (q) => q.shape === Shape.glow && q.a === 0 && hasColour(q, 255, 210, 90))
+  expect(glow.length).toBe(1)
+  const trayDot = GapSentence.Tuning.strokeWidth * GapSentence.Tuning.trayHeight
+  const trayDots = where(all, (q) => q.shape === Shape.disc && Math.abs(q.w - trayDot) < 0.5)
+  expect(trayDots.length).toBeGreaterThan(0)
+  expect(Math.max(...trayDots)).toBeLessThan(glow[0]) // the pieces in the tray first
+  expect(all.slice(glow[0] + 1).some((q) => q.shape === Shape.disc && q.w > trayDot + 0.5)).toBe(true) // then its own line
+})
+
+test.todo(`pick the word: the slot, then each word's dark plate, its glow, then its line (${NEEDS_SIGN})`, () => {
+  const g = GapSentence.create()
+  GapSentence.startPick(g, ['Ice', 'Cream', 'Is', 'Soooo', 'Yummy'], 3, ['Stop', 'Soooo', 'Dogs'], 0)
+  const d = driver(g)
+  GapSentence.showSentence(g, 0, -170)
+  d.step(4)
+  const all = logQuads((r) => GapSentence.draw(g, r, 0.5))
+  const slot = where(all, (q) => q.shape === Shape.box && hasColour(q, 255, 236, 255))
+  const plates = where(all, (q) => q.shape === Shape.box && hasColour(q, 36, 14, 70))
+  expect(slot.length).toBe(1)
+  expect(plates.length).toBe(3)
+  expect(slot[0]).toBeLessThan(plates[0])
+  expect(all[slot[0] + 1].shape).toBe(Shape.glow) // the slot's glow with it
+  for (const p of plates) {
+    expect(all[p + 1].shape).toBe(Shape.glow)
+    expect(hasColour(all[p + 1], 255, 220, 250)).toBe(true)
+    expect(all[p + 2].shape).toBe(Shape.disc)
+  }
 })
