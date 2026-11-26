@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import * as Animator from '../../../src/engine/anim/animator'
 import { makeClip } from '../../../src/engine/anim/spriteSheet'
-import { near } from '../core/near'
+import * as GameLoop from '../../../src/engine/core/gameLoop'
 import golden from './golden.json'
 
 describe('WorldTests', () => {
@@ -64,9 +64,37 @@ describe('Animator against the Swift engine', () => {
     expect(rows.length).toBe(golden.animator.length)
     rows.forEach((row, i) => {
       const g = golden.animator[i]
-      near(row[1], g[1], 1e-6, `time ${i}`)
-      expect([row[0], ...row.slice(2)]).toEqual([g[0], ...g.slice(2)])
+      // The clock is Swift's 32-bit value exactly (the golden file's 9 digits round-trip a float).
+      expect([i, ...row]).toEqual([i, g[0], Math.fround(g[1]), ...g.slice(2)])
     })
+  })
+
+  test('60 s runs at the game step, 12 clip rates and playback rates: every frame change, finish and clock exact', () => {
+    for (const run of golden.animatorRuns) {
+      const what = `${run.fps} fps × ${run.frames}${run.loop ? ' loop' : ' once'} at ${run.rates.join('/')}`
+      const clip = makeClip('c', Array.from({ length: run.frames }, (_, k) => k + 100), run.fps, run.loop)
+      const b = Animator.create(clip)
+      const changes: number[] = []
+      const finished: number[] = []
+      const checkpoints: number[][] = []
+      let last = -1
+      let wasFinished = Animator.isFinished(b)
+      for (let i = 0; i < 7200; i++) {
+        b.rate = run.rates[Math.trunc(i / 240) % run.rates.length]
+        if (!run.loop && i % 900 === 899) Animator.play(b, clip, true)
+        Animator.update(b, GameLoop.dt)
+        if (b.frameChanged) {
+          changes.push(i - last, Animator.frame(b) - 100)
+          last = i
+        }
+        if (Animator.isFinished(b) !== wasFinished) finished.push(i)
+        wasFinished = Animator.isFinished(b)
+        if (i % 600 === 599) checkpoints.push([i, Animator.frame(b), Animator.index(b), Animator.isFinished(b) ? 1 : 0, b.time])
+      }
+      expect([what, changes]).toEqual([what, run.changes])
+      expect([what, finished]).toEqual([what, run.finished])
+      expect([what, checkpoints]).toEqual([what, run.checkpoints.map((c) => [c[0], c[1], c[2], c[3], Math.fround(c[4])])])
+    }
   })
 
   test('a clip differing in any field is a different clip', () => {

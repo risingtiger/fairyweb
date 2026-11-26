@@ -7,11 +7,14 @@ const hud = document.querySelector<HTMLDivElement>('#hud')!
 const params = new URLSearchParams(location.search)
 
 async function boot(): Promise<void> {
+  if (params.get('demo') === 'fx') return (await import('./demo/fxDemo')).run(canvas)
+  if (params.get('demo') === 'hud') return (await import('./demo/hudDemo')).run(hud)
   if (params.get('demo') === 'render') {
     const demo = await import('./demo/renderDemo')
     await demo.start(canvas, hud, params)
     return
   }
+  if (params.get('demo') === 'pictures') return (await import('./demo/picturesDemo')).run(canvas)
   hud.textContent = 'Fairy Wings: the game is on its way. (?demo=render shows the renderer.)'
 }
 

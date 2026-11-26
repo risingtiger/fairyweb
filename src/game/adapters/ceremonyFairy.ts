@@ -1,9 +1,7 @@
 // Port of FairyWings/Game/Adapters/CeremonyAdapters.swift (CeremonyFairy)
-// SKELETON: signatures only
 import type { Vec2 } from '../../engine/core/math'
-import type * as Player from '../actors/player'
+import * as Player from '../actors/player'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
-import { notPorted } from '../notPorted'
 
 /**
  * The fairy as the ceremony sees her. (A wrapper rather than the player itself because
@@ -14,48 +12,47 @@ export type CeremonyFairy = {
 }
 
 export function create(player: Player.Player): CeremonyFairy {
-  void player
-  return notPorted('CeremonyFairy.init')
+  return { player }
 }
 
 export function x(fairy: CeremonyFairy): number {
-  void fairy
-  return notPorted('CeremonyFairy.x')
+  return fairy.player.x
 }
 
 export function y(fairy: CeremonyFairy): number {
-  void fairy
-  return notPorted('CeremonyFairy.y')
+  return fairy.player.y
 }
 
 export function facing(fairy: CeremonyFairy): number {
-  void fairy
-  return notPorted('CeremonyFairy.facing')
+  return fairy.player.facing
 }
 
 export function grounded(fairy: CeremonyFairy): boolean {
-  void fairy
-  return notPorted('CeremonyFairy.grounded')
+  return fairy.player.grounded
 }
 
 /** Her back socket in the world for the frame she shows (on the sim state, no squash), into `out`. Frame path. */
 export function backSocket(fairy: CeremonyFairy, out: Vec2): Vec2 {
-  void [fairy, out]
-  return notPorted('CeremonyFairy.backSocket')
+  return Player.backPoint(fairy.player, out)
 }
 
 export function levitate(fairy: CeremonyFairy, toY: number, x: number | null): void {
-  void [fairy, toY, x]
-  return notPorted('CeremonyFairy.levitate')
+  Player.levitate(fairy.player, toY, x)
 }
 
 export function release(fairy: CeremonyFairy): void {
-  void fairy
-  return notPorted('CeremonyFairy.release')
+  Player.release(fairy.player)
 }
 
 /** The fairy as the ceremony's `CeremonyPlayer` (the conformance). Load time. */
 export function ceremonyPlayer(fairy: CeremonyFairy): SpectacleProtocols.CeremonyPlayer {
-  void fairy
-  return notPorted('CeremonyFairy.ceremonyPlayer')
+  return {
+    x: () => x(fairy),
+    y: () => y(fairy),
+    facing: () => facing(fairy),
+    grounded: () => grounded(fairy),
+    backSocket: (out) => backSocket(fairy, out),
+    levitate: (toY, toX) => levitate(fairy, toY, toX),
+    release: () => release(fairy),
+  }
 }

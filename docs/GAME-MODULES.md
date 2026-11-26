@@ -8,26 +8,26 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**184 modules, 2096 exported members, 1330 `notPorted` bodies left** (154 modules still marked `// SKELETON`).
+**207 modules, 2235 exported members, 963 `notPorted` bodies left** (102 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
-| core | 4 | 60 | 50 |
-| world | 15 | 107 | 57 |
+| core | 4 | 61 | 0 |
+| world | 15 | 109 | 0 |
 | actors | 9 | 108 | 0 |
 | prizes | 4 | 41 | 0 |
-| config | 3 | 33 | 8 |
-| adapters | 8 | 46 | 39 |
+| config | 3 | 33 | 0 |
+| adapters | 8 | 46 | 0 |
 | quest | 5 | 135 | 102 |
-| reading | 17 | 256 | 202 |
-| pool | 13 | 151 | 95 |
-| fx | 9 | 106 | 72 |
+| reading | 17 | 257 | 181 |
+| pool | 13 | 154 | 0 |
+| fx | 9 | 106 | 0 |
 | climb | 27 | 247 | 163 |
 | climbReading | 9 | 94 | 74 |
 | clouds | 22 | 258 | 165 |
 | battle | 20 | 341 | 228 |
-| hud | 2 | 34 | 25 |
-| app | 17 | 79 | 50 |
+| hud | 22 | 163 | 0 |
+| app | 20 | 82 | 50 |
 
 ### Swift files with no module
 
@@ -45,22 +45,6 @@ Deliberately not ported:
 
 Not in this skeleton yet:
 
-- `FairyWings/HUD/ControlsHelpPanel.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/EndingVeil.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/GrownUpsPanel.swift`: a HUD view: a DOM builder in src/hud (without its companion section).
-- `FairyWings/HUD/HudArt.swift`: the HUD's pictures: src/hud.
-- `FairyWings/HUD/HudShapes.swift`: the HUD's vector shapes: src/hud (SVG or CSS).
-- `FairyWings/HUD/HudStyle.swift`: the HUD's styles: src/hud/hud.css.
-- `FairyWings/HUD/HudView.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/KeyboardCornerHint.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/LoadingAndErrorCards.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/PhrasePoolPanels.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/SkipTalkingButton.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/SpeechCaption.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/StarRow.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/StatsOverlay.swift`: a HUD view: a DOM builder in src/hud (no GPU time: no portable GPU timer).
-- `FairyWings/HUD/TurnSidewaysCard.swift`: a HUD view: a DOM builder in src/hud.
-- `FairyWings/HUD/WingBadge.swift`: a HUD view: a DOM builder in src/hud.
 
 <!-- /generated:summary -->
 
@@ -86,13 +70,14 @@ Each is marked by a `NOTE` (or a "Not ported" comment) where it would have been:
 
 ### Import cycles and reads at load
 
+- Cycle: `pool/skySights` ↔ `pool/skySightsFigures`.
 - Cycle: `quest/climbStory` ↔ `world/tree`.
 
 What modules read from other game modules while they load (top-level code; everything else runs inside functions). None of these is a read inside an import cycle, and every module loads first in a fresh process (tests/game/imports.test.ts):
 
 - `actors/npc`: `actors/elfPose.ElfPose`, `actors/elfPose.allElfPoses`, `actors/elfMove.allElfMoves`
 - `actors/sidekick`: `actors/starFace.StarFace`
-- `assets`: `prizes/wingStyle.all`
+- `assets`: `prizes/wingStyle.all`, `gameAudio.loadSounds()`, `world/level.makeBackground()`
 - `battle/battleArt`: `actors/npc.Tuning`
 - `battle/battleMagic`: `clouds/twinkleFairy.Tuning`
 - `battle/dragonStory`: `clouds/castleVisit.Tuning`, `battle/fightDragon.Tuning`
@@ -102,6 +87,7 @@ What modules read from other game modules while they load (top-level code; every
 - `climbReading/guideOrb`: `climb/perchColor.allPerchColors`
 - `clouds/cloudPip`: `climb/pipWings.Tuning`
 - `clouds/cloudsStory`: `clouds/wingTrophy.Tuning`, `config/audioMix.Voice`
+- `pool/phrases`: `pool/figure.create`, `reading/thingLook.create`, `pool/skySight.one()`, `pool/skySight.two()`, `pool/skySight.red`, `pool/skySight.blue`, `pool/skySight.pink`, `pool/skySight.gold`, `pool/skySight.black`, `pool/skySight.yellow`, `pool/skySight.create()`
 - `pool/skySightArt`: `world/assetRef.optional()`, `clouds/cloudsArt.folder()`, `reading/meadowArt.atlas`, `reading/meadowArt.folder`
 - `prizes/wingStyle`: `prizes/flightAbility.create()`
 - `quest/climbStory`: `actors/player.Tuning`, `climb/climbPlayfield.start`, `climb/climbPlayfield.pipStart`
@@ -109,14 +95,16 @@ What modules read from other game modules while they load (top-level code; every
 - `quest/readingQuest`: `reading/sentenceSign.Tuning`, `config/audioMix.Voice`, `fx/party.Tuning`, `actors/npc.Tuning`
 - `world/clouds`: `prizes/flightAbility.create()`
 - `world/tree`: `climb/climbLayout.Tuning`, `climb/perchMetrics.of()`
+- `hud/hudView`: `hud/endingVeil.fullBlur`, `hud/endingVeil.maxBlur`
+- `app/demo/hudDemo`: `hud/hudModel.setStarGoal()`, `hud/hudModel.setStars()`, `hud/hudModel.setFlight()`
 
 ### core: the game, its assets and audio
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `assets` | Game/Assets.swift | 18 | 12 | prizes/wings, **prizes/wingStyle**, world/level |
-| `game` | Game/Game.swift | 35 | 33 | actors/npc, actors/player, actors/sidekick, adapters/ceremonyFairy, adapters/ceremonyWardrobe, adapters/ceremonyWingCharm, adapters/twinkleReactor, fx/ceremony, fx/effects, fx/objectArt, fx/party, fx/spectacleProtocols, pool/phraseChoice, pool/skySightArt, prizes/flightAbility, prizes/wingCharm, prizes/wings, quest/readingQuest, quest/story, quest/voiceCues, world/leftWall, world/level, world/levelExit, world/obstacleCourse, world/sideWalls, hud/hudModel |
-| `gameAudio` | Game/Assets.swift (GameAudio) | 6 | 5 | adapters/soundBankPlayer, config/audioMix |
+| `assets` | Game/Assets.swift | 19 | 0 | **fx/objectArt**, prizes/wings, **prizes/wingStyle**, **world/assetRef**, **world/level** |
+| `game` | Game/Game.swift | 35 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **adapters/audioAdapters**, **adapters/ceremonyAdapters**, **adapters/ceremonyFairy**, **adapters/ceremonyWardrobe**, **adapters/ceremonyWingCharm**, **adapters/soundBankPlayer**, **adapters/twinkleReactor**, **clouds/cloudsArt**, **clouds/skyAtlas**, config/audioMix, **config/controls**, **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/objectArt**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, pool/phraseChoice, **pool/skySightArt**, prizes/flightAbility, **prizes/wingCharm**, **prizes/wings**, **prizes/wingStyle**, **quest/readingQuest**, **quest/story**, quest/voiceCues, **reading/meadowArt**, **world/leftWall**, **world/level**, **world/levelExit**, **world/obstacleCourse**, **world/sideWalls**, **hud/hudModel** |
+| `gameAudio` | Game/Assets.swift (GameAudio) | 6 | 0 | **adapters/soundBankPlayer**, **battle/battleTalk**, **clouds/castleTalk**, **config/audioMix** |
 | `notPorted` | — (not a port) | 1 | 0 |  |
 
 ### world: levels, the course, the exit
@@ -125,17 +113,17 @@ What modules read from other game modules while they load (top-level code; every
 |---|---|---:|---:|---|
 | `world/assetRef` | Game/World/Level.swift (AssetRef) | 3 | 0 |  |
 | `world/clouds` | Game/World/Clouds.swift | 3 | 0 | **climb/treeArt**, **clouds/castleArt**, **clouds/cloudsArt**, **clouds/cloudsStory**, **clouds/skyDepth**, **pool/skySightArt**, **prizes/flightAbility**, **prizes/wingStyle** |
-| `world/courseDef` | Game/World/Level.swift (CourseDef) | 3 | 1 |  |
+| `world/courseDef` | Game/World/Level.swift (CourseDef) | 3 | 0 |  |
 | `world/dragons` | Game/World/Dragons.swift | 2 | 0 | **battle/battleArt**, **battle/dragonStory**, **clouds/castleArt**, **clouds/cloudsArt**, **pool/skySightArt**, **prizes/wingStyle** |
-| `world/floatingIsland` | Game/World/ObstacleCourse.swift (FloatingIsland) | 9 | 7 |  |
-| `world/leftWall` | Game/World/LeftWall.swift | 7 | 5 | actors/player |
-| `world/level` | Game/World/Level.swift | 15 | 2 | **actors/player**, prizes/flightAbility, quest/story |
-| `world/levelExit` | Game/World/LevelExit.swift | 22 | 17 | actors/player, fx/betweenWorlds, fx/effects, fx/orbDoor, fx/spectacleProtocols, reading/meadowArt |
-| `world/levelRegistry` | Game/World/LevelRegistry.swift | 7 | 5 |  |
+| `world/floatingIsland` | Game/World/ObstacleCourse.swift (FloatingIsland) | 9 | 0 |  |
+| `world/leftWall` | Game/World/LeftWall.swift | 7 | 0 | **actors/player** |
+| `world/level` | Game/World/Level.swift | 17 | 0 | **actors/player**, prizes/flightAbility, quest/story |
+| `world/levelExit` | Game/World/LevelExit.swift | 22 | 0 | **actors/player**, **clouds/cloudsArt**, **fx/betweenWorlds**, **fx/effects**, **fx/orbDoor**, fx/spectacleProtocols, **reading/meadowArt** |
+| `world/levelRegistry` | Game/World/LevelRegistry.swift | 7 | 0 |  |
 | `world/meadow` | Game/World/Meadow.swift | 1 | 0 | **assets**, **clouds/cloudsArt**, **pool/skySightArt**, **quest/readingQuest**, quest/story, **reading/meadowArt** |
-| `world/obstacleCourse` | Game/World/ObstacleCourse.swift | 18 | 11 | actors/player, clouds/skyFrame, reading/meadowArt |
-| `world/sideWalls` | Game/World/SideWalls.swift | 6 | 4 | actors/player |
-| `world/skyIsland` | Game/World/LevelExit.swift (SkyIsland) | 7 | 5 |  |
+| `world/obstacleCourse` | Game/World/ObstacleCourse.swift | 18 | 0 | **actors/player**, **clouds/cloudsArt**, clouds/skyFrame, **reading/meadowArt** |
+| `world/sideWalls` | Game/World/SideWalls.swift | 6 | 0 | **actors/player** |
+| `world/skyIsland` | Game/World/LevelExit.swift (SkyIsland) | 7 | 0 |  |
 | `world/tree` | Game/World/Tree.swift | 3 | 0 | **climb/climbLayout**, **climb/climbPlayfield**, **climb/perchMetrics**, **climb/treeArt**, **climbReading/climbSentences**, **clouds/cloudsArt**, **pool/skySightArt**, **prizes/flightAbility**, **prizes/wingStyle**, **quest/climbStory** |
 | `world/treeFoot` | Game/World/TreeFoot.swift | 1 | 0 | **climb/climbPlayfield**, **clouds/cloudsArt**, **prizes/wingStyle**, **quest/finaleStory** |
 
@@ -166,22 +154,22 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `config/audioMix` | Game/Config/AudioMix.swift | 11 | 1 |  |
+| `config/audioMix` | Game/Config/AudioMix.swift | 11 | 0 |  |
 | `config/controls` | Game/Config/Controls.swift | 8 | 0 |  |
-| `config/phonicsSettings` | Game/Config/PhonicsSettings.swift | 14 | 7 |  |
+| `config/phonicsSettings` | Game/Config/PhonicsSettings.swift | 14 | 0 |  |
 
 ### adapters: the protocol glue
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `adapters/audioAdapters` | Game/Adapters/AudioAdapters.swift | 1 | 1 | quest/voiceCues |
-| `adapters/ceremonyAdapters` | Game/Adapters/CeremonyAdapters.swift | 2 | 2 | fx/spectacleProtocols, fx/starOrbs |
-| `adapters/ceremonyFairy` | Game/Adapters/CeremonyAdapters.swift (CeremonyFairy) | 10 | 9 | actors/player, fx/spectacleProtocols |
-| `adapters/ceremonyKeepsake` | Game/Adapters/CeremonyAdapters.swift (CeremonyKeepsake) | 9 | 8 | actors/player, climb/pipWings, fx/spectacleProtocols |
-| `adapters/ceremonyWardrobe` | Game/Adapters/CeremonyAdapters.swift (CeremonyWardrobe) | 6 | 4 | fx/spectacleProtocols, prizes/wings |
-| `adapters/ceremonyWingCharm` | Game/Adapters/CeremonyAdapters.swift (CeremonyWingCharm) | 9 | 8 | actors/player, fx/spectacleProtocols, prizes/wingCharm |
-| `adapters/soundBankPlayer` | Game/Adapters/AudioAdapters.swift (SoundBankPlayer) | 4 | 3 | config/audioMix, fx/spectacleProtocols |
-| `adapters/twinkleReactor` | Game/Adapters/CeremonyAdapters.swift (TwinkleReactor) | 5 | 4 | actors/sidekick, actors/starFace, fx/spectacleProtocols |
+| `adapters/audioAdapters` | Game/Adapters/AudioAdapters.swift | 1 | 0 | quest/voiceCues |
+| `adapters/ceremonyAdapters` | Game/Adapters/CeremonyAdapters.swift | 2 | 0 | fx/spectacleProtocols, **fx/starOrbs** |
+| `adapters/ceremonyFairy` | Game/Adapters/CeremonyAdapters.swift (CeremonyFairy) | 10 | 0 | **actors/player**, fx/spectacleProtocols |
+| `adapters/ceremonyKeepsake` | Game/Adapters/CeremonyAdapters.swift (CeremonyKeepsake) | 9 | 0 | actors/player, **climb/pipWings**, fx/spectacleProtocols |
+| `adapters/ceremonyWardrobe` | Game/Adapters/CeremonyAdapters.swift (CeremonyWardrobe) | 6 | 0 | fx/spectacleProtocols, **prizes/wings** |
+| `adapters/ceremonyWingCharm` | Game/Adapters/CeremonyAdapters.swift (CeremonyWingCharm) | 9 | 0 | actors/player, fx/spectacleProtocols, **prizes/wingCharm** |
+| `adapters/soundBankPlayer` | Game/Adapters/AudioAdapters.swift (SoundBankPlayer) | 4 | 0 | **config/audioMix**, fx/spectacleProtocols |
+| `adapters/twinkleReactor` | Game/Adapters/CeremonyAdapters.swift (TwinkleReactor) | 5 | 0 | **actors/sidekick**, **actors/starFace**, fx/spectacleProtocols |
 
 ### quest: the Story record and the meadow, climb and finale stories
 
@@ -199,9 +187,9 @@ What modules read from other game modules while they load (top-level code; every
 |---|---|---:|---:|---|
 | `reading/clueField` | Game/Reading/ClueThings.swift (ClueField) | 11 | 9 | fx/effects, pool/phraseChoice, pool/skySightArt |
 | `reading/clueThing` | Game/Reading/ClueThings.swift (ClueThing) | 34 | 25 | pool/skySight, pool/skySightArt |
-| `reading/gapRules` | Game/Reading/MarkedSentence.swift (GapRules) | 5 | 3 |  |
+| `reading/gapRules` | Game/Reading/MarkedSentence.swift (GapRules) | 5 | 0 | **config/phonicsSettings** |
 | `reading/gapSentence` | Game/Reading/GapSentence.swift | 28 | 25 |  |
-| `reading/markedSentence` | Game/Reading/MarkedSentence.swift | 8 | 5 |  |
+| `reading/markedSentence` | Game/Reading/MarkedSentence.swift | 8 | 0 |  |
 | `reading/meadowArt` | Game/Reading/MeadowArt.swift | 8 | 4 | assets, clouds/skyFrame |
 | `reading/orbGlyphs` | Game/Reading/OrbLetter.swift (OrbGlyphs) | 2 | 1 |  |
 | `reading/orbLetter` | Game/Reading/OrbLetter.swift | 16 | 13 |  |
@@ -209,43 +197,43 @@ What modules read from other game modules while they load (top-level code; every
 | `reading/readAlong` | Game/Reading/ReadAlong.swift | 15 | 11 | config/phonicsSettings |
 | `reading/readingTurn` | Game/Reading/ReadingTurn.swift | 33 | 28 | climbReading/clueProtocols, climbReading/readingCast, config/phonicsSettings, fx/starOrbs, fx/wandStream, pool/phraseChoice, quest/story |
 | `reading/sentenceSign` | Game/Reading/SentenceSign.swift | 44 | 41 |  |
-| `reading/sentences` | Game/Reading/Sentences.swift | 4 | 2 |  |
-| `reading/thingColor` | Game/Reading/Sentences.swift (ThingColor) | 4 | 2 |  |
-| `reading/thingLook` | Game/Reading/Sentences.swift (ThingLook) | 10 | 8 |  |
-| `reading/thingShape` | Game/Reading/Sentences.swift (ThingShape) | 3 | 1 |  |
+| `reading/sentences` | Game/Reading/Sentences.swift | 4 | 0 |  |
+| `reading/thingColor` | Game/Reading/Sentences.swift (ThingColor) | 4 | 0 |  |
+| `reading/thingLook` | Game/Reading/Sentences.swift (ThingLook) | 11 | 0 |  |
+| `reading/thingShape` | Game/Reading/Sentences.swift (ThingShape) | 3 | 0 |  |
 | `reading/wordPick` | Game/Reading/WordPick.swift | 8 | 5 |  |
 
 ### pool: the phrases and their pictures
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `pool/figure` | Game/Pool/Picture.swift (Figure) | 5 | 3 | reading/thingColor |
-| `pool/phrase` | Game/Pool/Phrases.swift (Phrase) | 4 | 3 |  |
-| `pool/phraseChoice` | Game/Pool/PhrasePool.swift (PhraseChoice) | 7 | 6 | reading/markedSentence |
-| `pool/phrasePool` | Game/Pool/PhrasePool.swift | 13 | 10 | config/phonicsSettings, hud/sentenceOption |
-| `pool/phraseSettings` | Game/Pool/PhrasePool.swift (PhraseSettings) | 23 | 17 |  |
-| `pool/phraseWords` | Game/Pool/PhraseWords.swift | 6 | 3 | reading/markedSentence |
-| `pool/phrases` | Game/Pool/Phrases.swift | 8 | 1 |  |
-| `pool/picture` | Game/Pool/Picture.swift | 7 | 2 | reading/sentences, reading/thingLook |
-| `pool/pictureGallery` | Game/Pool/PictureGallery.swift | 5 | 3 |  |
-| `pool/skySight` | Game/Pool/Picture.swift (SkySight) | 15 | 5 | reading/thingLook |
-| `pool/skySightArt` | Game/Pool/SkySights.swift (SkySightArt) | 10 | 6 | assets, **clouds/cloudsArt**, clouds/skyFrame, **reading/meadowArt**, **world/assetRef** |
-| `pool/skySights` | Game/Pool/SkySights.swift (SkySights) | 16 | 10 | clouds/skyFrame |
-| `pool/skySightsFigures` | Game/Pool/SkySights+Figures.swift | 32 | 26 | reading/meadowArt, reading/thingColor, reading/thingLook |
+| `pool/figure` | Game/Pool/Picture.swift (Figure) | 6 | 0 | reading/thingColor |
+| `pool/phrase` | Game/Pool/Phrases.swift (Phrase) | 4 | 0 | **reading/sentenceSign** |
+| `pool/phraseChoice` | Game/Pool/PhrasePool.swift (PhraseChoice) | 7 | 0 | reading/markedSentence |
+| `pool/phrasePool` | Game/Pool/PhrasePool.swift | 13 | 0 | **climbReading/climbSentences**, config/phonicsSettings, reading/markedSentence, **hud/sentenceOption** |
+| `pool/phraseSettings` | Game/Pool/PhrasePool.swift (PhraseSettings) | 23 | 0 |  |
+| `pool/phraseWords` | Game/Pool/PhraseWords.swift | 6 | 0 | **reading/gapSentence**, **reading/markedSentence**, **reading/sentenceSign** |
+| `pool/phrases` | Game/Pool/Phrases.swift | 8 | 0 | **reading/sentences**, **reading/thingColor**, **reading/thingLook** |
+| `pool/picture` | Game/Pool/Picture.swift | 7 | 0 | reading/sentences, reading/thingLook |
+| `pool/pictureGallery` | Game/Pool/PictureGallery.swift | 5 | 0 |  |
+| `pool/skySight` | Game/Pool/Picture.swift (SkySight) | 16 | 0 | **reading/thingLook** |
+| `pool/skySightArt` | Game/Pool/SkySights.swift (SkySightArt) | 10 | 0 | **assets**, **clouds/cloudsArt**, **clouds/skyAtlas**, clouds/skyFrame, **reading/meadowArt**, **world/assetRef** |
+| `pool/skySights` | Game/Pool/SkySights.swift (SkySights) | 17 | 0 | **clouds/cloudsArt**, clouds/skyFrame, **reading/meadowArt** |
+| `pool/skySightsFigures` | Game/Pool/SkySights+Figures.swift | 32 | 0 | clouds/skyFrame, **reading/clueField**, **reading/clueThing**, reading/meadowArt, reading/thingColor, reading/thingLook |
 
 ### fx: effects, the ceremony, the party, the door
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `fx/betweenWorlds` | Game/FX/BetweenWorlds.swift | 6 | 4 |  |
-| `fx/ceremony` | Game/FX/Ceremony.swift | 16 | 12 |  |
-| `fx/effects` | Game/FX/Effects.swift | 33 | 27 |  |
-| `fx/objectArt` | Game/FX/ObjectArt.swift | 6 | 2 | assets, clouds/skyFrame |
-| `fx/orbDoor` | Game/FX/OrbDoor.swift | 8 | 4 |  |
-| `fx/party` | Game/FX/Party.swift | 8 | 6 |  |
-| `fx/spectacleProtocols` | Game/FX/SpectacleProtocols.swift | 8 | 1 |  |
-| `fx/starOrbs` | Game/FX/StarOrbs.swift | 15 | 12 |  |
-| `fx/wandStream` | Game/FX/WandStream.swift | 6 | 4 |  |
+| `fx/betweenWorlds` | Game/FX/BetweenWorlds.swift | 6 | 0 |  |
+| `fx/ceremony` | Game/FX/Ceremony.swift | 16 | 0 |  |
+| `fx/effects` | Game/FX/Effects.swift | 33 | 0 |  |
+| `fx/objectArt` | Game/FX/ObjectArt.swift | 6 | 0 | assets, **clouds/skyAtlas**, clouds/skyFrame |
+| `fx/orbDoor` | Game/FX/OrbDoor.swift | 8 | 0 | **clouds/cloudsArt**, clouds/skyFrame |
+| `fx/party` | Game/FX/Party.swift | 8 | 0 |  |
+| `fx/spectacleProtocols` | Game/FX/SpectacleProtocols.swift | 8 | 0 |  |
+| `fx/starOrbs` | Game/FX/StarOrbs.swift | 15 | 0 |  |
+| `fx/wandStream` | Game/FX/WandStream.swift | 6 | 0 | **reading/sentenceSign** |
 
 ### climb: Level 2
 
@@ -349,8 +337,28 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `hud/hudModel` | HUD/HudModel.swift | 29 | 21 | **config/phonicsSettings**, **pool/phraseSettings** |
-| `hud/sentenceOption` | HUD/HudModel.swift (SentenceOption) | 5 | 4 |  |
+| `hud/controlsHelpPanel` | HUD/ControlsHelpPanel.swift | 8 | 0 |  |
+| `hud/dom` | — (not a port) | 4 | 0 |  |
+| `hud/endingVeil` | HUD/EndingVeil.swift | 8 | 0 |  |
+| `hud/grownUpsPanel` | HUD/GrownUpsPanel.swift | 25 | 0 | **config/phonicsSettings**, **pool/phrasePool**, **pool/phrases**, **pool/phraseSettings** |
+| `hud/hud` | — (not a port) | 7 | 0 | **config/phonicsSettings**, pool/phrase, **pool/phraseSettings** |
+| `hud/hudArt` | HUD/HudArt.swift | 2 | 0 |  |
+| `hud/hudModel` | HUD/HudModel.swift | 29 | 0 | **config/phonicsSettings**, **pool/phraseSettings** |
+| `hud/hudShapes` | HUD/HudShapes.swift | 2 | 0 |  |
+| `hud/hudStyle` | HUD/HudStyle.swift | 7 | 0 |  |
+| `hud/hudView` | HUD/HudView.swift | 5 | 0 |  |
+| `hud/keyboardCornerHint` | HUD/KeyboardCornerHint.swift | 2 | 0 |  |
+| `hud/loadingAndErrorCards` | HUD/LoadingAndErrorCards.swift | 6 | 0 |  |
+| `hud/phrasePoolPanels` | HUD/PhrasePoolPanels.swift | 17 | 0 | **pool/phrase**, **pool/phrases**, **pool/phraseSettings**, **pool/phraseWords** |
+| `hud/sentenceOption` | HUD/HudModel.swift (SentenceOption) | 5 | 0 |  |
+| `hud/skipTalkingButton` | HUD/SkipTalkingButton.swift | 3 | 0 |  |
+| `hud/speechCaption` | HUD/SpeechCaption.swift | 3 | 0 |  |
+| `hud/starRow` | HUD/StarRow.swift | 5 | 0 |  |
+| `hud/statsOverlay` | HUD/StatsOverlay.swift | 3 | 0 |  |
+| `hud/symbols` | — (not a port) | 2 | 0 |  |
+| `hud/systemControls` | — (not a port) | 13 | 0 |  |
+| `hud/turnSidewaysCard` | HUD/TurnSidewaysCard.swift | 2 | 0 |  |
+| `hud/wingBadge` | HUD/WingBadge.swift | 5 | 0 |  |
 
 ### app: the boot, the play scene, the autopilots
 
@@ -362,7 +370,10 @@ What modules read from other game modules while they load (top-level code; every
 | `app/climbAutopilot` | App/ClimbAutopilot.swift | 8 | 6 | game |
 | `app/cloudsAutopilot` | App/CloudsAutopilot.swift | 8 | 6 | game |
 | `app/demo/audioDemo` | — (not a port) | 1 | 0 |  |
+| `app/demo/fxDemo` | — (not a port) | 1 | 0 | **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/orbDoor**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, **fx/wandStream** |
+| `app/demo/hudDemo` | — (not a port) | 1 | 0 | **config/phonicsSettings**, **pool/phrasePool**, **pool/phraseSettings**, **hud/endingVeil**, **hud/hud**, **hud/hudModel**, **hud/sentenceOption** |
 | `app/demo/inputDemo` | — (not a port) | 1 | 0 |  |
+| `app/demo/picturesDemo` | — (not a port) | 1 | 0 | assets, **pool/pictureGallery**, **pool/skySightArt**, **reading/meadowArt** |
 | `app/demo/renderDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/selfTest` | — (not a port) | 4 | 0 |  |
 | `app/dragonsAutopilot` | App/DragonsAutopilot.swift | 8 | 6 | game |

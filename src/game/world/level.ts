@@ -1,13 +1,12 @@
 // Port of FairyWings/Game/World/Level.swift
-// SKELETON: signatures only
 import type * as ClosedRange from '../../engine/core/closedRange'
 import type { Vec2 } from '../../engine/core/math'
 import * as Camera from '../../engine/render/camera'
 import * as Color from '../../engine/render/color'
-import type * as ParallaxBackground from '../../engine/render/parallaxBackground'
-import type * as Texture from '../../engine/render/texture'
+import * as ParallaxBackground from '../../engine/render/parallaxBackground'
+import * as ParallaxLayer from '../../engine/render/parallaxLayer'
+import * as Texture from '../../engine/render/texture'
 import * as Player from '../actors/player'
-import { notPorted } from '../notPorted'
 import type * as FlightAbility from '../prizes/flightAbility'
 import type * as Story from '../quest/story'
 import type * as AssetRef from './assetRef'
@@ -239,15 +238,42 @@ export function create(fields: LevelFields): Level {
  * catch her over its gaps).
  */
 export function hasCourse(level: Level): boolean {
-  void level
-  return notPorted('Level.hasCourse')
+  return level.course.gaps.length > 0
 }
 
 /**
  * Builds the engine's parallax background from a level's layers, loading each image once
- * (asynchronously on the web: every layer's texture through `loader`). Load time.
+ * (asynchronously on the web: every layer's texture through `loader`, repeating in U). If one
+ * layer fails the others it made are freed and the error is passed on. Load time. (`Assets.load`
+ * loads the layers itself, a file at a time, and builds the background with `makeBackground`.)
  */
-export function loadBackground(level: Level, loader: Texture.Loader): Promise<ParallaxBackground.ParallaxBackground> {
-  void [level, loader]
-  return notPorted('Level.loadBackground')
+export async function loadBackground(
+  level: Level, loader: Texture.Loader,
+): Promise<ParallaxBackground.ParallaxBackground> {
+  const loads = await Promise.allSettled(level.layers.map((d) => Texture.loadRepeatingU(loader, layerStem(d))))
+  const failed = loads.find((r) => r.status === 'rejected') ?? null
+  if (failed !== null) {
+    for (const r of loads) if (r.status === 'fulfilled') Texture.dispose(r.value)
+    throw failed.reason
+  }
+  return makeBackground(level, loads.map((r) => (r as PromiseFulfilledResult<Texture.Texture>).value))
+}
+
+/** A layer's image, as the asset index names it ("scenes/meadow/sky"). */
+export function layerStem(d: LayerDef): string {
+  return `${d.subdirectory}/${d.image}`
+}
+
+/**
+ * The parallax background from a level's layers and their loaded textures (one per layer, in
+ * order, each loaded with `Texture.loadRepeatingU`). Load time.
+ */
+export function makeBackground(level: Level, textures: readonly Texture.Texture[]): ParallaxBackground.ParallaxBackground {
+  return ParallaxBackground.create(level.layers.map((d, i) => layerOf(d, textures[i]!)))
+}
+
+/** One loaded layer as the engine's `ParallaxLayer`. */
+function layerOf(d: LayerDef, texture: Texture.Texture): ParallaxLayer.ParallaxLayer {
+  return ParallaxLayer.create(texture, d.scale, d.top, d.factorX, d.factorY, d.saturation, d.fog, d.fogAmount, d.fadeTop,
+    d.isGround)
 }

@@ -1,9 +1,7 @@
 // Port of FairyWings/Game/Adapters/AudioAdapters.swift (SoundBankPlayer)
-// SKELETON: signatures only
-import type * as SoundBank from '../../engine/audio/soundBank'
-import type * as AudioMix from '../config/audioMix'
+import * as SoundBank from '../../engine/audio/soundBank'
+import * as AudioMix from '../config/audioMix'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
-import { notPorted } from '../notPorted'
 
 /**
  * The engine's sound bank played by spec 12.2 name, for the spectacle's `SoundPlayer` (and the
@@ -14,18 +12,23 @@ export type SoundBankPlayer = {
 }
 
 export function create(bank: SoundBank.SoundBank<AudioMix.SoundName>): SoundBankPlayer {
-  void bank
-  return notPorted('SoundBankPlayer.init')
+  return { bank }
 }
 
 /** Plays `name` if it is a `SoundName` (anything else is ignored), at `volume` and `rate`. */
 export function play(player: SoundBankPlayer, name: string, volume: number, rate: number): void {
-  void [player, name, volume, rate]
-  return notPorted('SoundBankPlayer.play')
+  if (!isSoundName(name)) return
+  SoundBank.play(player.bank, name, volume, rate)
+}
+
+/** Swift `SoundName(rawValue:)` succeeding. Allocates nothing (a linear scan of 29 names). */
+function isSoundName(name: string): name is AudioMix.SoundName {
+  const names = AudioMix.allSoundNames
+  for (let i = 0; i < names.length; i++) if (names[i] === name) return true
+  return false
 }
 
 /** The player as the spectacle's `SoundPlayer` (the conformance). Load time. */
 export function soundPlayer(player: SoundBankPlayer): SpectacleProtocols.SoundPlayer {
-  void player
-  return notPorted('SoundBankPlayer.soundPlayer')
+  return { play: (name, volume, rate) => play(player, name, volume, rate) }
 }

@@ -1,11 +1,10 @@
 // Port of FairyWings/Game/Pool/SkySights.swift (SkySightArt)
-// SKELETON: signatures only
 
 import type * as Texture from '../../engine/render/texture'
-import type * as Assets from '../assets'
+import * as Assets from '../assets'
 import * as CloudsArt from '../clouds/cloudsArt'
+import * as SkyAtlas from '../clouds/skyAtlas'
 import type * as SkyFrame from '../clouds/skyFrame'
-import { notPorted } from '../notPorted'
 import * as MeadowArt from '../reading/meadowArt'
 import * as AssetRef from '../world/assetRef'
 import type * as SkySight from './skySight'
@@ -70,32 +69,102 @@ export type SkySightArt = {
   // + private state (`more`: the painted newer frames by name, read with `frame`)
 }
 
+/** The record with its private state: the reading pool's newer things (docs/objects/prompt-pool.md,
+ *  painted 2026-11-02; a missing one is left out), by name ("rabbit", "truck", "truck-paint", …). */
+type WithMore = SkySightArt & { readonly more: ReadonlyMap<string, SkyFrame.SkyFrame> }
+
 /** Decodes the atlas; null when it is missing (`atlas` null), doesn't parse or lacks one of the
  *  required frames (the batch-3 and newer ones are optional). Load time. */
-export function create(_atlas: Assets.Atlas | null): SkySightArt | null {
-  return notPorted('SkySightArt.create')
+export function create(atlas: Assets.Atlas | null): SkySightArt | null {
+  const sky = SkyAtlas.create(atlas)
+  if (sky === null) return null
+  const owl = SkyAtlas.frame(sky, 'owl')
+  const owlBlink = SkyAtlas.frame(sky, 'owl-blink')
+  const sheep = SkyAtlas.frame(sky, 'sheep')
+  const shipGold = SkyAtlas.frame(sky, 'ship-gold')
+  const shipRed = SkyAtlas.frame(sky, 'ship-red')
+  const dotPink = SkyAtlas.frame(sky, 'dot-pink')
+  const dotBlue = SkyAtlas.frame(sky, 'dot-blue')
+  const hat = SkyAtlas.frame(sky, 'top-hat')
+  const flowerRed = SkyAtlas.frame(sky, 'flower-red')
+  const flowerBlue = SkyAtlas.frame(sky, 'flower-blue')
+  const leaf = SkyAtlas.frame(sky, 'leaf')
+  const ladybug = SkyAtlas.frame(sky, 'ladybug')
+  const ladybugYellow = SkyAtlas.frame(sky, 'ladybug-yellow-dots')
+  const ladybugPlain = SkyAtlas.frame(sky, 'ladybug-no-dots')
+  if (owl === null || owlBlink === null || sheep === null || shipGold === null || shipRed === null || dotPink === null
+    || dotBlue === null || hat === null || flowerRed === null || flowerBlue === null || leaf === null || ladybug === null
+    || ladybugYellow === null || ladybugPlain === null) return null
+  const more = new Map<string, SkyFrame.SkyFrame>()
+  for (const name of moreFrames) {
+    const f = SkyAtlas.frame(sky, name)
+    if (f !== null) more.set(name, f)
+  }
+  const art: WithMore = {
+    texture: sky.texture,
+    owl, owlBlink, sheep, shipGold, shipRed, dotPink, dotBlue, hat, flowerRed, flowerBlue, leaf,
+    ladybug, ladybugYellow, ladybugPlain,
+    frog: SkyAtlas.frame(sky, 'frog'),
+    duck: SkyAtlas.frame(sky, 'duck'),
+    fox: SkyAtlas.frame(sky, 'fox'),
+    pig: SkyAtlas.frame(sky, 'pig'),
+    log: SkyAtlas.frame(sky, 'log'),
+    tub: SkyAtlas.frame(sky, 'tub'),
+    box: SkyAtlas.frame(sky, 'wood-box'),
+    toys: null,
+    more,
+  }
+  return art
 }
 
 /** The pictures' art from a level's assets, with Level 1's toys (null without the atlas). Load time. */
-export function load(_assets: Assets.Assets): SkySightArt | null {
-  return notPorted('SkySightArt.load')
+export function load(assets: Assets.Assets): SkySightArt | null {
+  const art = create(Assets.atlas(assets, atlas))
+  if (art !== null) art.toys = MeadowArt.create(Assets.atlas(assets, MeadowArt.atlas))
+  return art
 }
 
 /** One of the newer frames (`moreFrames`), if it's painted. */
-export function frame(_art: SkySightArt, _name: string): SkyFrame.SkyFrame | null {
-  return notPorted('SkySightArt.frame')
+export function frame(art: SkySightArt, name: string): SkyFrame.SkyFrame | null {
+  return (art as WithMore).more.get(name) ?? null
 }
 
-export function critter(_art: SkySightArt, _c: SkySight.Critter): SkyFrame.SkyFrame | null {
-  return notPorted('SkySightArt.critter')
+export function critter(art: SkySightArt, c: SkySight.Critter): SkyFrame.SkyFrame | null {
+  switch (c) {
+    case 'frog':
+      return art.frog
+    case 'duck':
+      return art.duck
+    case 'fox':
+      return art.fox
+  }
 }
 
-export function seat(_art: SkySightArt, _s: SkySight.Seat): SkyFrame.SkyFrame | null {
-  return notPorted('SkySightArt.seat')
+export function seat(art: SkySightArt, s: SkySight.Seat): SkyFrame.SkyFrame | null {
+  switch (s) {
+    case 'log':
+      return art.log
+    case 'tub':
+      return art.tub
+    case 'box':
+      return art.box
+  }
 }
 
 /** Every frame `sight` needs is painted (Level 3's cartoons; the pool's figures and the toys are
  *  painted thing by thing, so false for them). */
-export function paints(_art: SkySightArt, _sight: SkySight.SkySight): boolean {
-  return notPorted('SkySightArt.paints')
+export function paints(art: SkySightArt, sight: SkySight.SkySight): boolean {
+  const kind = sight.kind
+  switch (kind.kind) {
+    case 'pigInHat':
+      return art.pig !== null
+    case 'seated':
+      return seat(art, kind.seat) !== null && (!sight.partner || critter(art, kind.critter) !== null)
+    case 'toy':
+    case 'one':
+    case 'two':
+      return false
+    default:
+      return true
+  }
 }

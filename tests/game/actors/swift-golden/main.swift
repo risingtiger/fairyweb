@@ -151,6 +151,7 @@ func showing(_ s: Npc.Showing?) -> [Double] {
                 let a = Array(op.dropFirst(2))
                 switch op[1] as! String {
                 case "hold": input.set(actions[a[0] as! String]!, held: (a[1] as! NSNumber).boolValue, source: .script, at: now)
+                case "holdStrength": input.set(actions[a[0] as! String]!, held: true, source: .script, strength: num(a[1]), at: now)
                 case "flight": flightSource = a[0] as? String ?? "none"
                 case "ceilingY": player.ceilingY = num(a[0])
                 case "ignoresPlatforms": player.ignoresPlatforms = (a[0] as! NSNumber).boolValue

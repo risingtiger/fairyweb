@@ -38,6 +38,45 @@
       "ops": [[8, "hold", "jump", true], [40, "hold", "jump", false]]
     },
     {
+      "name": "a jump pressed 17 steps before she can take it: missed",
+      "player": [0, -200, 1], "steps": 90,
+      "ops": [[18, "hold", "jump", true]]
+    },
+    {
+      "name": "a jump pressed 16 steps before she can take it: missed (130 ms is 15.6 steps)",
+      "player": [0, -200, 1], "steps": 90,
+      "ops": [[19, "hold", "jump", true]]
+    },
+    {
+      "name": "a jump pressed 15 steps before she can take it: buffered",
+      "player": [0, -200, 1], "steps": 90,
+      "ops": [[20, "hold", "jump", true]]
+    },
+    {
+      "name": "coyote: a jump on the 12th step off an edge",
+      "player": [60, 0, 1], "steps": 100, "gaps": [[100, 600]],
+      "ops": [[0, "hold", "right", true], [34, "hold", "jump", true]]
+    },
+    {
+      "name": "coyote: a jump on the 13th step off an edge, too late",
+      "player": [60, 0, 1], "steps": 100, "gaps": [[100, 600]],
+      "ops": [[0, "hold", "right", true], [35, "hold", "jump", true]]
+    },
+    {
+      "name": "crouching stops her, then walking and flying at half strength",
+      "player": [0, 0, 1], "steps": 760, "wings": ["rainbow"],
+      "ops": [[0, "hold", "right", true], [60, "hold", "down", true], [120, "hold", "down", false], [180, "hold", "right", false],
+        [181, "holdStrength", "right", 0.5], [400, "hold", "right", false], [420, "holdStrength", "left", 0.5],
+        [440, "hold", "jump", true], [460, "hold", "jump", false], [461, "hold", "jump", true], [600, "hold", "jump", false],
+        [600, "holdStrength", "left", 0.25]]
+    },
+    {
+      "name": "greetings and waves started on awkward steps",
+      "player": [0, 0, 1], "steps": 1700, "elf": [300, -1], "elfMode": ["none"],
+      "ops": [[0, "elfHerIdle", 3], [84, "elfGreet", true], [700, "elfGreet", false], [761, "elfGreet", true],
+        [1500, "elfWave", 0.5], [1587, "elfWave", 0.4]]
+    },
+    {
       "name": "running jump over a gap onto its far lip",
       "player": [0, 0, 1], "steps": 200, "gaps": [[260, 520]],
       "ops": [[0, "hold", "right", true], [0, "hold", "run", true], [33, "hold", "jump", true], [44, "hold", "jump", false]]
@@ -146,7 +185,7 @@
     },
     {
       "name": "charms: summoned, fly away, emerge, excited",
-      "player": [0, 0, 1], "steps": 1500, "charm": ["purple", 270, -740, true],
+      "player": [0, 0, 1], "steps": 1700, "charm": ["purple", 270, -740, true],
       "ops": [[60, "charmSummon"], [700, "charmEmerge", 300, -200, -520], [800, "charmExcitement", 1], [1000, "charmExcitement", 0.3],
         [1100, "charmFlyAway", 3000, -1600], [1200, "charmExcitement", null]]
     }

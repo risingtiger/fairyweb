@@ -1,9 +1,7 @@
 // Port of FairyWings/Game/Adapters/CeremonyAdapters.swift (CeremonyKeepsake)
-// SKELETON: signatures only
 import type * as Player from '../actors/player'
-import type * as PipWings from '../climb/pipWings'
+import * as PipWings from '../climb/pipWings'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
-import { notPorted } from '../notPorted'
 
 /**
  * Pip's wings as the ceremony gives them (Level 2's finale, DESIGN §7). The same show as the
@@ -17,44 +15,43 @@ export type CeremonyKeepsake = {
 }
 
 export function create(wings: PipWings.PipWings, player: Player.Player): CeremonyKeepsake {
-  void [wings, player]
-  return notPorted('CeremonyKeepsake.init')
+  return { wings, player }
 }
 
 export function x(keepsake: CeremonyKeepsake): number {
-  void keepsake
-  return notPorted('CeremonyKeepsake.x')
+  return keepsake.wings.x
 }
 
 /** The wings' y (they don't bob). */
 export function currentY(keepsake: CeremonyKeepsake): number {
-  void keepsake
-  return notPorted('CeremonyKeepsake.currentY')
+  return keepsake.wings.y
 }
 
 export function excitement(keepsake: CeremonyKeepsake): number {
-  void keepsake
-  return notPorted('CeremonyKeepsake.excitement')
+  return keepsake.wings.excitement
 }
 
 export function setExcitement(keepsake: CeremonyKeepsake, value: number): void {
-  void [keepsake, value]
-  return notPorted('CeremonyKeepsake.setExcitement')
+  keepsake.wings.excitement = value
 }
 
 /** They glide to her chest. */
-export function summon(keepsake: CeremonyKeepsake, player: SpectacleProtocols.CeremonyPlayer): void {
-  void [keepsake, player]
-  return notPorted('CeremonyKeepsake.summon')
+export function summon(keepsake: CeremonyKeepsake, _player: SpectacleProtocols.CeremonyPlayer): void {
+  PipWings.summon(keepsake.wings)
 }
 
 export function touchingPlayer(keepsake: CeremonyKeepsake): boolean {
-  void keepsake
-  return notPorted('CeremonyKeepsake.touchingPlayer')
+  return PipWings.touching(keepsake.wings, keepsake.player)
 }
 
 /** The keepsake as the ceremony's `CeremonyCharm` (the conformance). Load time. */
 export function ceremonyCharm(keepsake: CeremonyKeepsake): SpectacleProtocols.CeremonyCharm {
-  void keepsake
-  return notPorted('CeremonyKeepsake.ceremonyCharm')
+  return {
+    x: () => x(keepsake),
+    currentY: () => currentY(keepsake),
+    excitement: () => excitement(keepsake),
+    setExcitement: (value) => setExcitement(keepsake, value),
+    summon: (player) => summon(keepsake, player),
+    touchingPlayer: () => touchingPlayer(keepsake),
+  }
 }

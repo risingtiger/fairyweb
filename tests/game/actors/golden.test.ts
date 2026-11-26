@@ -7,24 +7,24 @@
 // resolved quads (every 40 steps) within a tolerance (below). Regenerate golden.json with
 // `bun tests/game/actors/swift-golden/generate.ts` (needs Xcode's `swiftc`).
 //
-// Tolerance: Swift runs in 32-bit `Float`s, the port in doubles (except the timers that end on a
-// whole number of steps, which the port counts in 32 bits too), and golden.json keeps 7
-// significant digits. A value matches within 5e-4 × |expected| (`TOLERANCE`) or 0.01 absolute
-// (`FLOOR`, a hundredth of a pixel for positions). Float rounding is 6e-8 relative per operation;
-// summed over a scenario's hundreds of steps it grows: positions (each step adds v·dt) drift by
-// thousandths of a unit over a 2000-unit flight, and angles summed every step (the charm's flap
-// passes 100 rad in 1500 steps, where a Float's spacing is 8e-6) drift by up to ~1e-3 of what they
-// drive. Values near zero that are differences of large ones (Twinkle's y as she falls past it, a
-// settling follower's speed) carry their inputs' absolute error, hence the floor. The closest
-// approach to either limit is printed with GOLDEN_REPORT=1.
+// Tolerance: Swift runs in 32-bit `Float`s, the port in doubles (except its timers, which count
+// in 32 bits too: docs/PORTING.md §5), and golden.json keeps 7 significant digits. A value matches
+// within 1e-3 × |expected| (`TOLERANCE`) or an absolute floor that depends on what it is: 0.01
+// for positions, sizes and speeds (`POS`: a hundredth of a pixel), 1e-4 for everything unitless
+// (`UNIT`: colours, alphas, texture coordinates, params and flashes, rotations, skews, scales,
+// presences, timers in seconds), and 1e-3 for angles summed every step (`ANGLE`). Float rounding is 6e-8 relative per operation; summed over a
+// scenario's hundreds of steps it grows: positions (each step adds v·dt) drift by thousandths of
+// a unit over a 2000-unit flight, and an angle summed every step drifts most of all (the charm's
+// flap passes 200 rad in 1700 steps, where a Float's spacing is 1.5e-5, so up to 1e-2 rad, about
+// 1e-3 of the sweep it drives: hence the relative 1e-3). A value near zero that is the difference
+// of large ones (Twinkle's y as she falls past it, a settling follower's speed) carries their
+// absolute error, hence the floors; unitless values are a few operations on O(1) numbers, so
+// their floor is 1e-4 (a colour off by one byte is 4e-3). The closest approach to the limit is
+// printed with GOLDEN_REPORT=1.
 //
-// The one divergence allowed in the discrete state is the engine Animator's (docs/engine/logic.md,
-// "Animator frame boundaries"): it keeps clip time in doubles where Swift's drifts in `Float`, so a
-// frame change or the end of a one-shot clip (every clip here lasts a whole number of steps) can
-// land a step apart. So the sheet frame she shows, her footfalls, and the elf's pose or move and
-// what fades under it may match the Swift one step early or late; while they are shifted, the
-// quads (whose texture rectangles and wing sockets follow the frame), the flap sparkles (from her
-// back socket) and the elf's blend opacities are not compared.
+// Nothing discrete is tolerated: every step's discrete state (her sheet frame included), every
+// event, footfall, flap and trail sparkle must match the Swift's exactly, and every quad snapshot is
+// compared. (Since the engine's Animator counts clip time in 32 bits, nothing needs a step's slack.)
 import { describe, expect, test } from 'bun:test'
 import * as SpriteSheet from '../../../src/engine/anim/spriteSheet'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
@@ -47,10 +47,30 @@ import * as WingStyle from '../../../src/game/prizes/wingStyle'
 import golden from './golden.json'
 import scenarios from './swift-golden/scenarios.json'
 
-const TOLERANCE = 5e-4
-const FLOOR = 0.01
-/** Steps after a shifted animation frame during which frame-dependent values are not compared. */
-const SETTLE = 30
+const TOLERANCE = 1e-3
+/** Absolute floors: positions, sizes and speeds; everything unitless; a value that must be exact. */
+const POS = 0.01
+const UNIT = 1e-4
+const EXACT = 0
+/** Angles and clocks summed every step and only fed to sin/cos (the wing beat's phase, the charm's
+ *  clock and flap): a Float's spacing near 2π is 4.8e-7, so 2 400 steps may drift up to ~1e-3. */
+const ANGLE = 1e-3
+const A = ANGLE
+const P = POS
+const U = UNIT
+/** The floor of each value of each record (golden.json's layout, main.swift). */
+const FLOORS = {
+  // x y vx vy stateTime idleTime flightLeft flyEffort invulnerable hurtFlash axis lean squash squash' lastSurfaceY fraction
+  p: [P, P, P, P, U, U, U, U, U, U, U, U, U, U, P, U],
+  pose: [P, P, P, U, U, U, U, U], // x y feetY sx sy skew flash opacity
+  w: [U, U, U, U, A, U, P], // presence pop rate depth phase glee bodyLift
+  s: [P, P, P, P, P, P], // x y vx vy px py
+  e: [P, P, P, P, P, P, U, U, U, U], // x y prevX prevY vx vy talkAmount settle underOpacity topOpacity
+  c: [P, P, P, P, A, U, U, A, P], // x y prevX prevY time excite grown flap currentY
+  // u0 v0 u1 v1, centre x y, w h, premultiplied r g b a, rotation skew param shape
+  quad: [U, U, U, U, P, P, P, P, U, U, U, U, U, U, U, EXACT],
+  point: [P, P, P], // event tips and heads, landing impacts, flap and trail positions, facing
+}
 const report = typeof process !== 'undefined' && process.env.GOLDEN_REPORT === '1'
 
 type Op = (string | number | boolean | null)[]
@@ -126,20 +146,23 @@ const optNum = (v: Op[number]): number | null => (v === null ? null : (v as numb
 /** The value per channel that came nearest its limit (GOLDEN_REPORT=1). */
 const worst = new Map<string, { use: number; err: number; what: string }>()
 
-function close(actual: number, expected: number, what: string): void {
+function close(actual: number, expected: number, floor: number, what: string): void {
   const err = Math.abs(actual - expected)
   // How near the value came to failing: 1 = at the limit (the looser of the two).
-  const use = err === 0 ? 0 : Math.min(err / (TOLERANCE * Math.abs(expected)), err / FLOOR)
+  const use = err === 0 ? 0 : Math.min(err / (TOLERANCE * Math.abs(expected)), floor === 0 ? Infinity : err / floor)
   if (report) {
     const channel = what.replace(/ step \d+/, '').replace(/\[\d+\]$/, '')
     if (!(use <= (worst.get(channel)?.use ?? -1))) worst.set(channel, { use, err, what })
   }
-  if (!(use <= 1)) expect(`${what}: ${actual}`).toBe(`${what}: ${expected} (± ${Math.max(TOLERANCE * Math.abs(expected), FLOOR)})`)
+  if (!(use <= 1)) expect(`${what}: ${actual}`).toBe(`${what}: ${expected} (± ${Math.max(TOLERANCE * Math.abs(expected), floor)})`)
 }
 
-function closeAll(actual: readonly number[], expected: readonly number[], what: string): void {
+/** Compares a record (or a run of 16-float quads) value by value, each with its floor. */
+function closeAll(actual: readonly number[], expected: readonly number[], floors: readonly number[], what: string): void {
   if (actual.length !== expected.length) expect(`${what} length ${actual.length}`).toBe(`${what} length ${expected.length}`)
-  for (let i = 0; i < expected.length; i++) close(actual[i], expected[i], `${what}[${i % 16}]`)
+  for (let i = 0; i < expected.length; i++) {
+    close(actual[i], expected[i], floors[i % floors.length], `${what}[${i % floors.length}]`)
+  }
 }
 
 function runScenario(sc: Scenario, gold: GoldenScenario): void {
@@ -199,11 +222,6 @@ function runScenario(sc: Scenario, gold: GoldenScenario): void {
     last = gold.steps[k].d ?? last
     goldD.push(last)
   }
-  // Fields of the discrete state that follow the Animator's frame (see the header).
-  const animated = elf !== null ? [7, 15, 16, 21, 22] : [7]
-  let lastShift = -SETTLE
-  const steppedTs: number[][] = []
-  const steppedGold: number[][] = []
 
   for (let k = 0; k < sc.steps; k++) {
     currentStep = k
@@ -268,46 +286,19 @@ function runScenario(sc: Scenario, gold: GoldenScenario): void {
     // Compare.
     const g = gold.steps[k]
     const at = `${sc.name} step ${k}`
-    if (compareDiscrete(discrete(elfReturn).split(' '), k, at)) lastShift = k
-    const settled = k - lastShift >= SETTLE
-    for (const e of events) if (e[0] === 'stepped') steppedTs.push([k, e[1] as number])
-    for (const e of g.events ?? []) if (e[0] === 'stepped') steppedGold.push([k, e[1] as number])
-    compareLists(events.filter((e) => e[0] !== 'stepped'), (g.events ?? []).filter((e) => e[0] !== 'stepped'), `${at} events`)
-    if (settled) compareLists(flaps, g.flaps ?? [], `${at} flaps`)
+    const d = discrete(elfReturn)
+    if (d !== goldD[k]) expect(`${at}: ${d}`).toBe(`${at}: ${goldD[k]}`)
+    compareLists(events, g.events ?? [], `${at} events`)
+    compareLists(flaps, g.flaps ?? [], `${at} flaps`)
     compareLists(trail, g.trail ?? [], `${at} trail`)
-    if (g.p !== undefined) compareFull(g, lift, at, settled)
-    if (g.quads !== undefined && settled) closeAll(quads, g.quads, `${at} quads`)
-  }
-  // Footfalls follow the walk and run frames: the same ones, each within a step of the Swift's.
-  expect(steppedTs.length).toBe(steppedGold.length)
-  for (let i = 0; i < steppedGold.length; i++) {
-    if (Math.abs(steppedTs[i][0] - steppedGold[i][0]) > 1 || steppedTs[i][1] !== steppedGold[i][1]) {
-      expect(`${sc.name} footfall ${i}: ${steppedTs[i]}`).toBe(`${sc.name} footfall ${i}: ${steppedGold[i]}`)
-    }
-  }
-
-  /** Compares one step's discrete state; true if an animated field matched only a step away. */
-  function compareDiscrete(d: string[], k: number, at: string): boolean {
-    const here = goldD[k].split(' ')
-    let shifted = false
-    for (let i = 0; i < here.length; i++) {
-      if (d[i] === here[i]) continue
-      const before = k > 0 ? goldD[k - 1].split(' ')[i] : null
-      const after = k + 1 < goldD.length ? goldD[k + 1].split(' ')[i] : null
-      if (animated.includes(i) && (d[i] === before || d[i] === after)) {
-        shifted = true
-        continue
-      }
-      expect(`${at} field ${i}: ${d.join(' ')}`).toBe(`${at} field ${i}: ${goldD[k]}`)
-      return shifted
-    }
-    if (d.length !== here.length) expect(`${at}: ${d.join(' ')}`).toBe(`${at}: ${goldD[k]}`)
-    return shifted
+    if (g.p !== undefined) compareFull(g, lift, at)
+    if (g.quads !== undefined) closeAll(quads, g.quads, FLOORS.quad, `${at} quads`)
   }
 
   function applyOp(name: string, a: Op): void {
     switch (name) {
       case 'hold': InputState.set(input, actions[a[0] as string], a[1] as boolean, InputState.InputSource.script, 1, now); return
+      case 'holdStrength': InputState.set(input, actions[a[0] as string], true, InputState.InputSource.script, a[1] as number, now); return
       case 'flight': flightSource = (a[0] as string | null) ?? 'none'; return
       case 'ceilingY': player.ceilingY = a[0] as number; return
       case 'ignoresPlatforms': player.ignoresPlatforms = a[0] as boolean; return
@@ -398,25 +389,24 @@ function runScenario(sc: Scenario, gold: GoldenScenario): void {
     return dv.join(' ')
   }
 
-  function compareFull(g: GoldenStep, lift: number, at: string, settled: boolean): void {
+  function compareFull(g: GoldenStep, lift: number, at: string): void {
     const p = player
     const pose = p.pose
     closeAll([p.x, p.y, p.vx, p.vy, p.stateTime, p.idleTime, p.flightLeft === Infinity ? 1e30 : p.flightLeft, p.flyEffort,
       p.invulnerable, p.hurtFlash, p.axis, p.lean, p.squash.value, p.squash.velocity, p.lastSurfaceY, Player.flightFraction(p)],
-    g.p ?? [], `${at} p`)
-    closeAll([pose.x, pose.y, pose.feetY, pose.sx, pose.sy, pose.skew, pose.flash, pose.opacity], g.pose ?? [], `${at} pose`)
-    closeAll([wings.presence, wings.pop.value, wings.rate, wings.depth, wings.phase, wings.glee, lift], g.w ?? [], `${at} w`)
-    closeAll([star.x, star.y, star.vx, star.vy, star.px, star.py], g.s ?? [], `${at} s`)
+    g.p ?? [], FLOORS.p, `${at} p`)
+    closeAll([pose.x, pose.y, pose.feetY, pose.sx, pose.sy, pose.skew, pose.flash, pose.opacity], g.pose ?? [], FLOORS.pose, `${at} pose`)
+    closeAll([wings.presence, wings.pop.value, wings.rate, wings.depth, wings.phase, wings.glee, lift], g.w ?? [], FLOORS.w, `${at} w`)
+    closeAll([star.x, star.y, star.vx, star.vy, star.px, star.py], g.s ?? [], FLOORS.s, `${at} s`)
     if (elf !== null) {
       const l = Npc.layers(elf, { under: null, underOpacity: 0, topOpacity: 0 })
       const e = [elf.x, elf.y, elf.prevX, elf.prevY, elf.vx, elf.vy, elf.talkAmount, elf.settle.value, l.underOpacity,
         l.topOpacity]
-      const ge = g.e ?? []
-      closeAll(settled ? e : e.slice(0, 8), settled ? ge : ge.slice(0, 8), `${at} e`)
+      closeAll(e, g.e ?? [], FLOORS.e, `${at} e`)
     }
     if (charm !== null) {
       closeAll([charm.x, charm.y, charm.prevX, charm.prevY, charm.time, charm.excite, charm.grown, charm.flap,
-        WingCharm.currentY(charm)], g.c ?? [], `${at} c`)
+        WingCharm.currentY(charm)], g.c ?? [], FLOORS.c, `${at} c`)
     }
   }
 }
@@ -443,7 +433,7 @@ function compareLists(actual: (string | number)[][], expected: (string | number)
   for (let i = 0; i < expected.length; i++) {
     for (let j = 0; j < expected[i].length; j++) {
       const e = expected[i][j]
-      if (typeof e === 'number') close(actual[i][j] as number, e, `${what}[${i}][${j}]`)
+      if (typeof e === 'number') close(actual[i][j] as number, e, POS, `${what}[${i}][${j}]`)
     }
   }
 }

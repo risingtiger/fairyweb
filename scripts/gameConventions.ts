@@ -16,6 +16,10 @@ export type Hit = { check: string; module: string; line: number; text: string }
 export const NOT_PORTS: Record<string, string> = {
   'src/app/main.ts': 'the page entry script (boots on import)',
   'src/game/notPorted.ts': 'the skeleton marker',
+  'src/hud/hud.ts': "the HUD package's entry points (mount, update, the Actions record)",
+  'src/hud/dom.ts': "the HUD's DOM helpers (SwiftUI builds and diffs its views itself)",
+  'src/hud/symbols.ts': "the SF Symbols the HUD uses, drawn as SVG look-alikes (the symbols are Apple's)",
+  'src/hud/systemControls.ts': "SwiftUI's switch, segmented picker, menu, divider and spinner, rebuilt in the DOM",
 }
 const isDemo = (path: string): boolean => path.startsWith('src/app/demo/')
 
@@ -372,22 +376,6 @@ export const UNPORTED_SWIFT: Record<string, { kind: 'notPorted' | 'later'; why: 
   'FairyWings/Game/Reading/ReadingDemoScene.swift': { kind: 'notPorted', why: 'a demo scene' },
   'FairyWings/Game/World/ActorsDemoScene.swift': { kind: 'notPorted', why: 'a demo scene' },
   'FairyWings/HUD/HudModel+Preview.swift': { kind: 'notPorted', why: 'SwiftUI previews' },
-  'FairyWings/HUD/ControlsHelpPanel.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/EndingVeil.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/GrownUpsPanel.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud (without its companion section)' },
-  'FairyWings/HUD/HudArt.swift': { kind: 'later', why: 'the HUD\'s pictures: src/hud' },
-  'FairyWings/HUD/HudShapes.swift': { kind: 'later', why: 'the HUD\'s vector shapes: src/hud (SVG or CSS)' },
-  'FairyWings/HUD/HudStyle.swift': { kind: 'later', why: 'the HUD\'s styles: src/hud/hud.css' },
-  'FairyWings/HUD/HudView.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/KeyboardCornerHint.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/LoadingAndErrorCards.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/PhrasePoolPanels.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/SkipTalkingButton.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/SpeechCaption.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/StarRow.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/StatsOverlay.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud (no GPU time: no portable GPU timer)' },
-  'FairyWings/HUD/TurnSidewaysCard.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
-  'FairyWings/HUD/WingBadge.swift': { kind: 'later', why: 'a HUD view: a DOM builder in src/hud' },
 }
 
 /** A non-private `init` in a Swift type's own body (nested types' inits excluded). */
