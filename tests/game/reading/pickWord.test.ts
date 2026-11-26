@@ -12,6 +12,7 @@ import * as AutoFiller from '../../../src/app/autoFiller'
 import * as Assets from '../../../src/game/assets'
 import * as ClimbReading from '../../../src/game/climbReading/climbReading'
 import * as ClimbSentences from '../../../src/game/climbReading/climbSentences'
+import * as Clouds_ from '../clouds/harness'
 import * as CloudsStory from '../../../src/game/clouds/cloudsStory'
 import * as PhonicsSettings from '../../../src/game/config/phonicsSettings'
 import * as StarOrbs from '../../../src/game/fx/starOrbs'
@@ -30,7 +31,6 @@ import * as PhonicsChallenge from '../../../src/game/reading/phonicsChallenge'
 import * as ReadingTurn from '../../../src/game/reading/readingTurn'
 import * as SentenceSign from '../../../src/game/reading/sentenceSign'
 import * as WordPick from '../../../src/game/reading/wordPick'
-import * as Clouds from '../../../src/game/world/clouds'
 import * as Tree from '../../../src/game/world/tree'
 import * as HudModel from '../../../src/hud/hudModel'
 import { drag, meadowHarness, quest, reachReading, readCurrentWord, run, skipToToss, step, until, walkToElf } from './meadowHarness'
@@ -191,31 +191,27 @@ test.todo('a tree stop can pick the word (needs the climb: world/tree, quest/cli
   expect([hud.stars, hud.starGoal]).toEqual([goal, goal])
 })
 
-test.todo('the clouds can pick the word (needs the clouds: world/clouds, clouds/cloudsStory, app/autoFiller, ' +
-  'pool data)', () => {
-  const hud = HudModel.create(PhonicsSettings.create(), PhraseSettings.create(false, 1))
-  PhonicsSettings.setMode(hud.phonics, 'pickWord')
-  const game = Game.create(Clouds.clouds(), Assets.headless(), hud)
-  const story = CloudsStory.fromStory(game.story)
-  if (story === null) throw new Error('the clouds have no clouds story')
-  let now = 1000
-  const tick = (aim: Pointer.PointerAim | null): void => {
-    now += GameLoop.dt
-    Game.step(game, GameLoop.dt, now, null, aim)
-  }
-  // Swift lands her on the cloud before the first challenge and hops her on; `put` stands her there.
-  CloudsStory.put(story, CloudsStory.Tuning.readFirst)
-  for (let i = 0; i < 8 / GameLoop.dt && story.phase !== 'fill'; i++) tick(null)
-  expect(story.phase).toBe('fill') // straight to the sentence missing a word
+test('the clouds can pick the word', () => {
+  const h = Clouds_.cloudsHarness()
+  PhonicsSettings.setMode(h.hud.phonics, 'pickWord')
+  Clouds_.arrive(h)
+  const row = CloudsStory.Tuning.readFirst
+  Clouds_.land(h, row - 1)
+  Clouds_.until(h, 4, () => Clouds_.story(h).pip.hop === 'none' && Clouds_.story(h).pip.at === row)
+  Clouds_.hop(h, Clouds_.course(h).clouds[row].lean)
+  const story = Clouds_.story(h)
+  expect(Clouds_.until(h, 8, () => story.phase === 'fill')).toBe(true) // straight to the sentence missing a word
   expect(PhonicsChallenge.running(CloudsStory.challenge(story))).toBe(false) // no letters fly
   const filler = AutoFiller.create()
   const aim = Pointer.createPointerAim()
   const nothing = (): void => {}
+  let now = 0
   for (let left = Math.trunc(30 / GameLoop.dt); left > 0 && story.phase === 'fill'; left--) {
-    tick(AutoFiller.fill(filler, story.turn, GameLoop.dt, now, nothing, nothing, aim) ? aim : null)
+    now += GameLoop.dt
+    Clouds_.step(h, 1, AutoFiller.fill(filler, story.turn, GameLoop.dt, now, nothing, nothing, aim) ? aim : null)
   }
   expect(story.phase).toBe('choose') // picked: the clouds drop in
-  expect(hud.orbs).toBe(1) // an orb for the word
+  expect(h.hud.orbs).toBe(1) // an orb for the word
 })
 
 test('letters drops the punctuation the sign draws but does not read', () => {
