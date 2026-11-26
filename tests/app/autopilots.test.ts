@@ -86,8 +86,14 @@ describe('Autopilots', () => {
     expect(log).toEqual(['[autopilot] the seam-test level (story "seam") has no autopilot yet: play it by hand'])
   })
 
-  test.todo('the tree, the clouds and the dragons have theirs (needs ClimbAutopilot, CloudsAutopilot, DragonsAutopilot)', () => {
+  test('the tree has ClimbAutopilot', () => {
     expect(Autopilots.make(Tree.tree(), false)).not.toBeNull()
+    expect(log).toEqual(['[autopilot] on (the tall tree)'])
+    expect(Autopilots.make(Tree.tree(), true)).not.toBeNull()
+    expect(log[1]).toBe('[autopilot] on (the tall tree) (pausing at beats)')
+  })
+
+  test.todo('the clouds and the dragons have theirs (needs CloudsAutopilot, DragonsAutopilot)', () => {
     expect(Autopilots.make(Clouds.clouds(), false)).not.toBeNull()
     expect(Autopilots.make(Clouds.castle(), false)).not.toBeNull()
     expect(Autopilots.make(Dragons.dragons(), false)).not.toBeNull()

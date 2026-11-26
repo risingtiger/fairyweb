@@ -1,9 +1,6 @@
 // Port of FairyWingsTests/FinaleTests.swift: the finale back at the foot of the tree. Every Swift
-// test plays the headless finale (`Game.create(treeFoot, Assets.headless())`), so they are written
-// in full and marked `test.todo` until those bodies land. They also need `PipWings.create` and
-// `TreeBackdrop.create` to accept the headless null sheet and segments (Swift's `SpriteSheet?` and
-// `TreeSegments?`): the web skeleton dropped those stand-ins, so `FinaleStory.create` throws on
-// headless assets today. What runs today checks the finale's own tables.
+// test plays the headless finale (`Game.create(treeFoot, Assets.headless())`): without the art the
+// backdrop draws no tree and Pip's wings only their glow (the stand-ins are not ported).
 import { describe, expect, test } from 'bun:test'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
 import * as Camera from '../../../src/engine/render/camera'
@@ -25,7 +22,6 @@ import {
 } from './harness'
 
 const near = (a: number, b: number, eps: number): void => expect(Math.abs(a - b)).toBeLessThanOrEqual(eps)
-const NEEDS = 'needs Game, the actors, PipWings, TreeBackdrop and SentenceSign (and headless PipWings/TreeBackdrop)'
 const viewOf = (game: Game.Game): Camera.CameraView => Game.view(game, { x: 0, y: 0, width: 0, height: 0 })
 
 describe('the finale\'s tables (run today)', () => {
@@ -65,7 +61,7 @@ describe('the finale\'s tables (run today)', () => {
 })
 
 describe('FinaleTests', () => {
-  test.todo('the finale follows the tree and leads into the clouds (needs LevelRegistry.next)', () => {
+  test('the finale follows the tree and leads into the clouds', () => {
     expect(LevelRegistry.all().map((l) => l.id)).toEqual(['meadow', 'tree', 'treeFoot', 'clouds', 'castle', 'dragons'])
     expect(LevelRegistry.next(Tree.tree())?.id).toBe('treeFoot')
     expect(LevelRegistry.next(TreeFoot.treeFoot())?.id).toBe('clouds')
@@ -74,7 +70,7 @@ describe('FinaleTests', () => {
     expect(TreeFoot.treeFoot().startWings).toEqual(['purple'])
   })
 
-  test.todo(`she floats down out of the sky and lands beside Pip (${NEEDS})`, () => {
+  test(`she floats down out of the sky and lands beside Pip`, () => {
     const h = finaleHarness()
     const view = viewOf(h.game)
     expect(h.game.player.y).toBeLessThan(Camera.top(view) - 100)
@@ -88,7 +84,7 @@ describe('FinaleTests', () => {
     expect(viewOf(h.game)).toEqual(view)
   })
 
-  test.todo(`Pip's wings glide over and fasten, then he thanks her a second into the party (${NEEDS})`, () => {
+  test(`Pip's wings glide over and fasten, then he thanks her a second into the party`, () => {
     const h = finaleHarness()
     expect(finaleUntil(h, 10, () => finale(h).phase === 'gift')).toBe(true)
     expect(finaleUntil(h, 5, () => finale(h).phase === 'party')).toBe(true)
@@ -111,7 +107,7 @@ describe('FinaleTests', () => {
     expect(h.hud.starGoal).toBe(0)
   })
 
-  test.todo(`No, then Yes, flies them off and ends the game (${NEEDS})`, () => {
+  test(`No, then Yes, flies them off and ends the game`, () => {
     const h = finaleHarness()
     const pilot = FinaleAutopilot.create(false)
     const out = Pointer.createPointerAim()
@@ -141,7 +137,7 @@ describe('FinaleTests', () => {
     expect(PipWings.isWorn(finale(h).pipWings)).toBe(true)
   })
 
-  test.todo(`No only lights, and Yes carries on (${NEEDS})`, () => {
+  test(`No only lights, and Yes carries on`, () => {
     const h = finaleHarness()
     reachAnswers(h)
     expect(finale(h).phase).toBe('choose')

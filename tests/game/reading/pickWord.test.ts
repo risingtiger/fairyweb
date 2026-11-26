@@ -162,8 +162,7 @@ test.todo(`switching to pick-the-word starts the sentence over ${NEEDS_GAME}`, (
   expect(ReadingQuest.stars(q)).toBe(ReadingQuest.starGoal(q))
 })
 
-test.todo('a tree stop can pick the word (needs the climb: world/tree, quest/climbStory, ' +
-  'climbReading/climbReading, climbReading/clueChallenge, app/autoFiller, pool data)', () => {
+test('a tree stop can pick the word', () => {
   // Swift drives ClimbReading on a fake stage; here the tree level's own story is the stage.
   const hud = HudModel.create(PhonicsSettings.create(), PhraseSettings.create(false, 1))
   PhonicsSettings.setMode(hud.phonics, 'pickWord')

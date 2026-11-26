@@ -4,7 +4,15 @@ import { describe, expect, test } from 'bun:test'
 import * as AudioMixer from '../../../src/engine/audio/audioMixer'
 import * as SoundBank from '../../../src/engine/audio/soundBank'
 import * as VoiceQueue from '../../../src/engine/audio/voiceQueue'
+import * as GameLoop from '../../../src/engine/core/gameLoop'
+import * as Player from '../../../src/game/actors/player'
+import * as Sidekick from '../../../src/game/actors/sidekick'
 import * as StarFace from '../../../src/game/actors/starFace'
+import * as CeremonyKeepsake from '../../../src/game/adapters/ceremonyKeepsake'
+import * as Perch from '../../../src/game/climb/perch'
+import * as PerchLook from '../../../src/game/climb/perchLook'
+import * as PipWings from '../../../src/game/climb/pipWings'
+import type * as SpectacleProtocols from '../../../src/game/fx/spectacleProtocols'
 import * as AudioAdapters from '../../../src/game/adapters/audioAdapters'
 import * as CeremonyWardrobe from '../../../src/game/adapters/ceremonyWardrobe'
 import * as SoundBankPlayer from '../../../src/game/adapters/soundBankPlayer'
@@ -57,5 +65,24 @@ describe('ceremony adapters', () => {
       StarFace.StarFace.curious, StarFace.StarFace.ouch])
   })
 
-  test.todo('the fairy, the wing charm, the keepsake and the star orbs as the ceremony sees them (needs actors/player, prizes/wingCharm, climb/pipWings, fx/starOrbs)')
+  test('Pip\'s wings as the ceremony sees them (the keepsake)', () => {
+    const player = Player.create()
+    Player.reset(player, 100, -500, 1)
+    const wings = PipWings.create(null)
+    const charm = CeremonyKeepsake.ceremonyCharm(CeremonyKeepsake.create(wings, player))
+    const perch = Perch.create(PerchLook.create('flower', 'yellow', true), 400, -900)
+    PipWings.rest(wings, perch)
+    expect([charm.x(), charm.currentY()]).toEqual([Perch.surfaceX(perch), perch.surfaceY - PipWings.Tuning.restAbove])
+    charm.setExcitement(0.7)
+    expect([charm.excitement(), wings.excitement]).toEqual([0.7, 0.7])
+    expect(charm.touchingPlayer()).toBe(false)
+    PipWings.wake(wings)
+    charm.summon(null as unknown as SpectacleProtocols.CeremonyPlayer)
+    expect(wings.state).toBe(PipWings.State.summoned)
+    const star = Sidekick.create(null)
+    for (let i = 0; i < 600 && !charm.touchingPlayer(); i++) PipWings.update(wings, GameLoop.dt, player, star)
+    expect(charm.touchingPlayer()).toBe(true) // they glide to her chest
+  })
+
+  test.todo('the fairy, the wing charm and the star orbs as the ceremony sees them')
 })
