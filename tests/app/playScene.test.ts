@@ -128,6 +128,34 @@ describe('PlayScene', () => {
     expect(made).toBe(1)
   })
 
-  test.todo('a step takes the reading pointer once, lets the autopilot drive and skips talking with skipTalk (needs Game)', () => {})
-  test.todo('after the frame: music, audio, HUD, pad, Wings button, touch vs controller, stats (needs Game.syncHud, HudModel)', () => {})
+  // A step (the beat pause, the autopilot's aim, ?skipTalk) and the frame's end (the stats, the pad,
+  // the Wings button) run in tests/app/host.mocked.ts on stand-ins for Game and the HUD model.
+
+  test('a capped hitch (0.25 s, the driver\'s cap) is not a render-scale sample', () => {
+    const scene = PlayScene.create(standIn().game, fakeHud(), null, LaunchOptions.create(''))
+    const r = Quads.create(null)
+    scene.driver = FrameDriver.create(r, { now: () => 0, requestFrame: () => 0, cancelFrame: () => {}, visibility: null })
+    scene.renderScale = RenderScale.create(null)
+    const loop = GameLoop.create()
+    for (let i = 0; i < 40; i++) PlayScene.frameBegan(scene, loop, 0.25)      // 10 s of load stalls
+    expect([r.renderScale, scene.renderScale.averageMs]).toEqual([1, 1000 / 60])
+    for (let i = 0; i < 12; i++) PlayScene.frameBegan(scene, loop, 0.2)       // just under: they count
+    expect(r.renderScale).toBe(0.85)
+  })
+
+  test('after a level takes over the governor waits 1 s before it samples again', () => {
+    const scene = PlayScene.create(standIn().game, fakeHud(), null, LaunchOptions.create(''))
+    const r = Quads.create(null)
+    scene.driver = FrameDriver.create(r, { now: () => 0, requestFrame: () => 0, cancelFrame: () => {}, visibility: null })
+    scene.renderScale = RenderScale.create(null)
+    RenderScale.setPaused(scene.renderScale, true)
+    scene.scaleHold = PlayScene.Tuning.scaleSettle
+    const loop = GameLoop.create()
+    for (let i = 0; i < 19; i++) PlayScene.frameBegan(scene, loop, 0.05)      // 0.95 s
+    expect(scene.renderScale.paused).toBe(true)
+    PlayScene.frameBegan(scene, loop, 0.05)
+    expect(scene.renderScale.paused).toBe(false)
+    for (let i = 0; i < 45; i++) PlayScene.frameBegan(scene, loop, 0.05)
+    expect(r.renderScale).toBe(0.85)
+  })
 })

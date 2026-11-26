@@ -124,7 +124,7 @@ describe('StoryAutopilot', () => {
     expect(log.filter((l) => l.startsWith('[beat] elfHello')).length).toBe(1)
     let held = 0
     while (StoryAutopilot.holding(pilot, dt)) held += 1
-    expect(Math.abs(held * dt - StoryAutopilot.Tuning.beatHold)).toBeLessThan(dt * 1.5)
+    expect(held).toBe(169)                      // 1.4 s counted down in Float
     expect(StoryAutopilot.holding(pilot, dt)).toBe(false)
   })
 
@@ -204,6 +204,20 @@ describe('StoryAutopilot', () => {
     expect(down(input, Action.right)).toBe(true)   // on to the right one
   })
 
+  test('she stops 140 before a decoy to catch it: 161 short she still walks, 159 short she catches', () => {
+    for (const [short, catches] of [[161, false], [159, true]] as const) {
+      const f = meadowGame()
+      const pilot = StoryAutopilot.create(false)
+      const input = InputState.create(Controls.ACTION_COUNT)
+      f.quest.phase = 'seek'
+      const decoy = { x: 2000, isTarget: false, isActive: true }
+      f.quest.field = { started: true, target: { x: 3000, isTarget: true, isActive: true }, things: [decoy] }
+      f.player.x = decoy.x - short
+      drive(pilot, f, input)
+      expect([down(input, Action.capture), down(input, Action.right)]).toEqual([catches, !catches])
+    }
+  })
+
   test('the walk off: walkingOff, blurring, then done (and it has finished)', () => {
     const f = meadowGame()
     const pilot = StoryAutopilot.create(false)
@@ -249,12 +263,7 @@ describe('StoryAutopilot', () => {
     }
     expect(heapStats().heapCapacity - before).toBe(0)
   })
-
-  test.todo('reading: tap each letter, ok, swipe the word, ok (needs ReadAlong, SentenceSign: AutoReader on a real sign)', () => {
-    // AutoReader's timings (tap after 0.25 s, held 0.55 s, ok 0.15 s later; swipe after 0.35 s over
-    // 0.5 s, ok 0.5 s later; retry after 1.2 s) are played end to end by QuestTests' "the autopilot
-    // plays the whole story" (todo there too).
-  })
+  // AutoReader's timings run in tests/app/host.mocked.ts ("AutoReader"), on a stand-in sign.
 })
 
 describe('AutoFiller', () => {
@@ -274,7 +283,7 @@ describe('AutoFiller', () => {
     expect(filler.readFor).toBe(0)
   })
 
-  test.todo('catching flying letters and dragging them into the gaps (needs PhonicsChallenge, GapSentence)', () => {})
+  // Catching flying letters and dragging them into the gaps: tests/app/host.mocked.ts ("AutoFiller").
 })
 
 describe('FinaleAutopilot', () => {
@@ -333,10 +342,8 @@ describe('FinaleAutopilot', () => {
     FinaleAutopilot.drive(pilot, game, InputState.create(Controls.ACTION_COUNT), dt, 0, Pointer.createPointerAim())
     let held = 0
     while (FinaleAutopilot.holding(pilot, dt)) held += 1
-    expect(Math.abs(held * dt - FinaleAutopilot.Tuning.beatHold)).toBeLessThan(dt * 1.5)
+    expect(held).toBe(169)                      // 1.4 s counted down in Float
   })
 
-  test.todo('taps "No" 0.8 s after the answers settle, then "Yes" at 1.6 s, each held 0.25 s (needs SentenceSign)', () => {
-    // Played end to end by FinaleTests' "No, then Yes, flies them off and ends the game" (todo there too).
-  })
+  // The taps on "No" then "Yes": tests/app/host.mocked.ts ("FinaleAutopilot's taps").
 })

@@ -52,6 +52,7 @@ describe('the finale\'s tables (run today)', () => {
     expect(FinaleStory.talking(f)).toBe(true)
     expect(FinaleStory.pipSpeaking(f)).toBe(true)
     f.phase = 'yes'
+    expect(FinaleStory.talking(f)).toBe(true)
     FinaleStory.skipTalk(f)
     expect(skips.length).toBe(1)
     expect(f.lineEnds).toBe(Math.fround(10 + Math.fround(FinaleStory.Tuning.flyOffBeforeEnd)))
