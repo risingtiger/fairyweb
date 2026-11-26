@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Climb/PerchLook.swift (PerchExtra)
-// SKELETON: signatures only
 import type * as PerchKind from './perchKind'
-import { notPorted } from '../notPorted'
 
 /**
  * Something sitting on a perch that a sentence can name. `bug`: a ladybug (on a leaf or a flower).
@@ -13,11 +11,16 @@ export type PerchExtra = 'none' | 'bug' | 'nest' | 'bird'
 export const allPerchExtras: readonly PerchExtra[] = ['none', 'bug', 'nest', 'bird']
 
 /** The word for it in a sentence ("bug"; empty for none). */
-export function word(_extra: PerchExtra): string {
-  return notPorted('PerchExtra.word')
+export function word(extra: PerchExtra): string {
+  return extra === 'none' ? '' : extra
 }
 
 /** True if this extra can sit on that kind of perch. */
-export function fits(_extra: PerchExtra, _kind: PerchKind.PerchKind): boolean {
-  return notPorted('PerchExtra.fits')
+export function fits(extra: PerchExtra, kind: PerchKind.PerchKind): boolean {
+  switch (extra) {
+    case 'none': return true
+    case 'bug': return kind === 'leaf' || kind === 'flower'
+    case 'nest':
+    case 'bird': return kind === 'branch'
+  }
 }

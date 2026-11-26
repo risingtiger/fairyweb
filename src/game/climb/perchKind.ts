@@ -1,6 +1,4 @@
 // Port of FairyWings/Game/Climb/PerchLook.swift (PerchKind)
-// SKELETON: signatures only
-import { notPorted } from '../notPorted'
 
 /**
  * What kind of thing a perch is (Level 2, "the tall tree"): the four things Crystal flies between
@@ -14,11 +12,11 @@ export type PerchKind = 'leaf' | 'puff' | 'flower' | 'branch'
 export const allPerchKinds: readonly PerchKind[] = ['leaf', 'puff', 'flower', 'branch']
 
 /** The word for it in a sentence ("leaf"). */
-export function word(_kind: PerchKind): string {
-  return notPorted('PerchKind.word')
+export function word(kind: PerchKind): string {
+  return kind
 }
 
 /** Floating perches drift about; branches stay put. */
-export function floats(_kind: PerchKind): boolean {
-  return notPorted('PerchKind.floats')
+export function floats(kind: PerchKind): boolean {
+  return kind !== 'branch'
 }

@@ -1,5 +1,4 @@
 // Port of FairyWings/Game/ClimbReading/ClimbSentences.swift
-// SKELETON: signatures only
 // `ClimbSentence` and `ClimbStop` have methods, so they are their own modules beside this one
 // (`climbSentence.ts`, `climbStop.ts`).
 //
@@ -10,11 +9,10 @@
 // The forks bring in perches of the kinds and sizes the climb's layout was made for, slot by slot
 // (`ClimbLayout.generate(forks)`), all of a fork in one colour and with nothing on them but the
 // pictures, so only the pictures tell them apart.
-import type * as PerchLook from '../climb/perchLook'
+import * as PerchLook from '../climb/perchLook'
 import type * as ClimbSentence from './climbSentence'
 import type * as ClimbStop from './climbStop'
 import type * as MarkedSentence from '../reading/markedSentence'
-import { notPorted } from '../notPorted'
 
 /** Stops 0…4 (DESIGN's stops 1…5), in the order she reaches them. Shared: never edit. */
 export const stops: readonly ClimbStop.ClimbStop[] = [
@@ -87,18 +85,27 @@ export const finals: readonly ClimbSentence.ClimbSentence[] = [
  * perches, change from climb to climb). A new array: load time.
  */
 export function forkLooks(): PerchLook.PerchLook[][][] {
-  return notPorted('ClimbSentences.forkLooks')
+  return stops.filter((stop) => stop.looks.length > 0).map((stop) => [stop.looks.slice()])
 }
 
 /** The final line with this id, or null. (Swift `sentence(byId:)`.) */
-export function sentence(_id: string): ClimbSentence.ClimbSentence | null {
-  return notPorted('ClimbSentences.sentence')
+export function sentence(id: string): ClimbSentence.ClimbSentence | null {
+  return finals.find((s) => s.id === id) ?? null
 }
 
 /**
  * Everything wrong with the stops (empty when every rule holds): four forks of 2–3 perches whose art
  * exists, then one final stop. (Swift `problems(with:)`.)
  */
-export function problems(_stops: readonly ClimbStop.ClimbStop[] = stops): string[] {
-  return notPorted('ClimbSentences.problems')
+export function problems(list: readonly ClimbStop.ClimbStop[] = stops): string[] {
+  const out: string[] = []
+  list.forEach((stop, n) => {
+    const final = stop.looks.length === 0 // ClimbStop.isFinal
+    if (final !== (n === list.length - 1)) out.push(`stop ${n}: only the last stop is final`)
+    if (!final && !(stop.looks.length >= 2 && stop.looks.length <= 3)) out.push(`stop ${n}: ${stop.looks.length} perches`)
+    stop.looks.forEach((look, i) => {
+      if (!PerchLook.isValid(look)) out.push(`stop ${n}: slot ${i} (${PerchLook.name(look)}) has no art`)
+    })
+  })
+  return out
 }

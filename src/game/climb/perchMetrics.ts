@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Climb/Perch.swift (PerchMetrics)
-// SKELETON: signatures only
 import type * as PerchKind from './perchKind'
-import { notPorted } from '../notPorted'
 
 /** A perch kind's size and drift (DESIGN §4.2), already scaled for its size. */
 export type PerchMetrics = {
@@ -26,8 +24,8 @@ export type PerchMetrics = {
 }
 
 /** The body's bottom below the walking surface, world units. */
-export function bodyBelow(_m: PerchMetrics): number {
-  return notPorted('PerchMetrics.bodyBelow')
+export function bodyBelow(m: PerchMetrics): number {
+  return m.bodyHeight - m.bodyAbove
 }
 
 /**

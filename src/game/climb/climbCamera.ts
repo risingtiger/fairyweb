@@ -1,10 +1,11 @@
 // Port of FairyWings/Game/Climb/ClimbCamera.swift
-// SKELETON: signatures only
+import { closed } from '../../engine/core/closedRange'
 import type * as ClosedRange from '../../engine/core/closedRange'
-import type * as Damped from '../../engine/core/damped'
+import * as Damped from '../../engine/core/damped'
+import { clamp, lerp } from '../../engine/core/math'
 import type { Vec2 } from '../../engine/core/math'
 import type * as Camera from '../../engine/render/camera'
-import { notPorted } from '../notPorted'
+import * as ClimbPlayfield from './climbPlayfield'
 
 /** Tunables. */
 export const Tuning = {
@@ -100,76 +101,176 @@ export type ClimbCamera = {
   readonly feetShare: Damped.Damped
   readonly raise: Damped.Damped
   readonly zoom: Damped.Damped
-  // + private state
+  // Private state (this module only).
+  prevX: number
+  prevY: number
+  prevZoom: number
+  lastFeetY: number
+  hasLast: boolean
 }
 
 /** A camera at (x, y), reset there. Load time. */
-export function create(_x = 0, _y: number = Tuning.restY): ClimbCamera {
-  return notPorted('ClimbCamera.create')
+export function create(x = 0, y: number = Tuning.restY): ClimbCamera {
+  const camera: ClimbCamera = {
+    reading: false, lookUp: 0, topLimit: Tuning.topLimit, aspect: 4 / 3, show: closed(0, 0), hasShow: false,
+    x: Damped.create(0), y: Damped.create(Tuning.restY), lead: Damped.create(0), feetShare: Damped.create(Tuning.climbFeet),
+    raise: Damped.create(0), zoom: Damped.create(1),
+    prevX: 0, prevY: Tuning.restY, prevZoom: 1, lastFeetY: 0, hasLast: false,
+  }
+  reset(camera, x, y)
+  return camera
 }
 
 /** This camera as a `LevelCamera` (Swift's protocol conformance). Load time: it makes closures. */
-export function levelCamera(_camera: ClimbCamera): Camera.LevelCamera {
-  return notPorted('ClimbCamera.levelCamera')
+export function levelCamera(camera: ClimbCamera): Camera.LevelCamera {
+  return {
+    centre: (out) => centre(camera, out),
+    update: (dt, target) => update(camera, dt, target),
+    frame: (alpha, aspect, out) => frame(camera, alpha, aspect, out),
+    reset: (x, y) => reset(camera, x, y),
+  }
 }
 
 /** The current centre (after the latest step), into `out`. */
-export function centre(_camera: ClimbCamera, _out: Vec2): Vec2 {
-  return notPorted('ClimbCamera.centre')
+export function centre(camera: ClimbCamera, out: Vec2): Vec2 {
+  out.x = camera.x.value
+  out.y = camera.y.value
+  return out
 }
 
 /**
  * The centre x range for a view this wide: [left + w/2, right − w/2], or 0 when the view is wider
  * than the playfield. (Swift `clampX(_:viewWidth:)`.)
  */
-export function clampX(_cx: number, _viewWidth: number): number {
-  return notPorted('ClimbCamera.clampX')
+export function clampX(cx: number, viewWidth: number): number {
+  const lo = ClimbPlayfield.left + viewWidth / 2
+  const hi = ClimbPlayfield.right - viewWidth / 2
+  return lo > hi ? (ClimbPlayfield.left + ClimbPlayfield.right) / 2 : clamp(cx, lo, hi)
 }
 
 /** The size of the view now, world units. */
-export function viewHeight(_camera: ClimbCamera): number {
-  return notPorted('ClimbCamera.viewHeight')
+export function viewHeight(camera: ClimbCamera): number {
+  return Tuning.viewHeight * camera.zoom.value
 }
 
-export function viewWidth(_camera: ClimbCamera): number {
-  return notPorted('ClimbCamera.viewWidth')
+export function viewWidth(camera: ClimbCamera): number {
+  return viewHeight(camera) * camera.aspect
 }
 
 /**
  * The zoom that fits `span` (with `Tuning.showMargin` either side) in a view of this aspect: 1 if it
  * already fits, never more than `Tuning.maxZoom`. (Swift's static `zoom(toShow:aspect:)`.)
  */
-export function zoomToShow(_span: ClosedRange.ClosedRange, _aspect: number): number {
-  return notPorted('ClimbCamera.zoom')
+export function zoomToShow(span: ClosedRange.ClosedRange, aspect: number): number {
+  const needed = span.upperBound - span.lowerBound + 2 * Tuning.showMargin
+  return clamp(needed / (Tuning.viewHeight * aspect), 1, Tuning.maxZoom)
 }
 
 /**
  * Jumps straight to (x, y) (clamped to the playfield, the ground and the top), with no lead, no
  * look-up and no zoom.
  */
-export function reset(_camera: ClimbCamera, _x: number, _y: number = Tuning.restY): void {
-  return notPorted('ClimbCamera.reset')
+export function reset(camera: ClimbCamera, x: number, y: number = Tuning.restY): void {
+  Damped.reset(camera.zoom, 1)
+  camera.prevZoom = 1
+  const cx = clampX(x, viewWidth(camera))
+  const cy = clamp(y, camera.topLimit, Tuning.restY)
+  Damped.reset(camera.x, cx)
+  Damped.reset(camera.y, cy)
+  Damped.reset(camera.lead, 0)
+  Damped.reset(camera.feetShare, camera.reading ? Tuning.readFeet : Tuning.climbFeet)
+  Damped.reset(camera.raise, camera.lookUp)
+  camera.prevX = cx
+  camera.prevY = cy
+  camera.hasLast = false
 }
 
 /**
  * The centre y that frames feet at `feetY` with feet `share` of the way down a view `height` tall
  * and the view raised by `raise`.
  */
-export function framing(_feetY: number, _share: number, _raise: number, _height: number = Tuning.viewHeight): number {
-  return notPorted('ClimbCamera.framing')
+export function framing(feetY: number, share: number, raise: number, height: number = Tuning.viewHeight): number {
+  return feetY - (share - 0.5) * height - raise
 }
 
 /** One simulation step of following `target` (her feet). Frame path. */
-export function update(_camera: ClimbCamera, _dt: number, _target: Camera.CameraTarget): void {
-  return notPorted('ClimbCamera.update')
+export function update(camera: ClimbCamera, dt: number, target: Camera.CameraTarget): void {
+  camera.prevX = camera.x.value
+  camera.prevY = camera.y.value
+  camera.prevZoom = camera.zoom.value
+  const feetY = target.y
+  const fallSpeed = camera.hasLast ? (feetY - camera.lastFeetY) / Math.max(dt, 0.0001) : 0
+  camera.lastFeetY = feetY
+  camera.hasLast = true
+  // 1. Ease out to fit what the story wants shown (or back in).
+  const wantedZoom = camera.hasShow ? zoomToShow(camera.show, camera.aspect) : 1
+  Damped.follow(camera.zoom, wantedZoom, Tuning.zoomSmoothing, dt)
+  // 2. Lead (held while frozen reading), then follow sideways inside the playfield — or centre on
+  // the stretch being shown — keeping her in view.
+  followSideways(camera, dt, target)
+  // 3. Framing and look-up ease toward what the story asked for.
+  Damped.follow(camera.feetShare, camera.reading ? Tuning.readFeet : Tuning.climbFeet, Tuning.framingSmoothing, dt)
+  Damped.follow(camera.raise, Math.max(0, camera.lookUp), Tuning.lookUpSmoothing, dt)
+  // 4. Vertical target, followed faster while she falls.
+  const height = viewHeight(camera)
+  let targetY = framing(feetY, camera.feetShare.value, camera.raise.value, height)
+  if (target.ceremonyY !== null) targetY = Math.min(targetY, target.ceremonyY)
+  targetY = clamp(targetY, limitTop(camera), limitBottom(camera))
+  const falling = fallSpeed > Tuning.fallingSpeed
+  Damped.follow(camera.y, targetY, falling ? Tuning.ySmoothingFalling : Tuning.ySmoothing, dt)
+  // 5. Hard limits: she never leaves the screen, it never shows below the ground or above the top.
+  clampY(camera, feetY)
+}
+
+function followSideways(camera: ClimbCamera, dt: number, t: Camera.CameraTarget): void {
+  const wantedLead = clamp(t.facing * Tuning.leadFacing + t.vx * Tuning.leadVelocity, -Tuning.maxLead, Tuning.maxLead)
+  if (!t.frozen) Damped.follow(camera.lead, wantedLead, Tuning.leadSmoothing, dt)
+  const w = viewWidth(camera)
+  if (camera.hasShow) {
+    const mid = (camera.show.lowerBound + camera.show.upperBound) / 2
+    Damped.follow(camera.x, clampX(mid, w), Tuning.showSmoothing, dt)
+  } else {
+    Damped.follow(camera.x, clampX(t.x + camera.lead.value, w), Tuning.xSmoothing, dt)
+  }
+  const side = Math.max(0, w / 2 - Tuning.sideMargin)
+  clampAxis(camera.x, t.x - side, t.x + side)
+  camera.x.value = clampX(camera.x.value, w)
+}
+
+/**
+ * The highest and lowest the centre may go for the view's height now (Swift's `centreLimits`
+ * tuple): a taller view keeps its top edge below the top of the tree and its bottom edge above the
+ * ground's rest framing.
+ */
+function limitTop(camera: ClimbCamera): number {
+  return camera.topLimit + (viewHeight(camera) - Tuning.viewHeight) / 2
+}
+
+function limitBottom(camera: ClimbCamera): number {
+  const extra = (viewHeight(camera) - Tuning.viewHeight) / 2
+  return Math.max(camera.topLimit + extra, Tuning.restY - extra)
 }
 
 /**
  * Keeps her on screen (feet above the bottom edge, head below the top edge), then the centre within
  * the top and ground limits, killing any velocity pushing further out.
  */
-export function clampY(_camera: ClimbCamera, _feetY: number): void {
-  return notPorted('ClimbCamera.clampY')
+export function clampY(camera: ClimbCamera, feetY: number): void {
+  const half = viewHeight(camera) / 2
+  const lo = feetY - half + Tuning.feetMargin // feet near the bottom edge
+  const hi = feetY - Tuning.headHeight + half - Tuning.headMargin // head near the top edge
+  clampAxis(camera.y, lo, hi)
+  clampAxis(camera.y, limitTop(camera), limitBottom(camera))
+}
+
+function clampAxis(d: Damped.Damped, lo: number, hi: number): void {
+  if (d.value < lo) {
+    d.value = lo
+    if (d.velocity < 0) d.velocity = 0
+  } else if (d.value > hi) {
+    d.value = hi
+    if (d.velocity > 0) d.velocity = 0
+  }
 }
 
 /**
@@ -177,6 +278,13 @@ export function clampY(_camera: ClimbCamera, _feetY: number): void {
  * 1080 × zoom tall and `aspect` times that wide, kept inside the playfield, into `out`. Also keeps
  * `aspect`. Frame path.
  */
-export function frame(_camera: ClimbCamera, _alpha: number, _aspect: number, _out: Camera.CameraView): Camera.CameraView {
-  return notPorted('ClimbCamera.frame')
+export function frame(camera: ClimbCamera, alpha: number, aspect: number, out: Camera.CameraView): Camera.CameraView {
+  camera.aspect = aspect
+  const h = Tuning.viewHeight * lerp(camera.prevZoom, camera.zoom.value, alpha)
+  const w = h * aspect
+  out.x = clampX(lerp(camera.prevX, camera.x.value, alpha), w)
+  out.y = lerp(camera.prevY, camera.y.value, alpha)
+  out.width = w
+  out.height = h
+  return out
 }
