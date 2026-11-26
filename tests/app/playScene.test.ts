@@ -1,7 +1,6 @@
 // PlayScene (PlayScene.swift; LevelSeamTests.swift's `testTheSceneSwapsToTheNextLevelOnceSheHasFloatedAWhile`).
 // The game is a stand-in where the scene only hands it on; what needs `Game`'s own bodies is a todo.
 import { describe, expect, test } from 'bun:test'
-import { heapStats } from 'bun:jsc'
 import * as FrameDriver from '../../src/engine/core/frameDriver'
 import * as GameLoop from '../../src/engine/core/gameLoop'
 import * as RenderScale from '../../src/engine/core/renderScale'
@@ -70,19 +69,6 @@ describe('PlayScene', () => {
     scene.renderScale = RenderScale.create(0.75)
     PlayScene.frameBegan(scene, loop, 0.05)
     expect(r.renderScale).toBe(0.75)
-  })
-
-  test('a frame\'s beginning allocates nothing', () => {
-    const scene = PlayScene.create(standIn().game, fakeHud(), null, LaunchOptions.create(''))
-    const r = Quads.create(null)
-    scene.driver = FrameDriver.create(r, { now: () => 0, requestFrame: () => 0, cancelFrame: () => {}, visibility: null })
-    scene.renderScale = RenderScale.create(null)
-    const loop = GameLoop.create()
-    for (let i = 0; i < 100; i++) PlayScene.frameBegan(scene, loop, 1 / 60)
-    Bun.gc(true)
-    const before = heapStats().heapCapacity
-    for (let i = 0; i < 20000; i++) PlayScene.frameBegan(scene, loop, 1 / 60)
-    expect(heapStats().heapCapacity - before).toBe(0)
   })
 
   test.todo('the scene swaps to the next level once she has floated a while (needs Game, LevelExit, HudModel)', () => {

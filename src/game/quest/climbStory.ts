@@ -229,14 +229,17 @@ export function create(_setup: Story.StorySetup, _layout: ClimbLayout.ClimbLayou
 
 // MARK: The protocol records (made once, at load: they make closures)
 
+/** Filled by `story`: the record it returns, looked up again by `fromStory`. */
+const stories = new WeakMap<Story.Story, ClimbStory>()
+
 /** This story as the game's `Story`: every hook it implements, the `Story.withDefaults` rest. */
 export function story(_climb: ClimbStory): Story.Story {
   return notPorted('ClimbStory.story')
 }
 
 /** The climb behind a `Story` made by `story`, or null (Swift `story as? ClimbStory`; the autopilot uses it). */
-export function fromStory(_story: Story.Story): ClimbStory | null {
-  return notPorted('ClimbStory.fromStory')
+export function fromStory(made: Story.Story): ClimbStory | null {
+  return stories.get(made) ?? null
 }
 
 /** This story as the reading's `ClueStage`. */

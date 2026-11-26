@@ -531,6 +531,9 @@ export function drawScreen(_s: CloudsStory, _r: Quads.Quads, _alpha: number): vo
   return notPorted('CloudsStory.drawScreen')
 }
 
+/** Filled by `story`: the record it returns, looked up again by `fromStory`. */
+const stories = new WeakMap<Story.Story, CloudsStory>()
+
 /** The story as the game's `Story` record (`Story.withDefaults` over the functions above). Load time. */
 export function story(_s: CloudsStory): Story.Story {
   return notPorted('CloudsStory.story')
@@ -540,6 +543,6 @@ export function story(_s: CloudsStory): Story.Story {
  * The clouds' story behind a `Story` made by `story`, or null (Swift `story as? CloudsStory` and
  * `story is CloudsStory`; the autopilot, the grown-ups' skip and the play scene use it).
  */
-export function fromStory(_story: Story.Story): CloudsStory | null {
-  return notPorted('CloudsStory.fromStory')
+export function fromStory(made: Story.Story): CloudsStory | null {
+  return stories.get(made) ?? null
 }

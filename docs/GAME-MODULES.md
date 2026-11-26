@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**208 modules, 2241 exported members, 555 `notPorted` bodies left** (54 modules still marked `// SKELETON`).
+**208 modules, 2241 exported members, 552 `notPorted` bodies left** (54 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -18,14 +18,14 @@ fails while this page is stale). The conventions every module follows are checke
 | prizes | 4 | 41 | 0 |
 | config | 3 | 33 | 0 |
 | adapters | 8 | 46 | 0 |
-| quest | 5 | 135 | 45 |
+| quest | 5 | 135 | 44 |
 | reading | 17 | 257 | 0 |
 | pool | 13 | 154 | 0 |
 | fx | 9 | 106 | 0 |
 | climb | 27 | 247 | 48 |
 | climbReading | 9 | 94 | 62 |
-| clouds | 22 | 258 | 154 |
-| battle | 20 | 341 | 228 |
+| clouds | 22 | 258 | 153 |
+| battle | 20 | 341 | 227 |
 | hud | 22 | 163 | 0 |
 | app | 21 | 88 | 18 |
 
@@ -180,7 +180,7 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `quest/climbStory` | Game/Quest/ClimbStory.swift | 51 | 45 | actors/npc, **actors/player**, actors/sidekick, adapters/ceremonyKeepsake, climb/climbCamera, climb/climbCourse, climb/climbEvents, climb/climbLayout, **climb/climbPlayfield**, climb/perch, climb/perchLook, climb/pipWings, climb/treeBackdrop, climbReading/climbReading, climbReading/clueChallenge, climbReading/clueProtocols, fx/effects, fx/spectacleProtocols, fx/starOrbs, game, pool/skySight, reading/readingTurn, world/level, world/levelExit, **world/tree** |
+| `quest/climbStory` | Game/Quest/ClimbStory.swift | 51 | 44 | actors/npc, **actors/player**, actors/sidekick, adapters/ceremonyKeepsake, climb/climbCamera, climb/climbCourse, climb/climbEvents, climb/climbLayout, **climb/climbPlayfield**, climb/perch, climb/perchLook, climb/pipWings, climb/treeBackdrop, climbReading/climbReading, climbReading/clueChallenge, climbReading/clueProtocols, fx/effects, fx/spectacleProtocols, fx/starOrbs, game, pool/skySight, reading/readingTurn, world/level, world/levelExit, **world/tree** |
 | `quest/finaleStory` | Game/Quest/FinaleStory.swift | 21 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **assets**, **climb/pipWings**, **climb/treeArt**, **climb/treeBackdrop**, **climb/treeSegments**, **clouds/cloudsArt**, **clouds/skyAtlas**, **config/audioMix**, **fx/effects**, **fx/party**, fx/spectacleProtocols, **game**, **prizes/wings**, **reading/sentenceSign**, world/level, **world/tree** |
 | `quest/readingQuest` | Game/Quest/ReadingQuest.swift | 42 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, climbReading/clueProtocols, **climbReading/readingCast**, **config/audioMix**, **config/phonicsSettings**, fx/effects, **fx/party**, fx/spectacleProtocols, fx/starOrbs, fx/wandStream, **game**, **pool/phraseChoice**, **pool/phrasePool**, **pool/phrases**, **pool/phraseSettings**, pool/skySightArt, **prizes/wingCharm**, **reading/clueField**, **reading/clueThing**, reading/meadowArt, reading/readAlong, **reading/readingTurn**, **reading/sentenceSign**, world/leftWall, **world/levelExit**, **world/obstacleCourse** |
 | `quest/story` | Game/Quest/Story.swift | 13 | 0 | actors/npc, actors/player, actors/sidekick, assets, config/phonicsSettings, fx/effects, fx/party, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, prizes/wingCharm, prizes/wings, reading/readingTurn, world/leftWall, world/level, world/levelExit, world/obstacleCourse |
@@ -296,7 +296,7 @@ What modules read from other game modules while they load (top-level code; every
 | `clouds/cloudCourse` | Game/Clouds/CloudCourse.swift | 12 | 7 |  |
 | `clouds/cloudPip` | Game/Clouds/CloudPip.swift | 18 | 15 | actors/npc, **climb/pipWings** |
 | `clouds/cloudsArt` | Game/Clouds/CloudsArt.swift | 16 | 0 |  |
-| `clouds/cloudsStory` | Game/Clouds/CloudsStory.swift | 41 | 33 | actors/npc, actors/player, actors/sidekick, **config/audioMix**, config/phonicsSettings, fx/effects, fx/party, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, pool/skySight, prizes/wings, quest/story, quest/voiceCues, reading/gapSentence, reading/phonicsChallenge, reading/readingTurn, world/level |
+| `clouds/cloudsStory` | Game/Clouds/CloudsStory.swift | 41 | 32 | actors/npc, actors/player, actors/sidekick, **config/audioMix**, config/phonicsSettings, fx/effects, fx/party, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, pool/skySight, prizes/wings, quest/story, quest/voiceCues, reading/gapSentence, reading/phonicsChallenge, reading/readingTurn, world/level |
 | `clouds/dragon` | Game/Clouds/Dragon.swift | 9 | 7 |  |
 | `clouds/freeFlight` | Game/Clouds/TwinkleFairy.swift (FreeFlight) | 3 | 2 |  |
 | `clouds/glide` | Game/Clouds/TwinkleFairy.swift (Glide) | 6 | 5 |  |
@@ -325,7 +325,7 @@ What modules read from other game modules while they load (top-level code; every
 | `battle/battleTalk` | Game/Battle/BattleTalk.swift | 19 | 0 | clouds/castleTalk |
 | `battle/bossFinale` | Game/Battle/BossFinale.swift | 20 | 16 |  |
 | `battle/bossScene` | Game/Battle/BossScene.swift | 32 | 25 |  |
-| `battle/dragonStory` | Game/Battle/DragonStory.swift | 67 | 59 | actors/npc, actors/player, actors/sidekick, **clouds/castleVisit**, clouds/talkRunner, clouds/twinkleFairy, config/audioMix, config/phonicsSettings, fx/effects, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, pool/skySight, quest/story, reading/readingTurn, world/level, hud/hudModel |
+| `battle/dragonStory` | Game/Battle/DragonStory.swift | 67 | 58 | actors/npc, actors/player, actors/sidekick, **clouds/castleVisit**, clouds/talkRunner, clouds/twinkleFairy, config/audioMix, config/phonicsSettings, fx/effects, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, pool/skySight, quest/story, reading/readingTurn, world/level, hud/hudModel |
 | `battle/fairylandSky` | Game/Battle/FairylandSky.swift | 9 | 6 | assets, clouds/skyAtlas |
 | `battle/fightDragon` | Game/Battle/FightDragon.swift | 32 | 29 |  |
 | `battle/gemSky` | Game/Battle/GemSky.swift | 14 | 10 | fx/effects |

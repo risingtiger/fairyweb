@@ -292,6 +292,9 @@ export function create(_setup: Story.StorySetup, _startsAtBoss = false): DragonS
   return notPorted('DragonStory.create')
 }
 
+/** Filled by `story`: the record it returns, looked up again by `fromStory`. */
+const stories = new WeakMap<Story.Story, DragonStory>()
+
 /** This story as the game's `Story` (Swift's protocol conformance): every hook it implements
  *  (`start`, `update`, `makeCamera`, `starSwirl`, `beforePlayer`, the four draw slots, the phase
  *  views, the talking and grown-up hooks, `readingMode`, `musicSet`, `musicHushed`, `whiteout`,
@@ -302,8 +305,8 @@ export function story(_d: DragonStory): Story.Story {
 
 /** The fights behind a `Story` made by `story`, or null (Swift `story as? DragonStory`; the autopilot
  *  and the grown-ups' skip use it). */
-export function fromStory(_story: Story.Story): DragonStory | null {
-  return notPorted('DragonStory.fromStory')
+export function fromStory(made: Story.Story): DragonStory | null {
+  return stories.get(made) ?? null
 }
 
 /** The final dragon's scene (made when it's first asked for: Swift `lazy var boss`). */
