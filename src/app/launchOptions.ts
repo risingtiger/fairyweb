@@ -35,7 +35,8 @@ export const renderScaleRange = closed(0.5, 1)
  * - `ending` (with `level=clouds`): skips Level 3's hopping and sounds; the wings are given at
  *   once and the ending plays (the flight away into the white).
  *   With `level=dragons`: the first dragon is knocked out at once (the gems, the potion, the
- *   reading and the new wand follow).
+ *   reading and the new wand follow). With `level=dragonBoss`: straight to the finale (Rhonoa
+ *   coming; NOTE: HEAD's Swift App knocked out a dragon here: the reference capture's patch 3).
  *
  * NOTE: `-logStats` (the renderer's numbers once a second and each phase's peaks, `PhaseStats`)
  * is not ported.

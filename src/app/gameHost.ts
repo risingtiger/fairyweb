@@ -8,6 +8,7 @@ import * as MetalContext from '../engine/render/metalContext'
 import * as Quads from '../engine/render/quads'
 import * as Texture from '../engine/render/texture'
 import * as Assets from '../game/assets'
+import * as BossScene from '../game/battle/bossScene'
 import * as DragonStory from '../game/battle/dragonStory'
 import * as CloudsStory from '../game/clouds/cloudsStory'
 import * as PhonicsSettings from '../game/config/phonicsSettings'
@@ -288,10 +289,14 @@ function makeGame(host: GameHost, level: Level.Level, assets: Assets.Assets): Ga
   if (!options.ending) return game
   const clouds = CloudsStory.fromStory(game.story)
   if (clouds !== null && !clouds.startsAtCastle) CloudsStory.skipToTheWings(clouds)
-  // NOTE: as at Swift HEAD, `?level=dragonBoss&ending` knocks out a dragon too (the reference
-  // capture patched it to `skipToTheFinale`, which HEAD's App didn't know).
   const dragons = DragonStory.fromStory(game.story)
-  if (dragons !== null) DragonStory.skipToTheKnockOut(dragons)
+  if (dragons === null) return game
+  // NOTE: departs from the Swift HEAD on purpose (the reference capture's patch 3,
+  // docs/reference/ios/README.md "Build notes"): `?level=dragonBoss&ending` skips every spell to
+  // the finale (`BossScene.skipToTheFinale`, as docs/level4/DESIGN.md §9.4 documents); HEAD's App
+  // only knew `skipToTheKnockOut`, which knocked out a seventh dragon instead.
+  if (dragons.startsAtBoss) BossScene.skipToTheFinale(DragonStory.boss(dragons))
+  else DragonStory.skipToTheKnockOut(dragons)
   return game
 }
 
