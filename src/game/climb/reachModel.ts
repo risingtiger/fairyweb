@@ -115,11 +115,11 @@ export function hop(
     InputState.clearEdges(input)
     if (!player.grounded) left = true
     if (left && player.grounded) {
-      const used = flight.duration !== null ? f32(flight.duration - player.flightLeft) : 0
+      const used = flight.duration !== null ? f32(f32(flight.duration) - player.flightLeft) : 0
       return { landed: player.supportPlatform === 0, flightUsed: used, time: t }
     }
   }
-  return { landed: false, flightUsed: flight.duration ?? 0, time: t }
+  return { landed: false, flightUsed: flight.duration !== null ? f32(flight.duration) : 0, time: t }
 }
 
 /** The flight time a hop of (dx, dy) takes, or null if she can't make it. */
