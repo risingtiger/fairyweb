@@ -2,8 +2,10 @@
 // a headless `Quads` at the iPad Pro's 2732 × 2048: quads, particles, draw calls (main + glow
 // passes), glow layers and the screen area their composites blend. ARCHITECTURE's budgets: ≤ 8 000
 // quads in bursts, at most two glow layers. iOS docs/PERFORMANCE.md measured the whole game frame
-// (scene included) at the party's peak: 960 quads, 391 particles, 2 layers, 2.00 screens of
-// composite; the ceremony's: 1 545 quads, 839 particles, 2 layers, 2.00 screens.
+// (scene included) at the ceremony's peak: 1 545 quads, 839 particles, 2 layers, 2.00 screens of
+// composite. Its party row (960 quads, 391 particles) was logged on 2026-10-18 with the old 5.5 s
+// party; commit a6b4c0e has since squeezed the 13 fireworks into 1.43 s, so ~630 particles at the
+// party's peak is right for the current Swift (golden.test.ts matches its count step by step).
 import { expect, test } from 'bun:test'
 import * as Quads from '../../../src/engine/render/quads'
 import { all } from './timelines'
