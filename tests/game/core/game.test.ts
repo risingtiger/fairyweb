@@ -1,9 +1,11 @@
-// Ports of the Swift tests that drive a whole game: LevelExitTests.swift (all but the island's sway,
-// which tests/game/world/course.test.ts runs), GameAllocationTests.swift, and LevelSeamTests.swift's
-// scene swap. Each needs packages still being ported (the player, the elf, Twinkle, the wings, the
-// effects, the stories and their harnesses), so they wait here as todos naming what they need. The
-// game's own step/render order and its frame path are already checked with stand-ins
-// (tests/game/core/allocation.stubbed.ts) and the world against the Swift (tests/game/world/world.stubbed.ts).
+// Ports of the Swift tests that drive a whole game with its real packages: LevelExitTests.swift (all
+// but the island's sway, which tests/game/world/course.test.ts runs), GameAllocationTests.swift, and
+// LevelSeamTests.swift's app cases. Each needs packages still being ported (the player, the elf,
+// Twinkle, the wings, the effects, the stories and their harnesses), so they wait here as todos naming
+// what they need. Until then, with recording stand-ins for those packages: Game's step and draw order
+// and her moves' effects and sounds are checked call for call in tests/game/core/order.stubbed.ts, its
+// frame path's allocation is measured in tests/game/core/allocation.stubbed.ts, and the world is
+// compared with the Swift in tests/game/world/world.stubbed.ts.
 import { describe, test } from 'bun:test'
 
 const harness = 'needs the StoryHarness: quest/readingQuest, actors/player, actors/npc, actors/sidekick, prizes, fx'

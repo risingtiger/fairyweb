@@ -266,7 +266,7 @@ describe('LevelSeamTests (the game with a level of its own)', () => {
   test.todo(`the factory builds the reading quest for the meadow (${needs})`)
   test.todo(`every registered level has a story (${needs})`)
   test.todo(`a fake story runs with no course, charms or elf (${needs})`)
-  test.todo(`the hooks are called in the documented order (${needs})`)
+  // The hooks' order: ported with stand-ins in tests/game/core/order.stubbed.ts.
   test.todo(`the story world moves before the player so the carry is right (${needs})`)
   test.todo(`the story's camera is used with its target (${needs})`)
   test.todo(`start wings are owned and worn and the level's flight replaces theirs (${needs})`)
