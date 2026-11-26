@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Climb/TreeBackdrop.swift (TreeManifest)
-// SKELETON: signatures only
 import type * as Assets from '../assets'
-import { notPorted } from '../notPorted'
 
 /** One segment of the stacked tree. */
 export type Segment = {
@@ -35,6 +33,38 @@ export type TreeManifest = {
  * (`Assets.data`); Swift decodes the raw `Data`. Missing `groundRow` / `crownRow` become null.
  * Load time.
  */
-export function decode(_json: Assets.Json): TreeManifest | null {
-  return notPorted('TreeManifest.decode')
+export function decode(json: Assets.Json): TreeManifest | null {
+  if (!isObject(json) || !Array.isArray(json.segments) || !isNumber(json.worldWidth) || !isNumber(json.overlap)) return null
+  const segments: Segment[] = []
+  for (const e of json.segments as readonly Assets.Json[]) {
+    const s = segment(e)
+    if (s === null) return null
+    segments.push(s)
+  }
+  return { segments, worldWidth: json.worldWidth, overlap: json.overlap }
+}
+
+type JsonObject = { readonly [key: string]: Assets.Json }
+
+function isObject(json: Assets.Json | undefined): json is JsonObject {
+  return typeof json === 'object' && json !== null && !Array.isArray(json)
+}
+
+function isNumber(json: Assets.Json | undefined): json is number {
+  return typeof json === 'number'
+}
+
+/** An optional number: null when absent (or JSON null), undefined when it is something else. */
+function optional(json: Assets.Json | undefined): number | null | undefined {
+  if (json === undefined || json === null) return null
+  return isNumber(json) ? json : undefined
+}
+
+function segment(e: Assets.Json): Segment | null {
+  if (!isObject(e) || typeof e.name !== 'string' || !isNumber(e.w) || !isNumber(e.h) || !isNumber(e.trunkX)
+    || !isNumber(e.trunkWidth)) return null
+  const groundRow = optional(e.groundRow)
+  const crownRow = optional(e.crownRow)
+  if (groundRow === undefined || crownRow === undefined) return null
+  return { name: e.name, w: e.w, h: e.h, trunkX: e.trunkX, trunkWidth: e.trunkWidth, groundRow, crownRow }
 }

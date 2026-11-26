@@ -1,7 +1,5 @@
 // Port of FairyWings/Game/Climb/AtlasPerchPainter.swift (PerchAtlasFile)
-// SKELETON: signatures only
 import type * as Assets from '../assets'
-import { notPorted } from '../notPorted'
 
 /** A perch's walkable line inside its frame, pixels. */
 export type Surface = {
@@ -44,6 +42,37 @@ export type PerchAtlasFile = {
  * h, anchor, surface? } } }`). `json` is the file's parsed value (`Assets.Atlas.json`); Swift
  * decodes the raw `Data` straight into this type. Load time.
  */
-export function decode(_json: Assets.Json): PerchAtlasFile | null {
-  return notPorted('PerchAtlasFile.decode')
+export function decode(json: Assets.Json): PerchAtlasFile | null {
+  if (!isObject(json) || typeof json.image !== 'string' || !isObject(json.frames)) return null
+  const frames = new Map<string, Frame>()
+  for (const [name, e] of Object.entries(json.frames)) {
+    const f = frame(e)
+    if (f === null) return null
+    frames.set(name, f)
+  }
+  return { image: json.image, frames }
+}
+
+type JsonObject = { readonly [key: string]: Assets.Json }
+
+function isObject(json: Assets.Json | undefined): json is JsonObject {
+  return typeof json === 'object' && json !== null && !Array.isArray(json)
+}
+
+function isNumber(json: Assets.Json | undefined): json is number {
+  return typeof json === 'number'
+}
+
+/** One frame's entry, or null if it hasn't the shape (Swift's decoder then fails the whole file). */
+function frame(e: Assets.Json): Frame | null {
+  if (!isObject(e) || !isNumber(e.x) || !isNumber(e.y) || !isNumber(e.w) || !isNumber(e.h)) return null
+  const anchor = e.anchor
+  if (!Array.isArray(anchor) || !anchor.every((v: Assets.Json) => isNumber(v))) return null
+  const s = e.surface
+  let surface: Surface | null = null
+  if (s !== undefined && s !== null) {
+    if (!isObject(s) || !isNumber(s.left) || !isNumber(s.right) || !isNumber(s.y)) return null
+    surface = { left: s.left, right: s.right, y: s.y }
+  }
+  return { x: e.x, y: e.y, w: e.w, h: e.h, anchor: (anchor as number[]).slice(), surface }
 }
