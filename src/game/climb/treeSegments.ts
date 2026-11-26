@@ -45,9 +45,9 @@ export function create(
   seed: number,
 ): TreeSegments | null {
   if (!(manifest.worldWidth > 0)) return null
-  const baseDef = manifest.segments.find((s) => s.groundRow !== null)
-  const topDef = manifest.segments.find((s) => s.crownRow !== null)
-  if (baseDef === undefined || topDef === undefined) return null
+  const baseDef = first(manifest.segments, (s) => s.groundRow !== null)
+  const topDef = first(manifest.segments, (s) => s.crownRow !== null)
+  if (baseDef === null || topDef === null) return null
   const baseTex = texture(baseDef.name)
   const topTex = texture(topDef.name)
   if (baseTex === null || topTex === null) return null
@@ -104,6 +104,14 @@ export function create(
   }
   stack.push({ texture: topTex, top: topTop, width: ww, height: topH, centreX: centre(topDef), fade: 0 })
   return { placed: stack.reverse() }
+}
+
+/** The first segment `test` accepts, or null. */
+function first(
+  segments: readonly TreeManifest.Segment[], test: (s: TreeManifest.Segment) => boolean,
+): TreeManifest.Segment | null {
+  for (const s of segments) if (test(s)) return s
+  return null
 }
 
 /**

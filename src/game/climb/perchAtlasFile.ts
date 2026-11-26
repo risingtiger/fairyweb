@@ -43,36 +43,46 @@ export type PerchAtlasFile = {
  * decodes the raw `Data` straight into this type. Load time.
  */
 export function decode(json: Assets.Json): PerchAtlasFile | null {
-  if (!isObject(json) || typeof json.image !== 'string' || !isObject(json.frames)) return null
+  if (!isObject(json)) return null
+  const image = field(json, 'image')
+  const entries = field(json, 'frames')
+  if (typeof image !== 'string' || !isObject(entries)) return null
   const frames = new Map<string, Frame>()
-  for (const [name, e] of Object.entries(json.frames)) {
-    const f = frame(e)
+  for (const name of Object.keys(entries)) {
+    const f = frame(entries[name])
     if (f === null) return null
     frames.set(name, f)
   }
-  return { image: json.image, frames }
+  return { image, frames }
 }
 
 type JsonObject = { readonly [key: string]: Assets.Json }
 
-function isObject(json: Assets.Json | undefined): json is JsonObject {
+function isObject(json: Assets.Json): json is JsonObject {
   return typeof json === 'object' && json !== null && !Array.isArray(json)
 }
 
-function isNumber(json: Assets.Json | undefined): json is number {
-  return typeof json === 'number'
+/** A key's value, or null when it is absent. */
+function field(o: JsonObject, key: string): Assets.Json {
+  return key in o ? o[key] : null
 }
 
 /** One frame's entry, or null if it hasn't the shape (Swift's decoder then fails the whole file). */
 function frame(e: Assets.Json): Frame | null {
-  if (!isObject(e) || !isNumber(e.x) || !isNumber(e.y) || !isNumber(e.w) || !isNumber(e.h)) return null
-  const anchor = e.anchor
-  if (!Array.isArray(anchor) || !anchor.every((v: Assets.Json) => isNumber(v))) return null
-  const s = e.surface
-  let surface: Surface | null = null
-  if (s !== undefined && s !== null) {
-    if (!isObject(s) || !isNumber(s.left) || !isNumber(s.right) || !isNumber(s.y)) return null
-    surface = { left: s.left, right: s.right, y: s.y }
-  }
-  return { x: e.x, y: e.y, w: e.w, h: e.h, anchor: (anchor as number[]).slice(), surface }
+  if (!isObject(e)) return null
+  const x = field(e, 'x')
+  const y = field(e, 'y')
+  const w = field(e, 'w')
+  const h = field(e, 'h')
+  const anchor = field(e, 'anchor')
+  if (typeof x !== 'number' || typeof y !== 'number' || typeof w !== 'number' || typeof h !== 'number') return null
+  if (!Array.isArray(anchor) || !anchor.every((v: Assets.Json) => typeof v === 'number')) return null
+  const s = field(e, 'surface')
+  if (s === null) return { x, y, w, h, anchor: (anchor as number[]).slice(), surface: null }
+  if (!isObject(s)) return null
+  const left = field(s, 'left')
+  const right = field(s, 'right')
+  const sy = field(s, 'y')
+  if (typeof left !== 'number' || typeof right !== 'number' || typeof sy !== 'number') return null
+  return { x, y, w, h, anchor: (anchor as number[]).slice(), surface: { left, right, y: sy } }
 }

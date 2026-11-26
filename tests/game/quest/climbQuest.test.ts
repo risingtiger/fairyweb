@@ -3,6 +3,7 @@
 // and a whole headless run from the ground through the five stops, the wings, the ceremony and the
 // door to 'completed' (with every frame drawn), then on into the finale at the foot of the tree.
 import { describe, expect, test } from 'bun:test'
+import * as Bundle from '../../../src/engine/core/bundle'
 import * as ClosedRange from '../../../src/engine/core/closedRange'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
 import * as InputState from '../../../src/engine/input/inputState'
@@ -144,8 +145,9 @@ describe('ClimbQuestTests: Pip', () => {
     expect(player.still).toBe(true) // she listens
     expect(until(h, 6, () => story.walkedIn)).toBe(true)
     run(h, ClimbStory.Tuning.introLineAfter + 0.1)
-    // (Swift checks the line was said only when its recording is in the bundle; headless, it isn't.)
-    expect(h.voice.lines.length).toBe(0)
+    // Said only when its recording is in the bundle (it is once another test has read the index).
+    const file = AudioMix.Voice.wingsUpTree.file
+    expect(h.voice.lines.map((l) => l.name)).toEqual(Bundle.hasAudio(`${AudioMix.Voice.folder}/${file}`) ? [file] : [])
     expect(ClimbStory.pipSpeaking(story)).toBe(true)
     expect(h.game.elf.talking).toBe(true) // his mouth moves
     Game.syncHud(h.game)

@@ -34,37 +34,42 @@ export type TreeManifest = {
  * Load time.
  */
 export function decode(json: Assets.Json): TreeManifest | null {
-  if (!isObject(json) || !Array.isArray(json.segments) || !isNumber(json.worldWidth) || !isNumber(json.overlap)) return null
+  if (!isObject(json)) return null
+  const list = field(json, 'segments')
+  const worldWidth = field(json, 'worldWidth')
+  const overlap = field(json, 'overlap')
+  if (!Array.isArray(list) || typeof worldWidth !== 'number' || typeof overlap !== 'number') return null
   const segments: Segment[] = []
-  for (const e of json.segments as readonly Assets.Json[]) {
+  for (const e of list as readonly Assets.Json[]) {
     const s = segment(e)
     if (s === null) return null
     segments.push(s)
   }
-  return { segments, worldWidth: json.worldWidth, overlap: json.overlap }
+  return { segments, worldWidth, overlap }
 }
 
 type JsonObject = { readonly [key: string]: Assets.Json }
 
-function isObject(json: Assets.Json | undefined): json is JsonObject {
+function isObject(json: Assets.Json): json is JsonObject {
   return typeof json === 'object' && json !== null && !Array.isArray(json)
 }
 
-function isNumber(json: Assets.Json | undefined): json is number {
-  return typeof json === 'number'
-}
-
-/** An optional number: null when absent (or JSON null), undefined when it is something else. */
-function optional(json: Assets.Json | undefined): number | null | undefined {
-  if (json === undefined || json === null) return null
-  return isNumber(json) ? json : undefined
+/** A key's value, or null when it is absent. */
+function field(o: JsonObject, key: string): Assets.Json {
+  return key in o ? o[key] : null
 }
 
 function segment(e: Assets.Json): Segment | null {
-  if (!isObject(e) || typeof e.name !== 'string' || !isNumber(e.w) || !isNumber(e.h) || !isNumber(e.trunkX)
-    || !isNumber(e.trunkWidth)) return null
-  const groundRow = optional(e.groundRow)
-  const crownRow = optional(e.crownRow)
-  if (groundRow === undefined || crownRow === undefined) return null
-  return { name: e.name, w: e.w, h: e.h, trunkX: e.trunkX, trunkWidth: e.trunkWidth, groundRow, crownRow }
+  if (!isObject(e)) return null
+  const name = field(e, 'name')
+  const w = field(e, 'w')
+  const h = field(e, 'h')
+  const trunkX = field(e, 'trunkX')
+  const trunkWidth = field(e, 'trunkWidth')
+  if (typeof name !== 'string' || typeof w !== 'number' || typeof h !== 'number' || typeof trunkX !== 'number'
+    || typeof trunkWidth !== 'number') return null
+  const groundRow = field(e, 'groundRow')
+  const crownRow = field(e, 'crownRow')
+  if ((groundRow !== null && typeof groundRow !== 'number') || (crownRow !== null && typeof crownRow !== 'number')) return null
+  return { name, w, h, trunkX, trunkWidth, groundRow, crownRow }
 }
