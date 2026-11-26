@@ -312,6 +312,93 @@ test('the exit where the story says: drifting in, joining the terrain, its own p
   same('paintedExit', take(), golden.paintedExit)
 })
 
+test('the course\'s other branches: painted islands and puffs, a rescue from the right that times out, a fall outside any gap a cutscene takes over, standing on an island', () => {
+  const def = { gaps: [Level.createCourseGap(1250, 1390, false), Level.createCourseGap(1950, 2110, false),
+    Level.createCourseGap(2670, 3370, true)], seed: 0x6a95, fieldAhead: 800 }
+  const terrain = Terrain.create()
+  const course = ObstacleCourse.create(def, terrain)
+  course.events = {
+    courseCaught: (x, y) => log.push(['caught', x, y]),
+    courseRescueTrail: (x, y) => log.push(['rescueTrail', x, y]),
+  }
+  course.art = art
+  course.cloudArt = { texture: {} as never, frames: [{ id: 1 }, { id: 2 }, { id: 3 }] as never }
+  ObstacleCourse.start(course, 650)
+  for (const v of [view(2000, -335, 1440), view(3700, -335, 1440)]) {
+    ObstacleCourse.drawBeneath(course, r, v)
+    ObstacleCourse.drawBehind(course, r, v, 0.5)
+    ObstacleCourse.drawFront(course, r, v)
+  }
+  same('paintedCourse', take(), golden.paintedCourse)
+  const p = stubPlayer()
+  const steps: unknown[] = []
+  for (let i = 0; i < 700; i++) {
+    ObstacleCourse.update(course, dt)
+    if (i === 0) Object.assign(p, { x: 2100, y: 0, grounded: true })
+    if (i === 1) Object.assign(p, { x: 2000, y: 150, grounded: false })
+    if (i === 400) Object.assign(p, { x: 2300, y: 200, grounded: false })
+    if (i === 420) p.levitating = false
+    if (i === 450) Object.assign(p, { x: 3600, y: 0, grounded: true, supportPlatform: 0 })
+    if (i === 460) Object.assign(p, { supportPlatform: null, x: 4100 })
+    ObstacleCourse.rescue(course, asPlayer(p), dt)
+    steps.push([i, course.rescuing, course.lastGroundX, p.x, p.y, p.levitating, take()])
+  }
+  same('courseBranches', steps, golden.courseBranches)
+})
+
+test('the exit\'s other branches: the walk-in timeout, carried in from off the island, appearing with no drop or twice', () => {
+  const def = Level.createExitDef({ ahead: 1000, surfaceY: -470, swing: 360, period: 7 })
+  const sound = { play: (name: string, volume: number, rate: number) => log.push(['sound', name, volume, rate]) }
+  const terrain = Terrain.create()
+  const exit = LevelExit.create(def, {} as never, sound)
+  LevelExit.appear(exit, 0, terrain)
+  LevelExit.appear(exit, 5000, terrain)
+  const steps: unknown[] = [[exit.island.middle, terrain.platforms.length]]
+  const p = stubPlayer()
+  for (let i = 0; i < 1400; i++) {
+    LevelExit.update(exit, dt)
+    const i0 = exit.island
+    if (i < 20) {
+      Object.assign(p, { x: i0.x - 60, y: i0.surfaceY, grounded: true })
+    } else if (p.levitating && p.floatX !== null) {
+      p.grounded = false
+      p.x = toward(p.x, p.floatX, 3)
+      p.y = toward(p.y, p.floatY, 3)
+    }
+    if (i === 20) log.push(['open', LevelExit.tryOpen(exit, asPlayer(p))])
+    LevelExit.direct(exit, asPlayer(p), dt)
+    steps.push([i, exit.state, exit.stateTime, p.x, p.y, p.levitating, take()])
+  }
+  same('exitWalkInTimeout', steps, golden.exitWalkInTimeout)
+
+  const flying = LevelExit.create(def, {} as never, null)
+  LevelExit.appear(flying, 0, Terrain.create())
+  const q = stubPlayer()
+  const carried: unknown[] = []
+  for (let i = 0; i < 900; i++) {
+    LevelExit.update(flying, dt)
+    const i0 = flying.island
+    if (i < 10) {
+      Object.assign(q, { x: i0.x + 150, y: i0.surfaceY - 100, grounded: false })
+    } else if (q.levitating && q.floatX !== null) {
+      q.x = toward(q.x, q.floatX, 4)
+      q.y = toward(q.y, q.floatY, 4)
+    }
+    if (i === 10) log.push(['open', LevelExit.tryOpen(flying, asPlayer(q))])
+    LevelExit.direct(flying, asPlayer(q), dt)
+    carried.push([i, flying.state, flying.stateTime, q.x, q.y, LevelExit.standsOn(flying, asPlayer(q)), take()])
+  }
+  same('exitCarriedIn', carried, golden.exitCarriedIn)
+
+  const still = LevelExit.create(Level.createExitDef({ swing: 0, period: 1, placement: 'story' }), {} as never, null)
+  const t2 = Terrain.create()
+  LevelExit.appearAt(still, 10, -300, t2)
+  LevelExit.appearAt(still, 900, -900, t2)
+  LevelExit.update(still, dt)
+  same('exitNoDrop', [still.state, t2.platforms.length, still.island.middle, still.island.surfaceY, LevelExit.arrivalLift(still)],
+    golden.exitNoDrop)
+})
+
 test('the walls: the left wall that follows her and the playfield walls match the Swift', () => {
   const wall = LeftWall.create()
   const p = stubPlayer()

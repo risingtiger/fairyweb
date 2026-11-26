@@ -162,6 +162,97 @@ do {
     out["paintedExit"] = Log.take()
 }
 
+// MARK: The course's other branches: painted islands and puffs, a rescue from the right of a gap
+// that times out, a fall outside any gap that a cutscene takes over, standing on an island
+do {
+    let gaps: [(Float, Float, Bool)] = [(1250, 1390, false), (1950, 2110, false), (2670, 3370, true)]
+    let def = CourseDef(gaps: gaps.map { CourseGap(left: $0.0, right: $0.1, island: $0.2) }, seed: 0x6a95, fieldAhead: 800)
+    let terrain = Terrain()
+    let course = ObstacleCourse(def: def, terrain: terrain)
+    let events = Events()   // `events` is weak: keep it alive
+    course.events = events
+    course.art = MeadowArt()
+    course.cloudArt = (Texture(), [SkyFrame(id: 1), SkyFrame(id: 2), SkyFrame(id: 3)])
+    course.start(x: 650)
+    for v in [CameraView(x: 2000, y: -335, width: 1440, height: 1080), CameraView(x: 3700, y: -335, width: 1440, height: 1080)] {
+        course.drawBeneath(r, view: v)
+        course.drawBehind(r, view: v, alpha: 0.5)
+        course.drawFront(r, view: v)
+    }
+    out["paintedCourse"] = Log.take()
+    let p = Player()
+    var steps: [[Any]] = []
+    for i in 0..<700 {
+        course.update(dt: dt)
+        switch i {
+        case 0: p.x = 2100; p.y = 0; p.grounded = true                 // on the ground right of gap 1
+        case 1: p.x = 2000; p.y = 150; p.grounded = false              // in gap 1, from the right
+        case 400: p.x = 2300; p.y = 200; p.grounded = false            // below the grass, no gap under her
+        case 420: p.levitating = false                                 // a cutscene took her over
+        case 450: p.x = 3600; p.y = 0; p.grounded = true; p.supportPlatform = 0   // on an island
+        case 460: p.supportPlatform = nil; p.x = 4100                  // back on the ground
+        default: break
+        }
+        course.rescue(p, dt: dt)
+        steps.append([i, course.rescuing, d(course.lastGroundX), d(p.x), d(p.y), p.levitating, Log.take()])
+    }
+    out["courseBranches"] = steps
+    withExtendedLifetime(events) {}
+}
+
+// MARK: The exit's other branches: the walk-in timeout, carried in from off the island, appearing
+// with no drop, appearing twice
+do {
+    let def = ExitDef(ahead: 1000, surfaceY: -470, swing: 360, period: 7)
+    let terrain = Terrain()
+    let exit = LevelExit(def: def, effects: Effects(), sound: RecordingSound())
+    exit.appear(fromX: 0, terrain: terrain)
+    exit.appear(fromX: 5000, terrain: terrain)
+    var steps: [[Any]] = [[d(exit.island.middle), terrain.platforms.count]]
+    let p = Player()
+    for i in 0..<1400 {
+        exit.update(dt: dt)
+        let i0 = exit.island
+        if i < 20 {
+            p.x = i0.x - 60; p.y = i0.surfaceY; p.grounded = true
+        } else if p.levitating, let fx = p.floatX {
+            p.grounded = false
+            p.x = toward(p.x, fx, 3)
+            p.y = toward(p.y, p.floatY, 3)
+        }
+        if i == 20 { Log.add(["open", exit.tryOpen(p)]) }
+        exit.direct(p, dt: dt)
+        steps.append([i, exit.state.rawValue, d(exit.stateTime), d(p.x), d(p.y), p.levitating, Log.take()])
+    }
+    out["exitWalkInTimeout"] = steps
+
+    let flying = LevelExit(def: def, effects: Effects(), sound: nil)
+    flying.appear(fromX: 0, terrain: Terrain())
+    let q = Player()
+    var carried: [[Any]] = []
+    for i in 0..<900 {
+        flying.update(dt: dt)
+        let i0 = flying.island
+        if i < 10 {
+            q.x = i0.x + 150; q.y = i0.surfaceY - 100; q.grounded = false
+        } else if q.levitating, let fx = q.floatX {
+            q.x = toward(q.x, fx, 4)
+            q.y = toward(q.y, q.floatY, 4)
+        }
+        if i == 10 { Log.add(["open", flying.tryOpen(q)]) }
+        flying.direct(q, dt: dt)
+        carried.append([i, flying.state.rawValue, d(flying.stateTime), d(q.x), d(q.y), flying.standsOn(q), Log.take()])
+    }
+    out["exitCarriedIn"] = carried
+
+    let still = LevelExit(def: ExitDef(swing: 0, period: 1, placement: .story), effects: Effects(), sound: nil)
+    let t2 = Terrain()
+    still.appear(at: Vec2(10, -300), terrain: t2)
+    still.appear(at: Vec2(900, -900), terrain: t2)
+    still.update(dt: dt)
+    out["exitNoDrop"] = [still.state.rawValue, t2.platforms.count, d(still.island.middle), d(still.island.surfaceY), d(still.arrivalLift)]
+}
+
 // MARK: The walls
 do {
     let wall = LeftWall()
