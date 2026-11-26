@@ -89,7 +89,8 @@ export function create(): WandStream {
   const color: Color.Color[] = []
   for (let i = 0; i < Tuning.lights; i++) {
     u[i] = Rng.next(rng)
-    speed[i] = Rng.range(rng, 0.8, 1.25)
+    // Swift's `rng.range(0.8, 1.25)` in `Float`: each light's rate along the line (see `flow`).
+    speed[i] = f32(f32(0.8) + f32(f32(f32(1.25) - f32(0.8)) * Rng.next(rng)))
     size[i] = Rng.range(rng, 0.7, 1.3)
     color.push(Tuning.colors[Rng.int(rng, Tuning.colors.length)])
   }
@@ -142,7 +143,9 @@ function flow(ws: WandStream, dt: number, targetX: number, targetY: number): voi
     ParticlePool.spray(ws.particles, ws.endX, ws.endY, SentenceSign.ReadingFX.wandSplash)
     ParticlePool.ring(ws.particles, ws.endX, ws.endY, 30, 150, 0.35, SPLASH_RING, 0.06)
   }
-  for (let i = 0; i < Tuning.lights; i++) ws.u[i] = fract(ws.u[i] + Tuning.flow * ws.speed[i] * dt)
+  // Each light's place along the line is a constant-rate ramp compared with `reach` (drawn or not,
+  // a sparkle or not when it lets go): a timer, counted in 32 bits as on iOS (PORTING §5).
+  for (let i = 0; i < Tuning.lights; i++) ws.u[i] = fract(f32Add(ws.u[i], f32(f32(Tuning.flow) * ws.speed[i]) * f32(dt)))
   // Shed glints along the drawn part.
   const glints = spawnCount(Tuning.shed * dt, ws.rng)
   for (let k = 0; k < glints; k++) {

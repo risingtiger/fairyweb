@@ -221,14 +221,15 @@ export function clear(orbs: StarOrbs): void {
 
 /** One step; (centerX, centerY) is Twinkle. */
 export function update(orbs: StarOrbs, dt: number, centerX: number, centerY: number): void {
-  orbs.time += dt
+  // A timer (PORTING §5): through the twinkle it shows and hides each orb's sparkle (tw > 0.94).
+  orbs.time = f32Add(orbs.time, dt)
   const cx = orbs.hasEscort ? orbs.escortX : centerX
   const cy = orbs.hasEscort ? orbs.escortY : centerY
   const ease = Math.min(1, 2.5 * dt)
   orbs.scale += ((orbs.hasEscort ? orbs.escortRadius / Tuning.radius : 1) - orbs.scale) * ease
   orbs.spin += ((orbs.hasEscort ? orbs.escortSpin : 1) - orbs.spin) * ease
   orbs.swirl += orbs.spin * dt
-  // The tail's sampling clock is a timer (docs/PORTING.md §5); `time` only feeds sin/cos.
+  // The tail's sampling clock is a timer too.
   orbs.tailClock = f32Add(orbs.tailClock, dt)
   const sample = orbs.tailClock >= f32(Tuning.tailEvery)
   if (sample) orbs.tailClock = f32Sub(orbs.tailClock, Tuning.tailEvery)

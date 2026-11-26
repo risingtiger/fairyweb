@@ -15,7 +15,7 @@
 // bubble are drawn either way. `Tuning` stays whole.
 
 import * as GameLoop from '../../engine/core/gameLoop'
-import { fract, TAU, type Vec2 } from '../../engine/core/math'
+import { f32Add, fract, TAU, type Vec2 } from '../../engine/core/math'
 import * as Color from '../../engine/render/color'
 import * as Quads from '../../engine/render/quads'
 import { Blend, Shape } from '../../engine/render/shape'
@@ -103,7 +103,9 @@ const tint = Color.rgb(0, 0, 0)
 /** One step of shimmer. */
 export function update(door: OrbDoor, dt: number): void {
   door.lastDt = dt
-  door.time += dt
+  // A timer (PORTING §5): the vortex orbs wrap from the middle back to the rim (`fract`) as it
+  // crosses steps of their period.
+  door.time = f32Add(door.time, dt)
 }
 
 /** The big soft light round the door and, once it opens, the rays fanning out. Put it in a glow

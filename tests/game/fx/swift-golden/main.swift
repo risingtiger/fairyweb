@@ -1,9 +1,10 @@
 // Fixed scenarios for the FX package, run on the real Swift (Effects, Party, Ceremony, StarOrbs,
-// WandStream, BetweenWorlds, OrbDoor) with a recording renderer. The step is 1/128 s so every
-// clock sums exactly in Float and in double: the phase changes land on the same step on both sides.
+// WandStream, BetweenWorlds, OrbDoor) with a recording renderer, at the game's step
+// (`GameLoop.dt`, 1/120 s). A `[9]` call marks where `Effects.draw` begins in a frame; each frame
+// also records how many particles the pools held, so the test can tell particle quads apart.
 import Foundation
 
-let dt: Float = 1.0 / 128
+let dt: Float = GameLoop.dt
 var out: [String: Any] = [:]
 func d(_ x: Float) -> Double { Double(x) }
 
@@ -118,8 +119,9 @@ func take(_ r: QuadRenderer) -> [[Double]] {
             e.updateMotes(dt: dt, view: view)
             steps.append([Double(e.particles.count), e.isDizzy ? 1 : 0, Double(e.spellOrbCount), d(e.time)])
             if [1, 16, 64, 128, 200, 320].contains(step) {
+                r.calls.append([9])
                 e.draw(r)
-                frames.append(["step": step, "calls": take(r)])
+                frames.append(["step": step, "calls": take(r), "particles": e.particles.count, "motes": 46])
             }
         }
         Effects.drawShadow(r, x: 10, y: 0, width: 200, alpha: 0.3)
@@ -138,15 +140,18 @@ func take(_ r: QuadRenderer) -> [[Double]] {
         var steps: [[Double]] = []
         var frames: [[String: Any]] = []
         for step in 1...800 {
+            if step == 300 { p.start() }   // again while the first is still fading out
             p.update(dt: dt, view: view)
             e.update(dt: dt)
             steps.append([d(p.time), p.running ? 1 : 0, d(p.strength), Double(p.fireworksFired), Double(e.particles.count),
                           p.isVisible ? 1 : 0])
-            if [1, 7, 50, 100, 150, 236, 300, 400, 600].contains(step) {
+            if [7, 100, 150, 236, 301, 600].contains(step) {
                 let alpha: Float = step % 2 == 0 ? 1 : 0.5
                 p.drawBehind(r, view: view, alpha: alpha)
+                r.calls.append([9])
+                e.draw(r)
                 p.drawFront(r, view: view, alpha: alpha)
-                frames.append(["step": step, "alpha": d(alpha), "calls": take(r)])
+                frames.append(["step": step, "alpha": d(alpha), "calls": take(r), "particles": e.particles.count, "motes": 0])
             }
         }
         out["party"] = ["steps": steps, "frames": frames]
@@ -173,12 +178,14 @@ func take(_ r: QuadRenderer) -> [[Double]] {
                           Double(e.particles.count), Double(c.big.count), d(player.y), d(charm.excitement),
                           c.cameraY.map(d) ?? -9999, c.busy ? 1 : 0, c.isVisible ? 1 : 0, c.featured == nil ? 0 : 1,
                           d(wings.flash)])
-            if step % 192 == 1 || step == 309 || step == 465 || step == 500 {
+            if [1, 12, 290, 450, 470, 650, 1100, 1500].contains(step) {
                 let alpha: Float = step % 2 == 0 ? 1 : 0.5
                 c.drawBehind(r, view: view, alpha: alpha)
-                let behind = take(r)
+                r.calls.append([9])
+                e.draw(r)
                 c.drawFront(r, view: view, alpha: alpha)
-                frames.append(["step": step, "alpha": d(alpha), "behind": behind, "front": take(r)])
+                frames.append(["step": step, "alpha": d(alpha), "calls": take(r), "particles": e.particles.count,
+                               "big": c.big.count, "motes": 0])
             }
         }
         out["ceremony"] = ["steps": steps, "frames": frames, "events": events, "player": player.log, "wings": wings.log,
@@ -186,7 +193,8 @@ func take(_ r: QuadRenderer) -> [[Double]] {
     }
 
     // MARK: Ceremony on a perch (Level 2): a floor high up, a fixed x, no orbs, Twinkle or sound,
-    // and wings that never touch her (collected anyway after 6 s).
+    // and wings that never touch her (collected anyway after 6 s); started again at step 400 while it
+    // runs (ten more comets, and the whirlwind capped at 32).
     do {
         let e = Effects(), player = FakePlayer(), charm = FakeCharm(), wings = FakeWings()
         player.y = -800
@@ -208,11 +216,15 @@ func take(_ r: QuadRenderer) -> [[Double]] {
                 steps.append([Double(step), d(c.phaseTime), d(c.light), d(c.boost), d(c.focus.x), d(c.focus.y),
                               Double(c.comets.count), Double(e.particles.count), Double(c.big.count), d(player.y)])
             }
+            if step == 400 {   // the ceremony started again while it runs: ten more comets
+                c.start(charm, done: { events.append("done again") })
+            }
             if step == 1100 || step == 1700 {
                 c.drawBehind(r, view: view)
-                let behind = take(r)
+                r.calls.append([9])
+                e.draw(r)
                 c.drawFront(r, view: view)
-                frames.append(["step": step, "behind": behind, "front": take(r)])
+                frames.append(["step": step, "calls": take(r), "particles": e.particles.count, "big": c.big.count, "motes": 0])
             }
         }
         out["perchCeremony"] = ["steps": steps, "frames": frames, "events": events, "player": player.log, "wings": wings.log]
@@ -271,7 +283,7 @@ func take(_ r: QuadRenderer) -> [[Double]] {
             steps.append([d(w.reach), w.active ? 1 : 0, Double(w.particles.count)])
             if [1, 20, 38, 39, 100, 149, 150, 151, 230, 300, 360].contains(step) {
                 w.draw(r, alpha: step % 2 == 0 ? 1 : 0.5)
-                frames.append(["step": step, "calls": take(r)])
+                frames.append(["step": step, "calls": take(r), "particles": w.particles.count])
             }
         }
         out["wandStream"] = ["steps": steps, "frames": frames]
@@ -300,7 +312,8 @@ func take(_ r: QuadRenderer) -> [[Double]] {
         let door = OrbDoor()
         door.art = ObjectArt()
         var frames: [[String: Any]] = []
-        let looks: [(Float, Float, Float)] = [(0, 0, 0), (0, 1, 0), (0.005, 0.5, 0), (0.3, 0.2, 0.1), (1, 0, 0.8), (1, 0.009, 1)]
+        let looks: [(Float, Float, Float)] = [(0, 0, 0), (0, 1, 0), (0.005, 0.5, 0), (0.015, 0.011, 0), (0.3, 0.2, 0.1),
+                                              (1, 0, 0.8), (1, 0.009, 1), (0.991, 0.3, 0.4)]
         for (k, look) in looks.enumerated() {
             for _ in 0..<(37 * (k + 1)) { door.update(dt: dt) }
             door.open = look.0
@@ -312,6 +325,18 @@ func take(_ r: QuadRenderer) -> [[Double]] {
             frames.append(["open": d(look.0), "hint": d(look.1), "glare": d(look.2), "aura": aura, "door": take(r)])
         }
         out["orbDoor"] = ["frames": frames]
+    }
+
+    // MARK: The spray recipes, field by field
+    func colours(_ cs: [Color]) -> [[Double]] { cs.map { [d($0.r), d($0.g), d($0.b), d($0.a)] } }
+    out["recipes"] = Effects.Recipe.all.map { (name, s) -> [String: Any] in
+        ["name": name, "count": s.count, "shape": Int(s.shape.rawValue), "param": d(s.param), "direction": d(s.direction),
+         "spread": d(s.spread), "even": s.even, "mirror": s.mirror, "speed": [d(s.speed.lowerBound), d(s.speed.upperBound)],
+         "rise": d(s.rise), "jitter": [d(s.jitter.x), d(s.jitter.y)], "life": [d(s.life.lowerBound), d(s.life.upperBound)],
+         "size": [d(s.size.lowerBound), d(s.size.upperBound)], "end": [d(s.end.lowerBound), d(s.end.upperBound)],
+         "drag": d(s.drag), "gravity": d(s.gravity), "spin": d(s.spin), "tilt": d(s.tilt), "stretch": d(s.stretch),
+         "fadeIn": d(s.fadeIn), "fadeOut": d(s.fadeOut), "colors": colours(s.colors), "shine": colours(s.shine),
+         "shineChance": d(s.shineChance), "blend": Int(s.blend.rawValue), "specCount": Effects.Recipe.specCounts[name] ?? -1]
     }
 
     let data = try! JSONSerialization.data(withJSONObject: out)

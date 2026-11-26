@@ -37,7 +37,7 @@ test('the painted leaves and frame are placed, squeezed, faded and flashed as in
     leafRight: frame(0.45, 0.6, 310, 790, 290, 770, 256, 704, { x: 244, y: -22 }),
     skins: [],
   }
-  const dt = 1 / 128
+  const dt = 1 / 120
   golden.orbDoor.frames.forEach((f, k) => {
     for (let i = 0; i < 37 * (k + 1); i++) OrbDoor.update(door, dt)
     door.open = f.open
