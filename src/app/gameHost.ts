@@ -74,15 +74,16 @@ export type GameHost = {
 }
 
 /**
- * The world package's `Assets.dispose(assets, next = null)`.
- * NOTE (merge): `fill/world` adds it; at the merge this function's body becomes
- * `Assets.dispose(assets, next)` (or the field below points at `Assets.dispose`). Until then it
- * frees nothing.
+ * The world package's `Assets.dispose(assets, next = null)`: frees every texture of `assets` that
+ * `next` doesn't hold too. Looked up by name so this branch builds before `fill/world` lands (the
+ * skeleton lacks it; without it nothing is freed).
+ * NOTE (merge): once merged, this lookup may be replaced by `Assets.dispose` itself.
  */
-function assetsDispose(assets: Assets.Assets, next: Assets.Assets | null): void {
-  void assets
-  void next
-}
+const namedDispose: unknown = (Assets as unknown as Record<string, unknown>)['dispose']
+const assetsDispose: (assets: Assets.Assets, next: Assets.Assets | null) => void =
+  typeof namedDispose === 'function' ? (namedDispose as (assets: Assets.Assets, next: Assets.Assets | null) => void) : keepTextures
+
+function keepTextures(_assets: Assets.Assets, _next: Assets.Assets | null): void {}
 
 /**
  * `Assets.load(level, loader, audio, shared, onProgress = null)` as the world package declares it
