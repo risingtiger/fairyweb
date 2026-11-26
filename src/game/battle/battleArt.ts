@@ -1,11 +1,11 @@
 // Port of FairyWings/Game/Battle/BattleArt.swift
-// SKELETON: signatures only
 import type * as Texture from '../../engine/render/texture'
 import * as Npc from '../actors/npc'
-import type * as SkyAtlas from '../clouds/skyAtlas'
+import * as SkyAtlas from '../clouds/skyAtlas'
 import type * as SkyFrame from '../clouds/skyFrame'
 import * as AssetRef from '../world/assetRef'
-import { notPorted } from '../notPorted'
+import * as RuneGlyphs from './runeGlyphs'
+import * as WandTier from './wandTier'
 
 // The dragon fights' art (Level 4 after the castle; the brief is docs/level4/prompt.md): where
 // each file lives and the names the story looks them up by. Everything here is optional: what
@@ -101,8 +101,26 @@ export type BossThings = {
 
 /** Swift `BossThings.init?(_:)`: null without the atlas. `spell-orb-1…2`, `rune-1…RuneGlyphs.count`,
  *  `rune-circle`, `spell-bolt-1…3`, `spell-burst-1…4` (missing frames left out). Load time. */
-export function createBossThings(_atlas: SkyAtlas.SkyAtlas | null): BossThings | null {
-  return notPorted('BossThings.create')
+export function createBossThings(atlas: SkyAtlas.SkyAtlas | null): BossThings | null {
+  if (atlas === null) return null
+  return {
+    texture: atlas.texture,
+    orbs: numbered(atlas, 'spell-orb', 2),
+    runes: numbered(atlas, 'rune', RuneGlyphs.count),
+    circle: SkyAtlas.frame(atlas, 'rune-circle'),
+    bolts: numbered(atlas, 'spell-bolt', 3),
+    bursts: numbered(atlas, 'spell-burst', 4),
+  }
+}
+
+/** Frames `<prefix>-1` … `<prefix>-n` that are there, in order (Swift's local `set`). Load time. */
+function numbered(atlas: SkyAtlas.SkyAtlas, prefix: string, n: number): SkyFrame.SkyFrame[] {
+  const out: SkyFrame.SkyFrame[] = []
+  for (let i = 1; i <= n; i++) {
+    const f = SkyAtlas.frame(atlas, `${prefix}-${i}`)
+    if (f !== null) out.push(f)
+  }
+  return out
 }
 
 // MARK: FinaleThings
@@ -121,8 +139,19 @@ export type FinaleThings = {
 }
 
 /** Swift `FinaleThings.init?(_:)`: null without the atlas. Load time. */
-export function createFinaleThings(_atlas: SkyAtlas.SkyAtlas | null): FinaleThings | null {
-  return notPorted('FinaleThings.create')
+export function createFinaleThings(atlas: SkyAtlas.SkyAtlas | null): FinaleThings | null {
+  if (atlas === null) return null
+  return {
+    texture: atlas.texture,
+    shield: SkyAtlas.frame(atlas, 'shield'),
+    shards: numbered(atlas, 'shield-shard', 4),
+    starOff: SkyAtlas.frame(atlas, 'count-star-off'),
+    stars: numbered(atlas, 'count-star', 3),
+    sigil: SkyAtlas.frame(atlas, 'victory-sigil'),
+    puff: SkyAtlas.frame(atlas, 'miss-puff'),
+    kick: SkyAtlas.frame(atlas, 'kick-burst'),
+    beam: SkyAtlas.frame(atlas, 'rainbow-beam'),
+  }
 }
 
 // MARK: BattleThings
@@ -152,6 +181,26 @@ export type BattleThings = {
 export const gemNames: readonly string[] = ['gem-ruby', 'gem-sapphire', 'gem-emerald', 'gem-amethyst', 'gem-topaz', 'gem-diamond']
 
 /** Swift `BattleThings.init?(_:)`: null without the atlas. Load time. */
-export function createBattleThings(_atlas: SkyAtlas.SkyAtlas | null): BattleThings | null {
-  return notPorted('BattleThings.create')
+export function createBattleThings(atlas: SkyAtlas.SkyAtlas | null): BattleThings | null {
+  if (atlas === null) return null
+  // Her own wand (tier 0) is never painted; the six she wins are.
+  const wands: (SkyFrame.SkyFrame | null)[] = []
+  for (let i = 0; i < WandTier.count; i++) wands.push(i === 0 ? null : SkyAtlas.frame(atlas, `wand-${i}`))
+  return {
+    texture: atlas.texture,
+    wands,
+    gems: gemNames.map((name) => SkyAtlas.frame(atlas, name)),
+    gemGlint: SkyAtlas.frame(atlas, 'gem-glint'),
+    bottle: SkyAtlas.frame(atlas, 'potion-bottle'),
+    liquid: SkyAtlas.frame(atlas, 'potion-liquid'),
+    cork: SkyAtlas.frame(atlas, 'potion-cork'),
+    puffs: numbered(atlas, 'dandypuff', 2),
+    bolts: numbered(atlas, 'zap-bolt', 3),
+    bursts: numbered(atlas, 'zap-burst', 4),
+    sparks: numbered(atlas, 'zap-spark', 2),
+    seeds: numbered(atlas, 'pip-seed', 3),
+    pops: numbered(atlas, 'pip-pop', 3),
+    koStars: numbered(atlas, 'ko-stars', 2),
+    defeatBursts: numbered(atlas, 'defeat-burst', 4),
+  }
 }
