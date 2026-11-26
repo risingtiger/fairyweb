@@ -1,18 +1,20 @@
 // Port of FairyWings/Game/ClimbReading/GuideOrb.swift
-// SKELETON: signatures only
 // Also holds this file's `extension PerchColor` (`orbHue`).
 import { closed } from '../../engine/core/closedRange'
+import { f32, f32Add, f32Sub, fract, lerp, sat, smooth, TAU } from '../../engine/core/math'
 import type { Vec2 } from '../../engine/core/math'
+import * as Damped from '../../engine/core/damped'
+import * as Rng from '../../engine/core/rng'
+import * as Spring from '../../engine/core/spring'
 import * as ParticlePool from '../../engine/fx/particlePool'
 import * as Color from '../../engine/render/color'
-import type * as Quads from '../../engine/render/quads'
-import { Shape } from '../../engine/render/shape'
+import * as Quads from '../../engine/render/quads'
+import { Blend, Shape } from '../../engine/render/shape'
 import * as PerchColor from '../climb/perchColor'
 import type * as Effects from '../fx/effects'
 import type * as SpectacleProtocols from '../fx/spectacleProtocols'
 import type * as Story from '../quest/story'
 import type * as ClueProtocols from './clueProtocols'
-import { notPorted } from '../notPorted'
 
 /**
  * What the orb is doing. `hidden`: not there. `forming`: sparkles gathering where it will pop (after
@@ -226,36 +228,99 @@ export type GuideOrb = {
   side: number
   /** The colour it takes (null: the rainbow). */
   color: PerchColor.PerchColor | null
-  // + private state
+  // Private state (this module only).
+  readonly previous: Vec2
+  flash: number
+  /** 0…1: how much of it shows (it fades as it sinks into the perch). */
+  presence: number
+  formDelay: number
+  /** Where a drift or a dive began. */
+  readonly from: Vec2
+  readonly ax: Damped.Damped
+  readonly ay: Damped.Damped
+  target: ClueProtocols.ClueCandidate | null
+  readonly size: Spring.Spring
+  beckonClock: number
+  /** Seconds since each ring was sent (`NEVER`: not sent). */
+  readonly ringAge: number[]
+  /** The comet tail's samples (a ring buffer). */
+  readonly tail: Vec2[]
+  tailHead: number
+  tailCount: number
+  tailClock: number
+  time: number
+  /** Forming over the right perch (`appear`): it pops there and stays, rather than going aside. */
+  overTarget: boolean
+  readonly rng: Rng.Rng
 }
+
+/** Swift's `Float.greatestFiniteMagnitude`: a ring never sent. */
+const NEVER = 3.4028234663852886e38
 
 /** Load time. */
-export function create(_effects: Effects.Effects | null, _sound: SpectacleProtocols.SoundPlayer | null): GuideOrb {
-  return notPorted('GuideOrb.create')
+export function create(effects: Effects.Effects | null, sound: SpectacleProtocols.SoundPlayer | null): GuideOrb {
+  const tail: Vec2[] = []
+  for (let i = 0; i < Tuning.tail; i++) tail.push({ x: 0, y: 0 })
+  return {
+    effects, sound, mode: 'hidden', modeTime: 0, position: { x: 0, y: 0 }, urgency: 0, beckons: 0, side: 1, color: null,
+    previous: { x: 0, y: 0 }, flash: 0, presence: 0, formDelay: 0, from: { x: 0, y: 0 }, ax: Damped.create(),
+    ay: Damped.create(), target: null, size: Spring.create(Tuning.popStiffness, Tuning.popDamping, 1, 1), beckonClock: 0,
+    ringAge: new Array<number>(Tuning.rings).fill(NEVER), tail, tailHead: 0, tailCount: 0, tailClock: 0, time: 0,
+    overTarget: false, rng: Rng.create(Tuning.seed),
+  }
 }
 
+// MARK: Read-only views
+
 /** True from the pop until it has sunk into the perch. */
-export function shown(_orb: GuideOrb): boolean {
-  return notPorted('GuideOrb.shown')
+export function shown(orb: GuideOrb): boolean {
+  switch (orb.mode) {
+    case 'hidden':
+    case 'forming':
+      return false
+    case 'aside':
+    case 'guiding':
+    case 'beckoning':
+    case 'diving':
+      return true
+  }
 }
 
 /** True while it hovers over the right perch, beckoning. */
-export function atTarget(_orb: GuideOrb): boolean {
-  return notPorted('GuideOrb.atTarget')
+export function atTarget(orb: GuideOrb): boolean {
+  return orb.mode === 'beckoning'
 }
 
 /** Its position between the last two steps, into `out`. Frame path. (Swift `position(alpha:)`.) */
-export function positionAlpha(_orb: GuideOrb, _alpha: number, _out: Vec2): Vec2 {
-  return notPorted('GuideOrb.position')
+export function positionAlpha(orb: GuideOrb, alpha: number, out: Vec2): Vec2 {
+  out.x = lerp(orb.previous.x, orb.position.x, alpha)
+  out.y = lerp(orb.previous.y, orb.position.y, alpha)
+  return out
 }
 
 /**
  * The spot it hovers at over the right perch now, into `out`; false (and `out` untouched) when it
  * has none, or it's gone.
  */
-export function hoverPoint(_orb: GuideOrb, _out: Vec2): boolean {
-  return notPorted('GuideOrb.hoverPoint')
+export function hoverPoint(orb: GuideOrb, out: Vec2): boolean {
+  const t = orb.target
+  if (t === null || t.gone()) return false
+  out.x = t.surfaceX()
+  out.y = t.surfaceY() - Tuning.hoverAbove + bobOffset(orb)
+  return true
 }
+
+/** Its sparkle palette. */
+function palette(orb: GuideOrb): Color.Color[] {
+  const i = orb.color === null ? Tuning.rainbowPalette : PerchColor.allPerchColors.indexOf(orb.color)
+  return Tuning.palettes[i] as Color.Color[]
+}
+
+function bobOffset(orb: GuideOrb): number {
+  return Tuning.bob * Math.sin(Tuning.bobRate * orb.time)
+}
+
+// MARK: Driving
 
 /**
  * Starts forming at (x, y), world units: after `delay` seconds sparkles gather there for 0.6 s, then
@@ -263,53 +328,364 @@ export function hoverPoint(_orb: GuideOrb, _out: Vec2): boolean {
  * the sentence names (null: rainbow).
  */
 export function form(
-  _orb: GuideOrb,
-  _x: number,
-  _y: number,
-  _color: PerchColor.PerchColor | null,
-  _side: number,
-  _delay = 0,
+  orb: GuideOrb,
+  x: number,
+  y: number,
+  color: PerchColor.PerchColor | null,
+  side: number,
+  delay = 0,
 ): void {
-  return notPorted('GuideOrb.form')
+  orb.color = color
+  orb.side = side < 0 ? -1 : 1
+  orb.formDelay = f32(Math.max(0, delay))
+  orb.position.x = x
+  orb.position.y = y
+  orb.previous.x = x
+  orb.previous.y = y
+  orb.target = null
+  orb.urgency = 0
+  orb.flash = 0
+  orb.presence = 0
+  orb.beckons = 0
+  orb.tailCount = 0
+  orb.overTarget = false
+  orb.ringAge.fill(NEVER)
+  enter(orb, 'forming')
 }
 
 /**
  * She found the right perch: the orb gathers and pops about 170 above `candidate` and hovers there
  * (beckoning) until it is told to `dive` into it. `color` as for `form`. (Swift `appear(over:color:)`.)
  */
-export function appear(_orb: GuideOrb, _candidate: ClueProtocols.ClueCandidate, _color: PerchColor.PerchColor | null): void {
-  return notPorted('GuideOrb.appear')
+export function appear(orb: GuideOrb, candidate: ClueProtocols.ClueCandidate, color: PerchColor.PerchColor | null): void {
+  form(orb, candidate.surfaceX(), candidate.surfaceY() - Tuning.hoverAbove, color, 1)
+  orb.target = candidate
+  orb.overTarget = true
 }
 
 /** Drifts over to hover above `candidate` (from aside, or from over another perch). (Swift `guide(to:)`.) */
-export function guide(_orb: GuideOrb, _candidate: ClueProtocols.ClueCandidate): void {
-  return notPorted('GuideOrb.guide')
+export function guide(orb: GuideOrb, candidate: ClueProtocols.ClueCandidate): void {
+  if (orb.mode !== 'aside' && orb.mode !== 'guiding' && orb.mode !== 'beckoning') return
+  orb.target = candidate
+  orb.from.x = orb.position.x
+  orb.from.y = orb.position.y
+  enter(orb, 'guiding')
 }
 
 /** A wrong perch was picked: from now on it beckons brighter and quicker, starting now. */
-export function urge(_orb: GuideOrb): void {
-  return notPorted('GuideOrb.urge')
+export function urge(orb: GuideOrb): void {
+  if (!shown(orb)) return
+  orb.urgency = 1
+  orb.flash = 1
+  orb.beckonClock = Math.min(orb.beckonClock, f32(0.1))
 }
 
 /** She landed on `candidate` (the right one): the orb dives into it and is gone. (Swift `dive(into:)`.) */
-export function dive(_orb: GuideOrb, _candidate: ClueProtocols.ClueCandidate): void {
-  return notPorted('GuideOrb.dive')
+export function dive(orb: GuideOrb, candidate: ClueProtocols.ClueCandidate): void {
+  switch (orb.mode) {
+    case 'aside':
+    case 'guiding':
+    case 'beckoning':
+      break
+    case 'forming':
+      if (!orb.overTarget) {
+        reset(orb)
+        return
+      }
+      // Over the perch but not popped yet: it pops where it is and dives at once.
+      pop(orb)
+      break
+    case 'hidden':
+    case 'diving':
+      return
+  }
+  orb.target = candidate
+  orb.from.x = orb.position.x
+  orb.from.y = orb.position.y
+  enter(orb, 'diving')
 }
 
 /** Gone at once (no splash). */
-export function reset(_orb: GuideOrb): void {
-  return notPorted('GuideOrb.reset')
+export function reset(orb: GuideOrb): void {
+  orb.target = null
+  orb.presence = 0
+  enter(orb, 'hidden')
 }
 
+// MARK: Step
+
+const to: Vec2 = { x: 0, y: 0 }
+
 /** One step. `view` is the camera's view now (its hovering spot aside follows the screen). Frame path. */
-export function update(_orb: GuideOrb, _dt: number, _view: Story.QuestView): void {
-  return notPorted('GuideOrb.update')
+export function update(orb: GuideOrb, dt: number, view: Story.QuestView): void {
+  orb.time += dt
+  orb.modeTime = f32Add(orb.modeTime, dt)
+  orb.previous.x = orb.position.x
+  orb.previous.y = orb.position.y
+  Spring.update(orb.size, dt)
+  orb.flash = Math.max(0, orb.flash - Tuning.flashDecay * dt)
+  for (let i = 0; i < Tuning.rings; i++) if (orb.ringAge[i] < NEVER) orb.ringAge[i] = f32Add(orb.ringAge[i], dt)
+
+  switch (orb.mode) {
+    case 'hidden':
+      return
+    case 'forming': {
+      const g = f32Sub(orb.modeTime, orb.formDelay)
+      if (g >= 0 && g < f32(Tuning.gatherFor)) gather(orb, dt, f32Sub(Tuning.gatherFor, g))
+      if (g >= f32(Tuning.gatherFor)) pop(orb)
+      break
+    }
+    case 'aside': {
+      const x = view.x + orb.side * Tuning.asideX * view.width
+      const y = view.y + Tuning.asideY + bobOffset(orb)
+      orb.position.x = Damped.follow(orb.ax, x, Tuning.asideSmoothing, dt)
+      orb.position.y = Damped.follow(orb.ay, y, Tuning.asideSmoothing, dt)
+      break
+    }
+    case 'guiding':
+      updateGuiding(orb)
+      break
+    case 'beckoning':
+      if (hoverPoint(orb, to)) {
+        orb.position.x = to.x
+        orb.position.y = to.y
+      }
+      orb.beckonClock = f32Sub(orb.beckonClock, dt)
+      if (orb.beckonClock <= 0) {
+        beckon(orb)
+        orb.beckonClock = f32Add(orb.beckonClock, orb.urgency > 0 ? Tuning.urgentEvery : Tuning.beckonEvery)
+      }
+      break
+    case 'diving':
+      if (updateDiving(orb)) return
+      break
+  }
+  if (!shown(orb)) return
+  trail(orb, dt)
 }
+
+function updateGuiding(orb: GuideOrb): void {
+  if (!hoverPoint(orb, to)) return
+  const u = sat(f32(orb.modeTime / f32(Tuning.guideFor)))
+  const k = smooth(u)
+  orb.position.x = lerp(orb.from.x, to.x, k)
+  orb.position.y = lerp(orb.from.y, to.y, k) - Tuning.guideArc * Math.sin(Math.PI * u)
+  if (u >= 1) {
+    enter(orb, 'beckoning')
+    orb.beckonClock = 0
+  }
+}
+
+/** Diving into the perch; true once it's in (it splashed and is gone). */
+function updateDiving(orb: GuideOrb): boolean {
+  const t = orb.target
+  if (t !== null) {
+    to.x = t.surfaceX()
+    to.y = t.surfaceY()
+  } else {
+    to.x = orb.from.x
+    to.y = orb.from.y + Tuning.hoverAbove
+  }
+  const u = sat(f32(orb.modeTime / f32(Tuning.diveFor)))
+  orb.position.x = lerp(orb.from.x, to.x, u * u)
+  orb.position.y = lerp(orb.from.y, to.y, u * u)
+  orb.presence = 1 - smooth(sat((u - 0.55) / 0.45))
+  if (!(u >= 1)) return false
+  splash(orb, to.x, to.y)
+  reset(orb)
+  return true
+}
+
+// MARK: Drawing
+
+const p: Vec2 = { x: 0, y: 0 }
+const c = Color.rgb(0, 0, 0)
+const ringColor = Color.rgb(0, 0, 0)
+const coreColor = Color.rgb(0, 0, 0)
 
 /**
  * Draws it in the world camera view: its bloom (half-resolution glow layer), beckoning rings, comet
  * tail, halo, body, core, twinkle and circling lights. Frame path.
  */
-export function draw(_orb: GuideOrb, _r: Quads.Quads, _alpha: number): void {
-  return notPorted('GuideOrb.draw')
+export function draw(orb: GuideOrb, r: Quads.Quads, alpha: number): void {
+  const t = orb.time
+  positionAlpha(orb, alpha, p)
+  colorNow(orb, c)
+  if (orb.mode === 'forming') {
+    drawGathering(orb, r, t)
+    return
+  }
+  if (!shown(orb) || !(orb.presence > 0.001)) return
+  const a = orb.presence
+  const s = Math.max(0, orb.size.value) * (orb.mode === 'diving' ? lerp(1, 0.35, sat(orb.modeTime / Tuning.diveFor)) : 1)
+  const tw = 0.5 + 0.5 * Math.sin(5 * t)
+  const bright = 1 + Tuning.urgentBoost * orb.urgency + 0.5 * orb.flash
+
+  // The bloom: big and soft, so it goes to the half-resolution glow layer.
+  const bloom = Tuning.bloom * s * (0.9 + 0.15 * tw) * (1 + 0.25 * orb.urgency)
+  Quads.beginGlowLayer(r)
+  Quads.shape(r, Shape.glow, p.x, p.y, bloom, bloom, c, Math.min(1, 0.36 * bright) * a, Blend.alpha, 0)
+  Quads.endGlowLayer(r)
+
+  // Beckoning rings.
+  Color.whitenedInto(ringColor, c, 0.35)
+  const ringMax = Tuning.ringSize * (1 + Tuning.urgentRingGrow * orb.urgency)
+  for (let i = 0; i < Tuning.rings; i++) {
+    if (!(orb.ringAge[i] < f32(Tuning.ringLife))) continue
+    const u = orb.ringAge[i] / Tuning.ringLife
+    const e = 1 - (1 - u) * (1 - u)
+    const d = lerp(Tuning.body * s, ringMax, e)
+    Quads.shape(r, Shape.ring, p.x, p.y, d, d, ringColor, (1 - u) * (0.7 + 0.3 * orb.urgency) * a, Blend.alpha, 0.05)
+  }
+
+  // The comet tail, oldest samples faintest.
+  for (let k = 1; k < orb.tailCount; k++) {
+    const q = orb.tail[(orb.tailHead - k + Tuning.tail) % Tuning.tail]
+    const f = 1 - k / Tuning.tail
+    const ts = Tuning.body * (0.35 + 0.55 * f) * s
+    Quads.shape(r, Shape.disc, q.x, q.y, ts, ts, c, 0.55 * f * f * a, Blend.alpha, 0.3)
+  }
+
+  // Halo, body, hot core, twinkle.
+  const hs = Tuning.halo * s * (0.9 + 0.2 * tw)
+  Quads.shape(r, Shape.glow, p.x, p.y, hs, hs, c, Math.min(1, (0.5 + 0.15 * tw) * bright) * a, Blend.alpha, 0.2)
+  const bs = Tuning.body * s
+  Quads.shape(r, Shape.disc, p.x, p.y, bs, bs, c, 0.95 * a, Blend.alpha, 0.45)
+  const cs = Tuning.core * s * (0.9 + 0.2 * tw)
+  Quads.shape(r, Shape.orb, p.x, p.y, cs, cs, Color.whitenedInto(coreColor, c, 0.75), a, Blend.additive)
+  const ws = Tuning.twinkle * s * (0.85 + 0.3 * tw) * Math.min(1.4, bright)
+  Quads.shape(r, Shape.sparkle, p.x, p.y, ws, ws, Color.WHITE, 0.85 * a, Blend.additive, 0, 0.8 * t)
+
+  // Little lights circling it.
+  for (let m = 0; m < Tuning.moons; m++) {
+    const ang = Tuning.moonSpeed * t + m / Tuning.moons * TAU
+    const ms = (22 + 12 * Math.sin(4 * t + 2 * m)) * s
+    Quads.shape(r, Shape.sparkle, p.x + Math.cos(ang) * Tuning.moonRadius * s, p.y + Math.sin(ang) * 0.55 * Tuning.moonRadius * s,
+      ms, ms, ringColor, 0.9 * a, Blend.additive, 0, 2 * t + m)
+  }
+}
+
+/** The gathering glow, growing as the sparkles arrive. */
+function drawGathering(orb: GuideOrb, r: Quads.Quads, t: number): void {
+  const g = f32Sub(orb.modeTime, orb.formDelay)
+  if (!(g > 0)) return
+  const u = sat(g / Tuning.gatherFor)
+  const s = 60 + 280 * u * u
+  Quads.shape(r, Shape.glow, p.x, p.y, s, s, c, 0.55 * u, Blend.additive, 0.3)
+  Quads.shape(r, Shape.sparkle, p.x, p.y, 0.8 * s, 0.8 * s, Color.WHITE, 0.7 * u, Blend.additive, 0, 3 * t)
+}
+
+// MARK: Beats
+
+function enter(orb: GuideOrb, m: Mode): void {
+  orb.mode = m
+  orb.modeTime = 0
+}
+
+/** Its colour now (the named colour, or the rainbow turning), into `out`. */
+function colorNow(orb: GuideOrb, out: Color.Color): Color.Color {
+  const h = orb.color === null ? null : orbHue(orb.color)
+  if (h !== null) return Color.hslInto(out, h, Tuning.saturation, Tuning.lightness)
+  return Color.hslInto(out, fract(orb.time / Tuning.rainbowPeriod), Tuning.saturation, Tuning.lightness)
+}
+
+const particle = ParticlePool.makeParticle(0, 0)
+
+/** Sparkles fly in from all round and arrive together at the pop (`left` seconds from now). */
+function gather(orb: GuideOrb, dt: number, left: number): void {
+  const effects = orb.effects
+  if (effects === null || !(left > 0.02)) return
+  const colors = palette(orb)
+  const rng = orb.rng
+  const n = Rng.spawnCount(Tuning.gatherRate * dt, rng)
+  for (let i = 0; i < n; i++) {
+    const a = Rng.next(rng) * TAU
+    const d = Rng.range(rng, 0.5, 1) * Tuning.gatherRadius
+    const q = ParticlePool.resetParticle(particle, orb.position.x + Math.cos(a) * d, orb.position.y + Math.sin(a) * d)
+    q.vx = -Math.cos(a) * d / left
+    q.vy = -Math.sin(a) * d / left
+    q.life = left
+    q.size0 = Rng.range(rng, 30, 48)
+    q.size1 = 12
+    q.fadeIn = 0.1
+    q.fadeOut = 0.2
+    q.spin = Rng.spread(rng, 6)
+    q.shape = Shape.sparkle
+    q.color = colors[Rng.int(rng, colors.length)]
+    q.blend = Blend.additive
+    ParticlePool.emit(effects.particles, q)
+  }
+}
+
+const fxColor = Color.rgb(0, 0, 0)
+
+/** Out it pops, with rings and a ring of sparkles, then drifts aside. */
+function pop(orb: GuideOrb): void {
+  enter(orb, orb.overTarget ? 'beckoning' : 'aside')
+  orb.beckonClock = 0
+  Damped.reset(orb.ax, orb.position.x)
+  Damped.reset(orb.ay, orb.position.y)
+  orb.size.value = Tuning.popFrom
+  orb.size.velocity = 0
+  orb.presence = 1
+  orb.flash = 1
+  orb.tailCount = 0
+  colorNow(orb, c)
+  const effects = orb.effects
+  if (effects !== null) {
+    const x = orb.position.x
+    const y = orb.position.y
+    const pool = effects.particles
+    ParticlePool.ring(pool, x, y, 60, 520, 0.55, Color.withAlphaInto(fxColor, c, 0.85), 0.08)
+    ParticlePool.ring(pool, x, y, 40, 320, 0.4, Color.withAlphaInto(fxColor, Color.WHITE, 0.9), 0.08)
+    ParticlePool.glow(pool, x, y, 460, 140, 0.45, whitenedWithAlpha(c, 0.5, 0.8), 0.4)
+    ParticlePool.spray(pool, x, y, Tuning.pop, 1, 1, palette(orb))
+  }
+  orb.sound?.play('attack', Tuning.popVolume, Tuning.popRate)
+}
+
+/** `c.whitened(t).withAlpha(a)` into the effects scratch. */
+function whitenedWithAlpha(color: Color.Color, t: number, a: number): Color.Color {
+  Color.whitenedInto(fxColor, color, t)
+  fxColor.a = a
+  return fxColor
+}
+
+/** One beckoning ring ("come here!"). */
+function beckon(orb: GuideOrb): void {
+  let oldest = 0
+  for (let i = 1; i < Tuning.rings; i++) if (orb.ringAge[i] > orb.ringAge[oldest]) oldest = i
+  orb.ringAge[oldest] = 0
+  orb.beckons += 1
+}
+
+/** Sunk into the perch: a fountain of its sparkles and a ring. */
+function splash(orb: GuideOrb, x: number, y: number): void {
+  const effects = orb.effects
+  if (effects === null) return
+  colorNow(orb, c)
+  const pool = effects.particles
+  ParticlePool.ring(pool, x, y, 60, 420, 0.5, Color.withAlphaInto(fxColor, c, 0.8), 0.08)
+  ParticlePool.glow(pool, x, y, 380, 120, 0.4, whitenedWithAlpha(c, 0.5, 0.75), 0.4)
+  ParticlePool.spray(pool, x, y, Tuning.splash, 1, 1, palette(orb))
+}
+
+/** Comet-tail samples and the sparkles it sheds. */
+function trail(orb: GuideOrb, dt: number): void {
+  orb.tailClock = f32Add(orb.tailClock, dt)
+  if (orb.tailClock >= f32(Tuning.tailEvery)) {
+    orb.tailClock = f32Sub(orb.tailClock, Tuning.tailEvery)
+    orb.tailHead = (orb.tailHead + 1) % Tuning.tail
+    orb.tail[orb.tailHead].x = orb.position.x
+    orb.tail[orb.tailHead].y = orb.position.y
+    orb.tailCount = Math.min(orb.tailCount + 1, Tuning.tail)
+  }
+  const effects = orb.effects
+  if (effects === null || !(dt > 0)) return
+  const vx = orb.position.x - orb.previous.x
+  const vy = orb.position.y - orb.previous.y
+  const speed = Math.sqrt(vx * vx + vy * vy) / dt
+  const rate = speed > Tuning.movingSpeed ? Tuning.shedMoving : Tuning.shedHovering
+  const n = Rng.spawnCount(rate * dt * orb.presence, orb.rng)
+  for (let i = 0; i < n; i++) ParticlePool.spray(effects.particles, orb.position.x, orb.position.y, Tuning.shed, 1, 1, palette(orb))
 }
