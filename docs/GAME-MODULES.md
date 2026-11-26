@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**208 modules, 2241 exported members, 552 `notPorted` bodies left** (54 modules still marked `// SKELETON`).
+**208 modules, 2241 exported members, 424 `notPorted` bodies left** (38 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -25,7 +25,7 @@ fails while this page is stale). The conventions every module follows are checke
 | climb | 27 | 247 | 48 |
 | climbReading | 9 | 94 | 62 |
 | clouds | 22 | 258 | 153 |
-| battle | 20 | 341 | 227 |
+| battle | 20 | 341 | 99 |
 | hud | 22 | 163 | 0 |
 | app | 21 | 88 | 18 |
 
@@ -317,26 +317,26 @@ What modules read from other game modules while they load (top-level code; every
 
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
-| `battle/battleArt` | Game/Battle/BattleArt.swift | 32 | 3 | **actors/npc**, clouds/skyAtlas, clouds/skyFrame, **world/assetRef** |
-| `battle/battleCamera` | Game/Battle/BattleCamera.swift | 7 | 6 |  |
-| `battle/battleFriends` | Game/Battle/BattleFriends.swift | 2 | 1 | clouds/skyAtlas |
-| `battle/battleMagic` | Game/Battle/BattleMagic.swift | 17 | 10 | clouds/glide, **clouds/twinkleFairy**, fx/effects |
-| `battle/battlePip` | Game/Battle/BattleFriends.swift (BattlePip) | 16 | 14 | actors/npc |
+| `battle/battleArt` | Game/Battle/BattleArt.swift | 32 | 0 | **actors/npc**, **clouds/skyAtlas**, clouds/skyFrame, **world/assetRef** |
+| `battle/battleCamera` | Game/Battle/BattleCamera.swift | 7 | 0 |  |
+| `battle/battleFriends` | Game/Battle/BattleFriends.swift | 2 | 0 | **clouds/cloudsArt**, **clouds/skyAtlas**, clouds/skyFrame |
+| `battle/battleMagic` | Game/Battle/BattleMagic.swift | 17 | 0 | **clouds/cloudsArt**, **clouds/glide**, clouds/skyFrame, **clouds/twinkleFairy**, **fx/effects** |
+| `battle/battlePip` | Game/Battle/BattleFriends.swift (BattlePip) | 16 | 0 | **actors/elfMove**, **actors/npc**, **clouds/cloudPip**, **clouds/glide**, **clouds/hoverLoop** |
 | `battle/battleTalk` | Game/Battle/BattleTalk.swift | 19 | 0 | clouds/castleTalk |
 | `battle/bossFinale` | Game/Battle/BossFinale.swift | 20 | 16 |  |
 | `battle/bossScene` | Game/Battle/BossScene.swift | 32 | 25 |  |
 | `battle/dragonStory` | Game/Battle/DragonStory.swift | 67 | 58 | actors/npc, actors/player, actors/sidekick, **clouds/castleVisit**, clouds/talkRunner, clouds/twinkleFairy, config/audioMix, config/phonicsSettings, fx/effects, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, pool/skySight, quest/story, reading/readingTurn, world/level, hud/hudModel |
-| `battle/fairylandSky` | Game/Battle/FairylandSky.swift | 9 | 6 | assets, clouds/skyAtlas |
-| `battle/fightDragon` | Game/Battle/FightDragon.swift | 32 | 29 |  |
-| `battle/gemSky` | Game/Battle/GemSky.swift | 14 | 10 | fx/effects |
-| `battle/potion` | Game/Battle/GemSky.swift (Potion) | 14 | 11 |  |
-| `battle/rhonoa` | Game/Battle/Rhonoa.swift | 17 | 13 |  |
-| `battle/runeGlyphs` | Game/Battle/SpellMagic.swift (RuneGlyphs) | 4 | 1 |  |
-| `battle/skyFall` | Game/Battle/BattleFriends.swift (SkyFall) | 7 | 4 |  |
-| `battle/spellMagic` | Game/Battle/SpellMagic.swift | 6 | 3 |  |
-| `battle/spellOrb` | Game/Battle/SpellMagic.swift (SpellOrb) | 8 | 6 |  |
-| `battle/spellTrail` | Game/Battle/SpellMagic.swift (SpellTrail) | 14 | 10 |  |
-| `battle/wandTier` | Game/Battle/BattleTalk.swift (WandTier) | 4 | 1 |  |
+| `battle/fairylandSky` | Game/Battle/FairylandSky.swift | 9 | 0 | **assets**, **clouds/cloudsArt**, **clouds/skyAtlas**, clouds/skyFrame |
+| `battle/fightDragon` | Game/Battle/FightDragon.swift | 32 | 0 | **clouds/glide** |
+| `battle/gemSky` | Game/Battle/GemSky.swift | 14 | 0 | **clouds/cloudsArt**, **fx/effects** |
+| `battle/potion` | Game/Battle/GemSky.swift (Potion) | 14 | 0 |  |
+| `battle/rhonoa` | Game/Battle/Rhonoa.swift | 17 | 0 | **clouds/glide** |
+| `battle/runeGlyphs` | Game/Battle/SpellMagic.swift (RuneGlyphs) | 4 | 0 | **clouds/cloudsArt** |
+| `battle/skyFall` | Game/Battle/BattleFriends.swift (SkyFall) | 7 | 0 | **clouds/glide** |
+| `battle/spellMagic` | Game/Battle/SpellMagic.swift | 6 | 0 | **clouds/cloudsArt** |
+| `battle/spellOrb` | Game/Battle/SpellMagic.swift (SpellOrb) | 8 | 0 | **clouds/cloudsArt** |
+| `battle/spellTrail` | Game/Battle/SpellMagic.swift (SpellTrail) | 14 | 0 |  |
+| `battle/wandTier` | Game/Battle/BattleTalk.swift (WandTier) | 4 | 0 |  |
 
 ### hud: the DOM overlay
 
