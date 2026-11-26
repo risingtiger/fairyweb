@@ -121,6 +121,9 @@ export type SkyCritters = {
   calmFade: number
 }
 
+/** Swift's `TAU` (`2 * Float.pi`; Swift's `Float.pi` is rounded down, so this is 6.283185, not `f32(2π)`). */
+const FLOAT_TAU = 6.2831850051879883
+
 /** Swift's `rng.range(a, b)` in `Float`. */
 function range32(rng: Rng.Rng, a: number, b: number): number {
   return f32(a + f32(f32(b - a) * Rng.next(rng)))
@@ -157,7 +160,7 @@ export function create(atlas: SkyAtlas.SkyAtlas | null, course: CloudCourse.Clou
     k.kind = i % Tuning.kinds.length
     k.depth = cameraDepth + Tuning.depth.upperBound
     k.wait = f32(f32(0.5 + f32(Tuning.firstIn * i)) + range32(c.rng, 0, 1.5))
-    k.phase = range32(c.rng, 0, f32(TAU))
+    k.phase = range32(c.rng, 0, FLOAT_TAU)
     k.flap = Rng.next(c.rng)
     c.critters.push(k)
     c.order.push(i)
@@ -249,7 +252,7 @@ function comeBack(c: SkyCritters, k: Critter, sky: SkyFrameView.SkyFrameView): v
   c.nextKind = (c.nextKind + 1) % Tuning.kinds.length
   const kind = Tuning.kinds[k.kind]
   const rng = c.rng
-  k.phase = range32(rng, 0, f32(TAU))
+  k.phase = range32(rng, 0, FLOAT_TAU)
   k.flap = Rng.next(rng)
   const ahead = Math.ceil(sky.depth) + Rng.int(rng, Tuning.restAhead.upperBound - Tuning.restAhead.lowerBound + 1)
     + Tuning.restAhead.lowerBound

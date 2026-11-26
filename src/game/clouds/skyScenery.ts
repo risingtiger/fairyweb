@@ -1,6 +1,6 @@
 // Port of FairyWings/Game/Clouds/SkyScenery.swift
 import { closed } from '../../engine/core/closedRange'
-import { f32, sat, smoothstep, TAU, type Vec2 } from '../../engine/core/math'
+import { f32, sat, smoothstep, type Vec2 } from '../../engine/core/math'
 import * as Rng from '../../engine/core/rng'
 import * as Color from '../../engine/render/color'
 import * as Quads from '../../engine/render/quads'
@@ -144,6 +144,9 @@ function isManifest(j: Assets.Json): j is ManifestFile {
     ['x', 'y', 'w', 'h'].every((k) => typeof (l as { readonly [k: string]: Assets.Json })[k] === 'number'))
 }
 
+/** Swift's `TAU` (`2 * Float.pi`; Swift's `Float.pi` is rounded down, so this is 6.283185, not `f32(2π)`). */
+const FLOAT_TAU = 6.2831850051879883
+
 /** Swift's `rng.range(a, b)` in `Float`. */
 function range32(rng: Rng.Rng, a: number, b: number): number {
   return f32(a + f32(f32(b - a) * Rng.next(rng)))
@@ -168,7 +171,7 @@ function layOut(s: SkyScenery, course: CloudCourse.CloudCourse): void {
   }
   const clock = SkyAtlas.frame(things, 'dandelion-clock')
   const list: Piece[] = []
-  const tau = f32(TAU)
+  const tau = FLOAT_TAU
   for (let row = -2; row < CloudCourse.rowCount(course); row++) {
     const k = row
     for (let n = 0; n < Tuning.cloudsPerRow; n++) {
