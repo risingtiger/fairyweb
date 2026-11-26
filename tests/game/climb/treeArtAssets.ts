@@ -10,12 +10,20 @@ import * as TreeArt from '../../../src/game/climb/treeArt'
 
 const root = new URL('../../../public/assets/', import.meta.url)
 
+/** The images' sizes as their KTX2s said on 2026-11-26, for a checkout whose binaries are Git LFS pointers. */
+const KNOWN: Record<string, [number, number]> = {
+  'sprites/climb/perches': [1984, 2032], 'sprites/climb/extras': [472, 1496], 'sprites/pip-wings/pip-wings': [622, 569],
+  'scenes/tree/tree-base': [1024, 1536], 'scenes/tree/tree-top': [1024, 1536], 'scenes/tree/tree-middle-1': [1024, 1025],
+  'scenes/tree/tree-middle-2': [1024, 1075], 'scenes/tree/tree-middle-3': [1024, 1096],
+}
+
 /** A stand-in texture the size of `stem`'s image. */
 export function texture(stem: string): Texture.Texture {
   const bytes = readFileSync(new URL(`${stem}.ktx2`, root)).subarray(0, 8192)
   const m = /fairyweb\.size\0(\d+)x(\d+)/.exec(Buffer.from(bytes).toString('latin1'))
-  if (m === null) throw new Error(`no fairyweb.size in ${stem}.ktx2 (a Git LFS pointer?)`)
-  return Texture.create(null, stem, Number(m[1]), Number(m[2]))
+  const size = m !== null ? [Number(m[1]), Number(m[2])] : KNOWN[stem]
+  if (size === undefined) throw new Error(`no fairyweb.size in ${stem}.ktx2 (a Git LFS pointer?)`)
+  return Texture.create(null, stem, size[0], size[1])
 }
 
 export function json(stem: string): Assets.Json {
