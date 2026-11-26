@@ -22,8 +22,8 @@ describe('GameAllocationTests', () => {
   test.todo(`a reading frame does not allocate (${harness}, reading/*)`)
   test.todo(`a frame following the elf does not allocate (${harness})`)
   test.todo(`a frame at the door and between worlds does not allocate (${harness})`)
-  test.todo('a dragon fight frame does not allocate (needs the DragonsHarness: battle/*)')
-  test.todo('a final dragon frame does not allocate (needs the DragonsHarness: battle/*)')
+  // The dragon fight's and the final dragon's frames: tests/game/battle/storyAllocation.alone.ts
+  // (an allocation measurement runs in a process of its own).
   test.todo('a tall tree frame does not allocate (needs the ClimbHarness: climb/*, climbReading/*)')
 })
 

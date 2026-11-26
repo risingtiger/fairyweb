@@ -92,10 +92,14 @@ describe('Autopilots', () => {
     expect(log).toEqual(['[autopilot] on (the clouds)', '[autopilot] on (the clouds) (pausing at beats)'])
   })
 
-  test.todo('the tree and the dragons have theirs (needs ClimbAutopilot, DragonsAutopilot)', () => {
-    expect(Autopilots.make(Tree.tree(), false)).not.toBeNull()
+  test('the dragons and the final dragon have DragonsAutopilot', () => {
     expect(Autopilots.make(Dragons.dragons(), false)).not.toBeNull()
-    expect(Autopilots.make(Dragons.dragonBoss(), false)).not.toBeNull()
+    expect(Autopilots.make(Dragons.dragonBoss(), true)).not.toBeNull()
+    expect(log).toEqual(['[autopilot] on (the dragon fights)', '[autopilot] on (the dragon fights) (pausing at beats)'])
+  })
+
+  test.todo('the tree has ClimbAutopilot (needs ClimbAutopilot)', () => {
+    expect(Autopilots.make(Tree.tree(), false)).not.toBeNull()
   })
 })
 
