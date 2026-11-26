@@ -7,16 +7,19 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import * as Ktx2 from '../../../scripts/assets/ktx2'
 
 type Calls = (string | number)[][]
 type Draws = { draws: Calls[]; gallery: Calls[] }
 
 async function portDraws(): Promise<Draws> {
-  const png = await Bun.file(join(import.meta.dir, '../../../assets-src/sprites/sky-sights/sky-sights.png')).arrayBuffer()
-  const view = new DataView(png)
+  // The atlas's size from the file the game downloads (its master PNG is not pulled from LFS on CI).
+  const ktx = new Uint8Array(await Bun.file(join(import.meta.dir, '../../../public/assets/sprites/sky-sights/sky-sights.ktx2')).arrayBuffer())
+  const size = Ktx2.readHeader(ktx, 'sky-sights.ktx2').keyValues.get(Ktx2.SIZE_KEY)
+  if (size === undefined) throw new Error('sky-sights.ktx2 has no fairyweb.size')
   const out = join(mkdtempSync(join(tmpdir(), 'pool-draw-')), 'draws.json')
-  const proc = Bun.spawn([process.execPath, join(import.meta.dir, 'draw/drawCalls.ts'), out,
-    `${view.getUint32(16)}x${view.getUint32(20)}`], { stdout: 'ignore', stderr: 'pipe' })
+  const proc = Bun.spawn([process.execPath, join(import.meta.dir, 'draw/drawCalls.ts'), out, size],
+    { stdout: 'ignore', stderr: 'pipe' })
   const [code, err] = await Promise.all([proc.exited, new Response(proc.stderr).text()])
   if (code !== 0) throw new Error(err)
   return (await Bun.file(out).json()) as Draws
