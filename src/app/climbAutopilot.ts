@@ -314,21 +314,42 @@ function tapCatch(autopilot: ClimbAutopilot, dt: number): boolean {
   return Math.trunc(f32(autopilot.catchClock / f32(Tuning.catchEvery))) % 2 === 0
 }
 
+/**
+ * NOTE: departs from the Swift on purpose. iOS's `toDoor` only taps Catch once she stands on the
+ * leaf; but off the leaf the pilot toggles jump every step to take off and drop, and the press
+ * buffered just before touchdown makes her jump again as she lands, so she stands on the leaf for a
+ * single step and hovers round the door for minutes (docs/reference/ios/README.md, "Build notes",
+ * patch 1: the reference screenshots were captured with the fix). As there, Catch is tapped
+ * whenever she is within this far of the door, sideways and up or down, in the air or not
+ * (`LevelExit.tryOpen` takes a catch up to 140 above the leaf).
+ */
+const DOOR_NEAR_X = 200
+const DOOR_NEAR_Y = 130
+
 /** The door out: wait for its leaf to drift in, hop onto it, walk to the door and catch. */
 function toDoor(
   autopilot: ClimbAutopilot, game: Game.Game, story: ClimbStory.ClimbStory, dt: number, hold: ClimbPilot.PilotHold,
 ): boolean {
   const exit = game.exit
   const p = game.player
-  const island = exit.island
   if (exit.state !== LevelExit.State.waiting) return false
+  const atDoor = steerToDoor(autopilot, game, story, hold)
+  const nearDoor = Math.abs(LevelExit.doorX(exit) - p.x) <= DOOR_NEAR_X && Math.abs(p.y - exit.island.surfaceY) <= DOOR_NEAR_Y
+  return atDoor || nearDoor ? tapCatch(autopilot, dt) : false
+}
+
+/** Fills `hold` to get her onto the leaf and to the door; true once she stands at the door (Swift: catch). */
+function steerToDoor(autopilot: ClimbAutopilot, game: Game.Game, story: ClimbStory.ClimbStory, hold: ClimbPilot.PilotHold): boolean {
+  const exit = game.exit
+  const p = game.player
+  const island = exit.island
   if (LevelExit.standsOn(exit, p)) {
     const dx = island.x - p.x
     if (Math.abs(dx) > 40) {
       hold.axis = clamp(dx / 60, -1, 1)
       return false
     }
-    return tapCatch(autopilot, dt)
+    return true
   }
   if (Fallback.running(story.course.fallback) || p.levitating || p.still) return false
   PilotTarget.set(autopilot.target, island.left, island.right, island.surfaceY)

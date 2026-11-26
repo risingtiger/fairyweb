@@ -394,7 +394,9 @@ describe('ClimbQuestTests: the whole level', () => {
       expect(LevelExit.inBetween(h.game.exit)).toBe(true)
       for (const g of goals) expect(starGoals.has(g)).toBe(true) // a star per word at each stop
       expect([...ClimbAutopilot.beatsSeen(pilot)]).toEqual(TREE_BEATS)
-      expect(h.game.time).toBeLessThan(600)
+      // Swift's own test allows 600 s; with the door patch (climbAutopilot.ts's NOTE) the whole tree,
+      // 4 s between worlds included, takes about 155 s: hovering round the door again would not.
+      expect(h.game.time).toBeLessThan(200)
       expect(lost).toBe(0)
       expect(quads / frames).toBeGreaterThan(20)
 
