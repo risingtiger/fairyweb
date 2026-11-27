@@ -4,8 +4,28 @@ A TypeScript port of the Fairy Wings iPad reading game (Swift + Metal) to the br
 three.js `WebGPURenderer` and TSL shaders, built and served with Bun, published on GitHub Pages.
 The target is Safari on a 2018 iPad Pro at 60 fps; it falls back to WebGL2 where WebGPU is missing.
 
-Right now `src/app/main.ts` is a temporary proof scene (instanced quads, TSL, custom blending), not
-the game. Append `?webgl` to the URL to force the WebGL2 fallback.
+The iOS game (`~/Code/fairywings`) is the specification: every module is a file-by-file port of its
+Swift, and `docs/reference/ios/` holds screenshots and a walkthrough of the original to compare with.
+
+## Playing and testing
+
+Open the page and tap **Play** (browsers start sound only inside a tap). The iOS launch arguments
+are URL options:
+
+| Option | What it does |
+|---|---|
+| `level=meadow` `tree` `treeFoot` `clouds` `castle` `dragons` `dragonBoss` | Start at that level. |
+| `autopilot` | The game plays itself and logs each story beat to the console. `beatPause` holds it a moment at each beat. |
+| `skipTalk` | Skips the spoken lines. |
+| `touchPad` | Keeps the on-screen pad even with a keyboard or controller connected. |
+| `showStats` | Frames per second, CPU time, quads, draw calls, render scale. |
+| `showGrownUps` `showHelp` `showPhrases` `showSounds` `pictures` | Open that panel at launch. |
+| `sentence=<id>` | Start with that sentence. `ending` skips to a level's ending where it has one. |
+| `renderScale=0.75` | Pins the render scale (otherwise it steps down by itself if frames run long). |
+| `webgl` | Forces the WebGL2 fallback. `noGlowLayer` draws glows at full resolution, for comparing. |
+| `demo=render` `input` `audio` `fx` `hud` `pictures` `sign` | An engine demo page instead of the game. |
+
+For example `http://localhost:3000/?level=clouds&autopilot&skipTalk&showStats`.
 
 ## Quick start
 
@@ -25,7 +45,7 @@ bun run dev        # http://localhost:3000
 | `bun run build` | Production build into `dist/`: minified, content-hashed JS and CSS, sourcemaps as separate files, `public/` and the Basis transcoder copied alongside. |
 | `bun run typecheck` | Two programs: `src/` as browser code (DOM, no Bun or Node globals, `src/tsconfig.json`), and `scripts/`, `tests/`, `server.ts` with Bun's types (`tsconfig.json`). |
 | `bun test` | Runs `tests/`. |
-| `bun run assets` | The asset pipeline (`assets-src/` → `public/assets/`). Not written yet. |
+| `bun run assets` | The asset pipeline: converts what changed in `assets-src/` (PNG, WAV, MP3, JSON) into `public/assets/` (KTX2 textures, FLAC and MP3 audio, `index.json`). Needs the `ktx` and `flac` tools; see `docs/ASSETS.md`. Only after changing `assets-src/`: the outputs are committed. |
 
 `bun run dev` reads these environment variables:
 
@@ -38,9 +58,11 @@ Every URL the build emits is relative, so the same `dist/` works at `/` and unde
 
 ### Testing on an iPad
 
-Safari only offers WebGPU in a secure context. `http://localhost` counts, so the iOS Simulator on
-this Mac gets WebGPU; a plain-HTTP LAN address does not, so a real iPad needs HTTPS (without it,
-it gets the WebGL2 fallback). With [mkcert](https://github.com/FiloSottile/mkcert):
+Safari only offers WebGPU in a secure context. `http://localhost` counts, but a plain-HTTP LAN
+address does not, so a real iPad needs HTTPS (without it, it gets the WebGL2 fallback). The iOS
+Simulator's Safari offers only WebGL2 whatever the address: it shows the game running in iPad
+Safari, but desktop Safari is the WebGPU check on a Mac. With
+[mkcert](https://github.com/FiloSottile/mkcert):
 
 1. Install it and create a local certificate authority: `brew install mkcert`, then `mkcert -install`.
 2. Make a certificate for the Mac's Bonjour name (System Settings → General → Sharing shows it,
@@ -93,6 +115,7 @@ text pointer, not the image. The workflow fetches the real files before it build
 rule book for translating the Swift code. In short:
 
 - `index.html`: the page; `src/hud/hud.css`: the base page styles.
-- `src/app/`: boot code (now the proof scene); `src/engine/`, `src/game/`, `src/hud/`: the port.
+- `src/app/`: boot, the play scene, URL options, autopilots; `src/engine/`: the game-agnostic engine;
+  `src/game/`: the levels and the reading game; `src/hud/`: the DOM overlay.
 - `scripts/build.ts`: the build; `server.ts`: the dev server; `scripts/assets/`: the asset pipeline.
 - `public/`: copied into `dist/` as is by `bun run build`; `tests/`: `bun test`.
