@@ -38,6 +38,7 @@ const TIMERS: Record<string, number[]> = {
   dragonStandIn: [1, 6, 7], dragonArt: [1, 6, 7], dragonRed: [1, 6, 7], boss: [1, 6, 7], bossStandIn: [1, 6, 7],
   pipArt: [3, 15], pipHover: [3, 15], pipBare: [3, 15], fall: [1],
   potionArt: [1], potionBare: [1], gemsArt: [8], gemsBare: [8],
+  bossBare: [1, 12, 16, 17], bossArt: [1, 12, 16, 17],
 }
 
 function within(actual: number, expected: number, floor: number): boolean {
@@ -64,8 +65,17 @@ function compareRows(name: string, got: number[][], want: number[][]): string | 
   return null
 }
 
+/**
+ * The final dragon's scene runs a minute before its spell: its glitter twinkles with
+ * `sin(5·t·(0.6 + seed))` of the trail's own clock, which iOS sums in 32 bits and the port in
+ * doubles (PORTING §5: a clock only drawn with); 55 s on they are 2e-3 s apart and a sparkle's size
+ * (sizes only: shape 2's w and h) differs by up to ~10 % (allowed: 20 %). Everything else in those frames matches
+ * within the usual tolerance.
+ */
+const TWINKLE = 0.2
+
 /** Null when the frames' quads match, else where they first differ. */
-function compareQuads(got: number[][], want: number[][], what: string): string | null {
+function compareQuads(got: number[][], want: number[][], what: string, twinkle = false): string | null {
   if (got.length !== want.length) return `${got.length} ${what}, Swift has ${want.length}`
   for (let i = 0; i < want.length; i++) {
     const g = got[i]
@@ -74,6 +84,8 @@ function compareQuads(got: number[][], want: number[][], what: string): string |
     if (g.length !== w.length) return `${what} ${i} (step ${w[0]}): ${(g.length - 1) / 17} quads, Swift ${(w.length - 1) / 17}`
     for (let k = 1; k < w.length; k++) {
       const field = (k - 1) % 17
+      const sparkleSize = twinkle && (field === 6 || field === 7) && w[k - field + 15] === 2
+      if (sparkleSize && Math.abs(g[k] - w[k]) <= TWINKLE * Math.abs(w[k])) continue
       if (!within(g[k], w[k], QUAD_FLOORS[field])) {
         const q = Math.floor((k - 1) / 17)
         return `${what} ${i} (step ${w[0]}) quad ${q} field ${field}: ${g[k]}, Swift ${w[k]}\n  got  ${g.slice(1 + q * 17, 18 + q * 17).join(' ')}\n  want ${w.slice(1 + q * 17, 18 + q * 17).join(' ')}`
@@ -105,7 +117,7 @@ function compareExtra(got: number[][], want: number[][]): string | null {
 let runs: Record<string, Recording> = {}
 
 beforeAll(async () => {
-  runs = Run.runAll(await Run.loadArt())
+  runs = await Run.runAll(await Run.loadArt())
 })
 
 describe('Level 4 against the Swift', () => {
@@ -115,8 +127,14 @@ describe('Level 4 against the Swift', () => {
       const want = gold[name]
       expect(got).toBeDefined()
       expect(compareRows(name, got.rows, want.rows)).toBeNull()
-      expect(compareQuads(got.quads, want.quads, 'frame')).toBeNull()
-      expect(compareExtra(got.extra, want.extra)).toBeNull()
+      expect(compareQuads(got.quads, want.quads, 'frame', name.startsWith('boss'))).toBeNull()
+      if (name.startsWith('boss') && want.extra.length > 0) {
+        // The sounds the scene played, in order: (name, volume, rate) each.
+        expect(compareRows(name, got.extra, want.extra)).toBeNull()
+        expect(got.voice).toEqual(want.voice)
+      } else {
+        expect(compareExtra(got.extra, want.extra)).toBeNull()
+      }
     })
   }
   test('every scenario the TypeScript runs is in the golden file', () => {

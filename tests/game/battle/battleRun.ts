@@ -33,11 +33,25 @@ import * as WandTier from '../../../src/game/battle/wandTier'
 import * as SkyAtlas from '../../../src/game/clouds/skyAtlas'
 import type * as SkyFrame from '../../../src/game/clouds/skyFrame'
 import * as Effects from '../../../src/game/fx/effects'
+import * as Pointer from '../../../src/engine/input/pointer'
+import * as ParallaxBackground from '../../../src/engine/render/parallaxBackground'
+import { f32Add as add32, f32 as fr, TAU as TWO_PI } from '../../../src/engine/core/math'
+import * as BossFinale from '../../../src/game/battle/bossFinale'
+import * as BossScene from '../../../src/game/battle/bossScene'
+import * as DragonStory from '../../../src/game/battle/dragonStory'
+import * as TalkRunner from '../../../src/game/clouds/talkRunner'
+import * as AudioMix from '../../../src/game/config/audioMix'
+import * as PhonicsSettings from '../../../src/game/config/phonicsSettings'
+import * as Game from '../../../src/game/game'
+import * as PhraseSettings from '../../../src/game/pool/phraseSettings'
+import * as Dragons from '../../../src/game/world/dragons'
+import * as HudModel from '../../../src/hud/hudModel'
+import { recordingSound, recordingVoice } from '../quest/harness'
 
 const root = `${import.meta.dir}/../../../assets-src`
 const dt = GameLoop.dt
 
-export type Recording = { rows: number[][]; quads: number[][]; extra: number[][] }
+export type Recording = { rows: number[][]; quads: number[][]; extra: number[][]; voice?: string[] }
 
 const b = (x: boolean): number => (x ? 1 : 0)
 
@@ -633,9 +647,128 @@ export function artFrames(art: Art): Recording {
   return done(x)
 }
 
+// MARK: The final dragon
+
+const bossPoses: BossScene.Pose[] = ['free', 'cheer', 'cast', 'release']
+
+/** The final dragon, from its first frame (the story begins it as `start` skips to it) through the
+ *  talk, two spells and its finale to the end: main.swift's `boss`, with the real story under it (no
+ *  story step runs; the scene, the talk and the dragon step as the story's `update` steps them). */
+export async function boss(withArt: boolean): Promise<Recording> {
+  const x = rec()
+  const sheets = new Map<string, SpriteSheet.SpriteSheet>()
+  const atlases = new Map<string, Assets.Atlas>()
+  if (withArt) {
+    sheets.set(BattleArt.bossDragon, await sheet(BattleArt.bossDragon))
+    sheets.set(BattleArt.rhonoa, await sheet(BattleArt.rhonoa))
+    for (const n of [BattleArt.bossThings, BattleArt.finaleThings]) {
+      const json = (await Bun.file(`${root}/sprites/${n}/${n}.json`).json()) as Assets.Json
+      const [w, h] = await pngSize(`sprites/${n}/${n}.png`)
+      atlases.set(n, { texture: Texture.create(null, n, w, h), json })
+    }
+  }
+  const assets = Assets.create(ParallaxBackground.create([]), null, null, null, null, [], null, null, new Map(), sheets, atlases)
+  const sound = recordingSound()
+  const voice = recordingVoice()
+  const hud = HudModel.create(PhonicsSettings.create(), PhraseSettings.create(false, 1))
+  const game = Game.create(Dragons.dragonBoss(), assets, hud, null, sound, voice)
+  const d = DragonStory.fromStory(game.story) as DragonStory.DragonStory
+  const b = DragonStory.boss(d)
+  const f = b.finale
+  const aim = Pointer.createPointerAim()
+  const view = { x: 0, y: 0, width: DragonStory.viewWide(d), height: DragonStory.Tuning.viewHeight }
+  let now = 0
+  let letterClock = 0
+  let said = false
+  let skipped = false
+  let tappedSoon = false
+  let tapped = false
+  let lastChange = 0
+  let lastKey = -1
+  for (let k = 0; k < 17000; k++) {
+    now += fr(dt)
+    d.lastNow = now
+    let aimed = false
+    if (b.beat === 'spell' && b.spells === 0) {
+      letterClock = add32(letterClock, dt)
+      const u = fr(letterClock - fr(0.8))
+      if (u > fr(2.2)) {
+        letterClock = 0
+        if (said) BossScene.accept(b)
+        else {
+          said = true
+          BossScene.reject(b)
+        }
+      } else if (u >= 0 && u <= fr(1.3)) {
+        const a = (u / 1.3) * TWO_PI
+        press(aim, 80 * Math.cos(a) + 150 * (b.letter % 3) - 150, 220 * Math.sin(a) - 40, 7)
+        aimed = true
+      }
+    } else if (b.beat === 'spell' && b.spells === 1 && b.beatTime > 2 && !skipped) {
+      skipped = true
+      BossScene.skipToTheFinale(b)
+    }
+    if (f.stage === 'count' && f.misses === 0 && !tappedSoon && (f.countTime ?? 0) >= fr(0.3)) {
+      tappedSoon = true
+      press(aim, 100, 100, now)
+      aimed = true
+    }
+    if (f.stage === 'count' && f.misses === 1 && !tapped && (f.countTime ?? 0) >= fr(BossFinale.strikeAt(f) - fr(0.05))) {
+      tapped = true
+      press(aim, 100, 100, now)
+      aimed = true
+    }
+    TalkRunner.update(d.talk, dt, now)
+    BossScene.update(b, dt, aimed ? aim : null)
+    FightDragon.update(d.dragon, dt)
+    const key = BossScene.allBeats.indexOf(b.beat) * 100 + BossFinale.allStages.indexOf(f.stage)
+    if (key !== lastKey) {
+      lastKey = key
+      lastChange = k
+    }
+    const rh = BossScene.rhonoa(b)
+    const dr = d.dragon
+    if (k % 6 === 0) {
+      x.row(k, [BossScene.allBeats.indexOf(b.beat), b.beatTime, b.gloom, b.spells, b.letter, bool(b.drawing), b.orb.level,
+        b.orb.charge, b.orb.storm, SpellOrb.radius(b.orb), b.trail.points.length, BossFinale.allStages.indexOf(f.stage),
+        f.stageTime, f.misses, bool(f.struck), bool(f.assisted), f.countTime ?? -1, f.flash, rh.x, rh.y, rh.size, rh.facing,
+        rhonoaActs.indexOf(rh.act), acts.indexOf(dr.act), dr.x, dr.y, dr.size, bool(dr.beaten), bool(dr.talking),
+        BossScene.whiteout(b), bool(BossScene.wantsStrike(b)), bool(BossScene.holdsHer(b)), bossPoses.indexOf(BossScene.pose(b)),
+        d.effects.particles.count, sound.plays.length, voice.lines.length, bool(hud.caption !== null), hud.spellLetter,
+        bool(hud.spellWord !== null), bool(d.friendAttacking)])
+    }
+    if (k % 720 === 0 || k - lastChange === 60) {
+      Quads.setViewCamera(x.r, view)
+      BossScene.drawGloom(b, x.r, view)
+      BossFinale.drawBehindCast(f, x.r)
+      Rhonoa.draw(rh, x.r, 0.5)
+      FightDragon.draw(dr, x.r, 0.5)
+      Quads.setView(x.r, 0, 0, Quads.screenWidth(x.r), 1080)
+      BossScene.drawScreen(b, x.r)
+      x.take(k)
+    }
+    if (BossScene.finished(b)) break
+  }
+  x.extra.push(sound.plays.flatMap((p) => [AudioMix.allSoundNames.indexOf(p.name as AudioMix.SoundName), p.volume, p.rate]))
+  return { ...done(x), voice: voice.lines.map((l) => l.name) }
+}
+
+function press(aim: Pointer.PointerAim, px: number, py: number, at: number): void {
+  aim.x = px
+  aim.y = py
+  aim.pressX = px
+  aim.pressY = py
+  aim.pressed = true
+  aim.pressedAt = at
+}
+
+const bool = b
+
 /** Every scenario by its name in golden.json. */
-export function runAll(art: Art): Record<string, Recording> {
+export async function runAll(art: Art): Promise<Record<string, Recording>> {
   return {
+    bossBare: await boss(false),
+    bossArt: await boss(true),
     camera: camera(),
     dragonStandIn: dragon(null, null, f32(0.34), Color.WHITE, false),
     dragonArt: dragon(s(art, 'dragon-fight'), s(art, 'fire'), f32(0.34), Color.WHITE, false),

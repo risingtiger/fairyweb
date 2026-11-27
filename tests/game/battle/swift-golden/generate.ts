@@ -1,9 +1,10 @@
 // Regenerates tests/game/battle/golden.json, which golden.test.ts compares Level 4's actors, magic
 // and scenery against, by compiling the real Swift (read from the iOS checkout, never modified):
 // BattleArt, BattleCamera, BattleFriends, BattleMagic, FairylandSky, FightDragon, GemSky, Rhonoa
-// and SpellMagic, with the files they stand on (Color, Shape, Camera, CloudsArt, the actors,
-// Effects, ParticlePool), `Glide` and `HoverLoop` cut from TwinkleFairy.swift, `WandTier` cut from
-// BattleTalk.swift, `Stubs.swift` (a recording QuadRenderer and small stand-ins) and `main.swift`
+// and SpellMagic, the final dragon's BossScene and BossFinale, with the files they stand on (Color,
+// Shape, Camera, CloudsArt, the actors, Effects, ParticlePool, CastleTalk's TalkRunner, BattleTalk),
+// `Glide` and `HoverLoop` cut from TwinkleFairy.swift, `Stubs.swift` (a recording QuadRenderer and
+// small stand-ins), `Story.swift` (the part of DragonStory the boss scene leans on) and `main.swift`
 // (the scenarios), and running it over the shipped art (assets-src).
 //
 //   bun tests/game/battle/swift-golden/generate.ts [path to the fairywings checkout]
@@ -25,6 +26,7 @@ const sources = [
   'Game/Clouds/CloudsArt.swift', 'Game/Battle/BattleArt.swift', 'Game/Battle/BattleCamera.swift',
   'Game/Battle/BattleFriends.swift', 'Game/Battle/BattleMagic.swift', 'Game/Battle/FairylandSky.swift',
   'Game/Battle/FightDragon.swift', 'Game/Battle/GemSky.swift', 'Game/Battle/Rhonoa.swift', 'Game/Battle/SpellMagic.swift',
+  'Game/Clouds/CastleTalk.swift', 'Game/Battle/BattleTalk.swift', 'Game/Battle/BossScene.swift', 'Game/Battle/BossFinale.swift',
 ]
 const files: string[] = []
 for (const s of sources) {
@@ -49,13 +51,12 @@ const end = sheet.indexOf('    /// The frame index for a name')
 if (start < 0 || end < start) throw new Error('SpriteSheet.swift changed shape: update generate.ts')
 writeFileSync(join(work, 'SpriteSheet.swift'), sheet.slice(0, start) + sheet.slice(end))
 files.push('SpriteSheet.swift')
-// Glide and HoverLoop from TwinkleFairy.swift, WandTier from BattleTalk.swift.
+// Glide and HoverLoop from TwinkleFairy.swift.
 const glide = await cut('Game/Clouds/TwinkleFairy.swift', 'struct Glide: Sendable {', '/// Flying about the sky with the stick')
 const hover = await cut('Game/Clouds/TwinkleFairy.swift', 'struct HoverLoop: Sendable {', '/// Twinkle the fairy (')
-const wand = await cut('Game/Battle/BattleTalk.swift', '/// Crystal\'s wands', null)
-writeFileSync(join(work, 'Cuts.swift'), `import Foundation\n\n${glide}\n${hover}\n${wand}`)
+writeFileSync(join(work, 'Cuts.swift'), `import Foundation\n\n${glide}\n${hover}`)
 files.push('Cuts.swift')
-for (const f of ['main.swift', 'Stubs.swift']) {
+for (const f of ['main.swift', 'Stubs.swift', 'Story.swift']) {
   writeFileSync(join(work, f), await Bun.file(join(here, f)).text())
   files.push(f)
 }

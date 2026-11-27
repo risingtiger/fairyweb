@@ -32,7 +32,7 @@ beforeAll(() => {
 afterAll(() => spy?.mockRestore())
 
 type Peak = { quads: number; draws: number }
-type Run = { beats: string[]; outcome: string | null; peaks: Record<string, Peak>; dropped: number; lost: number; seconds: number;
+type Run = { beats: string[]; times: Map<string, number>; outcome: string | null; peaks: Record<string, Peak>; dropped: number; lost: number; seconds: number;
   h: H.DragonsHarness }
 
 /** Plays `level` under the autopilot for at most `limit` seconds, drawing every step; `ending`: as `?ending`. */
@@ -72,8 +72,10 @@ async function play(level: Level.Level, limit: number, ending = false): Promise<
     dropped += r.droppedQuads
     lost += r.lostQuads
   }
-  const beats = log.filter((l) => l.startsWith('[beat] ')).map((l) => l.slice(7, l.indexOf(' ', 7)))
-  return { beats, outcome: h.game.outcome, peaks, dropped, lost, seconds: steps * GameLoop.dt, h }
+  const lines = log.filter((l) => l.startsWith('[beat] '))
+  const beats = lines.map((l) => l.slice(7, l.indexOf(' ', 7)))
+  const times = new Map(lines.map((l) => [l.slice(7, l.indexOf(' ', 7)), Number(/ t=([0-9.]+)/.exec(l)?.[1] ?? NaN)]))
+  return { beats, times, outcome: h.game.outcome, peaks, dropped, lost, seconds: steps * GameLoop.dt, h }
 }
 
 /** `want` appears in `beats` in this order (other beats may come between). */
@@ -111,6 +113,22 @@ describe('DragonsAutopilot plays Level 4 through', () => {
       if (k < 6) fights.push(`nextDragon${k + 2}`)
     }
     expect(inOrder(run.beats, [...fights, 'boss', ...BOSS, ...FINALE])).toEqual([])
+    // The story's turn timing against the iOS capture (docs/reference/ios/README.md §6 and §7, game
+    // time to a tenth of a second): the first fight to its new wand, then the final dragon's beats
+    // and its finale's stages, each from its own start. (The later fights read other phrases than
+    // the capture did, its pool seeded afresh, so the final dragon begins at 576.6 s, not 587.)
+    const at = (beat: string): number => run.times.get(beat) ?? NaN
+    const firstFight: [string, number][] = [['firstBreath', 4.2], ['herTurn', 12.8], ['knockedOut1', 35.5], ['gems1', 50.4],
+      ['reading1', 66.0], ['choosing1', 71.6], ['newWand1', 80.9]]
+    for (const [beat, t] of firstFight) expect(`${beat} ${Math.abs(at(beat) - t) <= 0.06}`).toBe(`${beat} true`)
+    const bossBeats: [string, number][] = [['boss-hush', 10.9], ['boss-spotted', 15.9], ['boss-dread', 23.5], ['boss-plea', 26.5],
+      ['boss-arrival', 45.6], ['boss-taunt', 49.2], ['boss-spell1', 53.7], ['boss-gather', 65.7], ['boss-storm', 69.5],
+      ['boss-blast2', 73.1], ['boss-ouch', 76.5], ['boss-breather', 82.6]]
+    for (const [beat, t] of bossBeats) expect(`${beat} ${Math.abs(at(beat) - at('boss-relief') - t) <= 0.06}`).toBe(`${beat} true`)
+    const stages: [string, number][] = [['finale-swoop', 3.7], ['finale-rally', 6.7], ['finale-onThree', 13.2],
+      ['finale-count', 16.9], ['finale-push', 19.3], ['finale-triumph', 28.7], ['finale-kick', 34.2], ['finale-flung', 35.2],
+      ['finale-huddle', 39.1], ['finale-celebrate', 41.3], ['finale-fade', 50.3], ['done', 52.8]]
+    for (const [beat, t] of stages) expect(`${beat} ${Math.abs(at(beat) - at('finale-rising') - t) <= 0.06}`).toBe(`${beat} true`)
     const s = H.story(run.h)
     expect(s.wandTier).toBe(6)
     expect(s.phase).toBe('end')
