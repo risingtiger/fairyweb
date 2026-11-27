@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**208 modules, 2243 exported members, 105 `notPorted` bodies left** (4 modules still marked `// SKELETON`).
+**208 modules, 2243 exported members, 0 `notPorted` bodies left** (0 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -25,9 +25,9 @@ fails while this page is stale). The conventions every module follows are checke
 | climb | 27 | 247 | 0 |
 | climbReading | 9 | 94 | 0 |
 | clouds | 22 | 260 | 0 |
-| battle | 20 | 341 | 99 |
+| battle | 20 | 341 | 0 |
 | hud | 22 | 163 | 0 |
-| app | 21 | 88 | 6 |
+| app | 21 | 88 | 0 |
 
 ### Swift files with no module
 
@@ -75,6 +75,7 @@ Each is marked by a `NOTE` (or a "Not ported" comment) where it would have been:
 - Cycle: `climb/perch` ↔ `climb/perchClue`.
 - Cycle: `game` ↔ `quest/readingQuest` ↔ `quest/voiceCues` ↔ `reading/readingTurn`.
 - Cycle: `quest/climbStory` ↔ `world/tree`.
+- Cycle: `battle/bossFinale` ↔ `battle/bossScene` ↔ `battle/dragonStory`.
 
 What modules read from other game modules while they load (top-level code; everything else runs inside functions). None of these is a read inside an import cycle, and every module loads first in a fresh process (tests/game/imports.test.ts):
 
@@ -83,7 +84,7 @@ What modules read from other game modules while they load (top-level code; every
 - `assets`: `prizes/wingStyle.all`, `gameAudio.loadSounds()`, `world/level.makeBackground()`
 - `battle/battleArt`: `actors/npc.Tuning`
 - `battle/battleMagic`: `clouds/twinkleFairy.Tuning`
-- `battle/dragonStory`: `clouds/castleVisit.Tuning`, `battle/fightDragon.Tuning`
+- `battle/dragonStory`: `clouds/castleVisit.Tuning`, `battle/fightDragon.Tuning`, `quest/story.createQuestView()`
 - `climb/atlasPerchPainter`: `climb/perch.Tuning`
 - `climb/climbLayout`: `climb/climbPlayfield.left`, `world/sideWalls.Tuning`, `climb/climbPlayfield.right`
 - `climbReading/clueChallenge`: `climbReading/confirmPulse.Tuning`, `climbReading/guideOrb.Tuning`
@@ -326,9 +327,9 @@ What modules read from other game modules while they load (top-level code; every
 | `battle/battleMagic` | Game/Battle/BattleMagic.swift | 17 | 0 | **clouds/cloudsArt**, **clouds/glide**, clouds/skyFrame, **clouds/twinkleFairy**, **fx/effects** |
 | `battle/battlePip` | Game/Battle/BattleFriends.swift (BattlePip) | 16 | 0 | **actors/elfMove**, **actors/npc**, **clouds/cloudPip**, **clouds/glide**, **clouds/hoverLoop** |
 | `battle/battleTalk` | Game/Battle/BattleTalk.swift | 19 | 0 | clouds/castleTalk |
-| `battle/bossFinale` | Game/Battle/BossFinale.swift | 20 | 16 |  |
-| `battle/bossScene` | Game/Battle/BossScene.swift | 32 | 25 |  |
-| `battle/dragonStory` | Game/Battle/DragonStory.swift | 67 | 58 | actors/npc, actors/player, actors/sidekick, **clouds/castleVisit**, clouds/talkRunner, clouds/twinkleFairy, config/audioMix, config/phonicsSettings, fx/effects, fx/spectacleProtocols, fx/starOrbs, game, pool/phraseChoice, pool/skySight, quest/story, reading/readingTurn, world/level, hud/hudModel |
+| `battle/bossFinale` | Game/Battle/BossFinale.swift | 20 | 0 | **actors/sidekick**, **actors/starFace**, clouds/castleTalk, **clouds/cloudPip**, **clouds/cloudsArt**, clouds/skyFrame, **clouds/talkRunner**, **fx/effects** |
+| `battle/bossScene` | Game/Battle/BossScene.swift | 32 | 0 | **actors/sidekick**, **actors/starFace**, **clouds/castleTalk**, **clouds/cloudsArt**, **clouds/talkRunner**, **config/audioMix**, **fx/effects** |
+| `battle/dragonStory` | Game/Battle/DragonStory.swift | 67 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **assets**, **climbReading/readingCast**, **clouds/castleArt**, clouds/castleTalk, **clouds/castleVisit**, **clouds/cloudsArt**, **clouds/freeFlight**, **clouds/glide**, **clouds/skyAtlas**, **clouds/talkRunner**, **clouds/twinkleFairy**, config/audioMix, **config/controls**, **config/phonicsSettings**, **fx/effects**, fx/spectacleProtocols, **fx/starOrbs**, **game**, **pool/phraseChoice**, **pool/phrasePool**, **pool/phraseSettings**, pool/skySight, **pool/skySightArt**, **pool/skySights**, **prizes/wings**, **quest/story**, **reading/readingTurn**, **reading/sentenceSign**, world/level, **hud/hudModel** |
 | `battle/fairylandSky` | Game/Battle/FairylandSky.swift | 9 | 0 | **assets**, **clouds/cloudsArt**, **clouds/skyAtlas**, clouds/skyFrame |
 | `battle/fightDragon` | Game/Battle/FightDragon.swift | 32 | 0 | **clouds/glide** |
 | `battle/gemSky` | Game/Battle/GemSky.swift | 14 | 0 | **clouds/cloudsArt**, **fx/effects** |
@@ -385,9 +386,9 @@ What modules read from other game modules while they load (top-level code; every
 | `app/demo/renderDemo` | — (not a port) | 1 | 0 |  |
 | `app/demo/selfTest` | — (not a port) | 4 | 0 |  |
 | `app/demo/signDemo` | — (not a port) | 1 | 0 | **reading/readAlong**, **reading/sentenceSign** |
-| `app/dragonsAutopilot` | App/DragonsAutopilot.swift | 8 | 6 | game |
+| `app/dragonsAutopilot` | App/DragonsAutopilot.swift | 8 | 0 | **battle/bossScene**, **battle/dragonStory**, **battle/fightDragon**, **battle/gemSky**, **config/controls**, **game**, **quest/story** |
 | `app/finaleAutopilot` | App/FinaleAutopilot.swift | 8 | 0 | game, **quest/finaleStory**, **quest/story**, **reading/sentenceSign** |
-| `app/gameHost` | App/GameHostView.swift (GameHost) | 9 | 0 | **assets**, **battle/dragonStory**, **clouds/cloudsStory**, **config/phonicsSettings**, **game**, **gameAudio**, **pool/phrasePool**, **pool/phraseSettings**, quest/story, world/level, **world/levelRegistry**, **hud/hudModel** |
+| `app/gameHost` | App/GameHostView.swift (GameHost) | 9 | 0 | **assets**, **battle/bossScene**, **battle/dragonStory**, **clouds/cloudsStory**, **config/phonicsSettings**, **game**, **gameAudio**, **pool/phrasePool**, **pool/phraseSettings**, quest/story, world/level, **world/levelRegistry**, **hud/hudModel** |
 | `app/gameHostView` | App/GameHostView.swift | 3 | 0 |  |
 | `app/launchOptions` | App/LaunchOptions.swift | 3 | 0 |  |
 | `app/main` | — (not a port) | 0 | 0 | **gameAudio**, **hud/hud**, hud/hudModel |

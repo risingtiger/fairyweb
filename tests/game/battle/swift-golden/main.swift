@@ -488,6 +488,100 @@ let leavings: [SpellTrail.Leaving] = [.stays, .flying, .falling]
     return rec.json
 }
 
+
+// MARK: The final dragon
+
+let beats: [BossScene.Beat] = [.idle, .relief, .hush, .spotted, .dread, .plea, .arrival, .taunt, .spell, .gather, .charge, .storm, .blast,
+                               .ouch, .breather, .finale, .done]
+let finaleStages: [BossFinale.Stage] = [.idle, .rising, .swoop, .rally, .onThree, .count, .push, .miss, .triumph, .kick, .flung, .huddle,
+                                        .celebrate, .fade, .done]
+let bossPoses: [BossScene.Pose] = [.free, .cheer, .cast, .release]
+
+/// The final dragon from its first frame (as `DragonStory.skipToTheBoss` begins it) through the talk,
+/// two spells (her finger drawing each letter as a circle, the grown-up saying no to the first
+/// stroke and yes to the rest), then its finale (a tap too soon, the miss, a tap on three) to the end.
+@MainActor func boss(art: BossThings?, finale: FinaleThings?, dragonSheet: SpriteSheet?, rhonoaSheet: SpriteSheet?) -> [String: Any] {
+    let rec = Rec()
+    let story = DragonStory()
+    let scene = BossScene(story: story, art: art, dragonSheet: dragonSheet, rhonoaSheet: rhonoaSheet, finaleArt: finale)
+    scene.begin()
+    let f = scene.finale
+    var now: Double = 0
+    var letterClock: Float = 0
+    var said = false
+    var skipped = false
+    var tappedSoon = false
+    var tapped = false
+    var lastChange = 0
+    var lastKey = -1
+    for k in 0..<17000 {
+        now += Double(dt)
+        story.lastNow = now
+        var aim: PointerAim?
+        if scene.beat == .spell, scene.spells == 0 {
+            letterClock += dt
+            let u = letterClock - 0.8
+            if u > 2.2 {
+                letterClock = 0
+                if said { story.grownUpOk(scene) } else { said = true; scene.reject() }
+            } else if u >= 0, u <= 1.3 {
+                let a = u / 1.3 * TAU
+                let x = 80 * cos(a) + 150 * Float(scene.letter % 3) - 150, y = 220 * sin(a) - 40
+                aim = PointerAim(x: x, y: y, pressX: x, pressY: y, pressed: true, pressedAt: 7)
+            }
+        } else if scene.beat == .spell, scene.spells == 1, scene.beatTime > 2, !skipped {
+            skipped = true
+            scene.skipToTheFinale()
+        }
+        if f.stage == .count, f.misses == 0, !tappedSoon, (f.countTime ?? 0) >= 0.3 {
+            tappedSoon = true
+            aim = PointerAim(x: 100, y: 100, pressX: 100, pressY: 100, pressed: true, pressedAt: now)
+        }
+        if f.stage == .count, f.misses == 1, !tapped, (f.countTime ?? 0) >= f.strikeAt - 0.05 {
+            tapped = true
+            aim = PointerAim(x: 100, y: 100, pressX: 100, pressY: 100, pressed: true, pressedAt: now)
+        }
+        story.talk.update(dt: dt, now: now)
+        scene.update(dt: dt, aim: aim)
+        story.dragon.update(dt: dt)
+        let key = beats.firstIndex(of: scene.beat)! * 100 + finaleStages.firstIndex(of: f.stage)!
+        if key != lastKey { lastKey = key; lastChange = k }
+        let rh = scene.rhonoa, dr = story.dragon
+        if k % 6 == 0 {
+            rec.row(k, [Double(beats.firstIndex(of: scene.beat)!), d(scene.beatTime), d(scene.gloom), Double(scene.spells), Double(scene.letter), b(scene.drawing),
+                        d(scene.orb.level), d(scene.orb.charge), d(scene.orb.storm), d(scene.orb.radius), Double(scene.trail.points.count),
+                        Double(finaleStages.firstIndex(of: f.stage)!), d(f.stageTime), Double(f.misses), b(f.struck), b(f.assisted),
+                        d(f.countTime ?? -1), d(f.flash), d(rh.x), d(rh.y), d(rh.size), d(rh.facing),
+                        Double(rhonoaActs.firstIndex(of: rh.act)!), Double(acts.firstIndex(of: dr.act)!), d(dr.x), d(dr.y), d(dr.size),
+                        b(dr.beaten), b(dr.talking), d(scene.whiteout), b(scene.wantsStrike), b(scene.holdsHer),
+                        Double(bossPoses.firstIndex(of: scene.pose)!), Double(story.effects.particles.count), Double(story.sounds.count),
+                        Double(story.voice.lines.count), b(story.hudModel.caption != nil), Double(story.hudModel.spellLetter),
+                        b(story.hudModel.spellWord != nil), b(story.friendAttacking)])
+        }
+        if k % 720 == 0 || k - lastChange == 60 {
+            let v = CameraView(x: 0, y: 0, width: story.viewWide, height: DragonStory.Tuning.viewHeight)
+            rec.r.setView(v)
+            scene.drawGloom(rec.r, view: v)
+            f.drawBehindCast(rec.r)
+            rh.draw(rec.r, alpha: 0.5)
+            dr.draw(rec.r, alpha: 0.5)
+            rec.r.setView(CameraView(x: 0, y: 0, width: rec.r.screenWidth, height: 1080))
+            scene.drawScreen(rec.r)
+            rec.take(k)
+        }
+        if scene.finished { break }
+    }
+    rec.extra.append(story.sounds.flatMap { $0 })
+    var json = rec.json
+    json["voice"] = story.voice.lines
+    return json
+}
+
+extension DragonStory {
+    /// The grown-up's ✓ as the story passes it on in the boss phase.
+    func grownUpOk(_ b: BossScene) { b.accept() }
+}
+
 // MARK: The art's frames
 
 func frameRow(_ f: SkyFrame?) -> [Double] {
@@ -542,6 +636,9 @@ func frameRow(_ f: SkyFrame?) -> [Double] {
     out["skyShapes"] = sky(layers: false, things: skyThings, width: 1440)
     out["skyBare"] = sky(layers: false, things: nil, width: 1440)
     out["art"] = art()
+    out["bossBare"] = boss(art: nil, finale: nil, dragonSheet: nil, rhonoaSheet: nil)
+    out["bossArt"] = boss(art: bossThings, finale: FinaleThings(atlas("finale-things")), dragonSheet: sheet("boss-dragon"),
+                          rhonoaSheet: sheet("rhonoa"))
     let data = try! JSONSerialization.data(withJSONObject: out)
     try! data.write(to: outURL)
 }

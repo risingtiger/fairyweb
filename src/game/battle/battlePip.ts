@@ -218,6 +218,7 @@ function fightFrame(p: BattlePip): number | null {
 }
 
 const back: Vec2 = { x: 0, y: 0 }
+const turned: Vec2 = { x: 0, y: 0 }
 
 /** His wings on his back, then him. Frame path. */
 export function draw(p: BattlePip, r: Quads.Quads, alpha: number): void {
@@ -261,18 +262,9 @@ function drawFight(
   const wingScale = CloudPip.Tuning.sideWingsScale
   Npc.backPointAlpha(elf, alpha, back)
   if (p.fightBack !== null && SpriteSheet.socket(fight, p.fightBack, f, socketAt)) {
-    // CloudPip.swift's `rotate(_:by:)`, written out.
-    const vx = socketAt.x * Npc.Tuning.scale * elf.facing
-    const vy = socketAt.y * Npc.Tuning.scale
-    if (p.spin === 0) {
-      back.x = px + vx
-      back.y = py + vy
-    } else {
-      const s = Math.sin(p.spin)
-      const c = Math.cos(p.spin)
-      back.x = px + (vx * c - vy * s)
-      back.y = py + (vx * s + vy * c)
-    }
+    CloudPip.rotate(socketAt.x * Npc.Tuning.scale * elf.facing, socketAt.y * Npc.Tuning.scale, p.spin, turned)
+    back.x = px + turned.x
+    back.y = py + turned.y
   }
   if (p.wings !== null && p.pose !== 'tumbling') {
     Quads.spriteScaled(r, p.wings, 0, back.x, back.y, wingScale * fl * elf.facing, wingScale, Color.WHITE, 1,
