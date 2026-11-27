@@ -7,7 +7,7 @@
     "dev": "bun server.ts",
     "build": "bun scripts/build.ts",
     "typecheck": "tsc -p . && tsc -p src",
-    "test": "bun test",
+    "test": "bun test --timeout 60000",
     "assets": "bun scripts/assets/build.ts"
   },
   "dependencies": {

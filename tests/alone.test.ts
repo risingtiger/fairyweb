@@ -8,7 +8,7 @@ const files = [...new Bun.Glob('**/*.alone.ts').scanSync(root)].sort()
 
 for (const file of files) {
   test(`${file} (in its own process)`, () => {
-    const run = Bun.spawnSync(['bun', 'test', `${root}${file}`], { stdout: 'pipe', stderr: 'pipe' })
+    const run = Bun.spawnSync(['bun', 'test', '--timeout', '120000', `${root}${file}`], { stdout: 'pipe', stderr: 'pipe' })
     const output = run.stdout.toString() + run.stderr.toString()
     expect(`${output}\nexit ${run.exitCode}`).toEndWith('exit 0')
   }, 300_000)

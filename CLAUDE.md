@@ -21,4 +21,4 @@ Rules that are easy to forget:
 - All URLs relative (GitHub Pages serves the site from a sub-path). No server state, ever.
 - Binaries go through Git LFS.
 
-Commands: `bun run dev`, `bun run build`, `bun run typecheck`, `bun test`, `bun run assets`.
+Commands: `bun run dev`, `bun run build`, `bun run typecheck`, `bun run test`, `bun run assets`.

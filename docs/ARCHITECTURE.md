@@ -190,7 +190,7 @@ bun install
 bun run dev        # server.ts: rebuilds on change, http://localhost:3000
 bun run build      # dist/
 bun run typecheck  # tsc --noEmit
-bun test
+bun run test       # bun test with a 60 s limit per test
 bun run assets     # only after changing assets-src/
 ```
 

@@ -454,8 +454,7 @@ test('every spec sentence stays inside the orb budget', () => {
 
 // (Until the pool's data is ported, golden.test.ts runs the same check over the pool's sentences
 // read from the Swift source.)
-test.todo('every sentence of the reading pool stays inside the orb budget (needs pool/phrases data, ' +
-  'climbReading/climbSentences finals)', () => {
+test('every sentence of the reading pool stays inside the orb budget', () => {
   const sign = SentenceSign.create()
   let most = 0
   const texts = [...specSentences, ...Phrases.all.flatMap((p) => p.variants), ...ClimbSentences.finals.map((f) => f.text)]

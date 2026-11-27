@@ -21,7 +21,6 @@ import { floatStep } from './floatSteps'
 import { hasColour, logQuads, where } from './quadLog'
 
 const dt = GameLoop.dt
-const NEEDS_SIGN = 'needs SentenceSign, OrbLetter (sign)'
 
 // MARK: Helpers
 
@@ -229,7 +228,7 @@ test(`a caught piece flies 1500 units out from the whoosh point, or straight to 
   expect(GapSentence.tileCount(idle)).toBe(0)
 })
 
-test.todo(`the tray lays its pieces out in a centred row, ${'1.1'} letter heights apart (${NEEDS_SIGN})`, () => {
+test('the tray lays its pieces out in a centred row, 1.1 letter heights apart', () => {
   const d = filling()
   const g = d.g
   const H = GapSentence.Tuning.trayHeight
