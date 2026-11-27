@@ -47,6 +47,7 @@ import * as PhraseSettings from '../../../src/game/pool/phraseSettings'
 import * as Dragons from '../../../src/game/world/dragons'
 import * as HudModel from '../../../src/hud/hudModel'
 import { recordingSound, recordingVoice } from '../quest/harness'
+import { shippedSize } from '../../shippedSize'
 
 const root = `${import.meta.dir}/../../../assets-src`
 const dt = GameLoop.dt
@@ -55,10 +56,9 @@ export type Recording = { rows: number[][]; quads: number[][]; extra: number[][]
 
 const b = (x: boolean): number => (x ? 1 : 0)
 
-/** A PNG's width and height (its IHDR). */
+/** An image's width and height, from the texture the game ships for it (`path` names the master PNG). */
 async function pngSize(path: string): Promise<[number, number]> {
-  const v = new DataView(await Bun.file(`${root}/${path}`).arrayBuffer())
-  return [v.getUint32(16), v.getUint32(20)]
+  return shippedSize(path.replace(/\.png$/, ''))
 }
 
 /** Every sheet decodes over a 2048 × 2048 stand-in texture, as main.swift's. */

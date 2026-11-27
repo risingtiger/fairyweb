@@ -20,7 +20,6 @@
 // 5e-4 × |expected| or 0.01 absolute; counts, flags, frames and modes exactly. Quads are compared
 // float by float (the web renderer stores them as 32-bit floats).
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
 import * as SpriteSheet from '../../../src/engine/anim/spriteSheet'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
 import * as InputState from '../../../src/engine/input/inputState'
@@ -44,6 +43,7 @@ import * as SkyScenery from '../../../src/game/clouds/skyScenery'
 import * as SteppingCloud from '../../../src/game/clouds/steppingCloud'
 import * as TwinkleFairy from '../../../src/game/clouds/twinkleFairy'
 import * as Controls from '../../../src/game/config/controls'
+import { shippedSize } from '../../shippedSize'
 
 type Golden = {
   camera: number[][]
@@ -105,12 +105,8 @@ function frameQuads(): Quads.Quads {
   return r
 }
 
-function pngSize(folder: string, name: string): [number, number] {
-  const png = new DataView(new Uint8Array(readFileSync(`${root}/assets-src/${folder}/${name}.png`)).buffer)
-  return [png.getUint32(16), png.getUint32(20)]
-}
 function texture(folder: string, name: string): Texture.Texture {
-  const [w, h] = pngSize(folder, name)
+  const [w, h] = shippedSize(`${folder}/${name}`)
   return Texture.create(null, name, w, h)
 }
 async function json(path: string): Promise<Assets.Json> {

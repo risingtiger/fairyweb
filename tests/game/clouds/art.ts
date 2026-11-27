@@ -9,11 +9,13 @@ import * as Assets from '../../../src/game/assets'
 import type * as AssetRef from '../../../src/game/world/assetRef'
 import type * as Level from '../../../src/game/world/level'
 
+import { shippedSize } from '../../shippedSize'
+
 const root = `${import.meta.dir}/../../..`
 
 async function texture(folder: string, name: string): Promise<Texture.Texture> {
-  const png = new DataView(await Bun.file(`${root}/assets-src/${folder}/${name}.png`).arrayBuffer())
-  return Texture.create(null, name, png.getUint32(16), png.getUint32(20))
+  const [w, h] = shippedSize(`${folder}/${name}`)
+  return Texture.create(null, name, w, h)
 }
 
 async function json(folder: string, name: string): Promise<Assets.Json> {

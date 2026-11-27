@@ -14,13 +14,15 @@ import * as CloudsArt from '../../../src/game/clouds/cloudsArt'
 import * as SkyAtlas from '../../../src/game/clouds/skyAtlas'
 import * as SkyFrame from '../../../src/game/clouds/skyFrame'
 
+import { shippedSize } from '../../shippedSize'
+
 const root = `${import.meta.dir}/../../..`
 
-/** The shipped atlas `name` with its image's original size (the PNG master's IHDR). */
+/** The shipped atlas `name` with its image's original size (the KTX2's `fairyweb.size`). */
 async function shipped(name: string): Promise<{ atlas: Assets.Atlas; json: SkyAtlas.AtlasFile }> {
-  const png = new DataView(await Bun.file(`${root}/assets-src/sprites/${name}/${name}.png`).arrayBuffer())
+  const [w, h] = shippedSize(`sprites/${name}/${name}`)
   const json = (await Bun.file(`${root}/public/assets/sprites/${name}/${name}.json`).json()) as SkyAtlas.AtlasFile
-  const texture = Texture.create(null, name, png.getUint32(16), png.getUint32(20))
+  const texture = Texture.create(null, name, w, h)
   return { atlas: { texture, json: json as unknown as Assets.Json }, json }
 }
 
