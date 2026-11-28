@@ -1,6 +1,7 @@
 // The headless dragon fights (FairyWingsTests/DragonsTests.swift's `DragonsHarness`): Level 4's
 // fights, or the final dragon, with no art (unless given) and no audio, on a fake clock, with
 // helpers to play it.
+import * as Bundle from '../../../src/engine/core/bundle'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
 import type { Vec2 } from '../../../src/engine/core/math'
 import * as InputState from '../../../src/engine/input/inputState'
@@ -33,6 +34,9 @@ export function dragonsHarness(
   pool: PhraseSettings.PhraseSettings = PhraseSettings.create(false, 1), level: Level.Level = Dragons.dragons(),
   assets: Assets.Assets = Assets.headless(),
 ): DragonsHarness {
+  // No asset index, whatever an earlier test file left installed: no line has a recording, so
+  // every line shows its caption (the final dragon asks the index at load time).
+  Bundle.use('./assets/', {})
   const hud = HudModel.create(PhonicsSettings.create(), pool)
   const sound = recordingSound()
   const voice = recordingVoice()

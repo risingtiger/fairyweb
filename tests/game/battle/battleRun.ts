@@ -2,6 +2,7 @@
 // recorded the same way (rows of state, the quads drawn, and `extra`: particles or gem lists), so
 // golden.test.ts can compare them with golden.json. Keep the two files in step.
 import * as SpriteSheet from '../../../src/engine/anim/spriteSheet'
+import * as Bundle from '../../../src/engine/core/bundle'
 import * as GameLoop from '../../../src/engine/core/gameLoop'
 import { f32, f32Add } from '../../../src/engine/core/math'
 import type { Vec2 } from '../../../src/engine/core/math'
@@ -655,6 +656,8 @@ const bossPoses: BossScene.Pose[] = ['free', 'cheer', 'cast', 'release']
  *  talk, two spells and its finale to the end: main.swift's `boss`, with the real story under it (no
  *  story step runs; the scene, the talk and the dragon step as the story's `update` steps them). */
 export async function boss(withArt: boolean): Promise<Recording> {
+  // No asset index, whatever an earlier test file left installed: main.swift has no recorded lines.
+  Bundle.use('./assets/', {})
   const x = rec()
   const sheets = new Map<string, SpriteSheet.SpriteSheet>()
   const atlases = new Map<string, Assets.Atlas>()
