@@ -71,15 +71,21 @@ describe('Story', () => {
     const view = Story.createQuestView(0, 0, 0)
     const cam: Camera.CameraView = { x: 0, y: 0, width: 1440, height: 1080 }
     const r = Quads.create(null)
-    Bun.gc(true)
-    const before = heapStats().heapCapacity
-    for (let i = 0; i < 50000; i++) {
-      s.beforePlayer(1 / 120)
-      s.cameraTarget(b, out)
-      s.drawWorld(r, cam, 1)
-      Story.setQuestViewCamera(view, cam)
-      Story.phaseName(s)
+    // The least growth over five windows: in a process shared with other test files something
+    // else can add a block to one window; an allocation per step grows every window.
+    const windows: number[] = []
+    for (let w = 0; w < 5; w++) {
+      Bun.gc(true)
+      const before = heapStats().heapCapacity
+      for (let i = 0; i < 50000; i++) {
+        s.beforePlayer(1 / 120)
+        s.cameraTarget(b, out)
+        s.drawWorld(r, cam, 1)
+        Story.setQuestViewCamera(view, cam)
+        Story.phaseName(s)
+      }
+      windows.push(heapStats().heapCapacity - before)
     }
-    expect(heapStats().heapCapacity - before).toBe(0)
+    expect(Math.min(...windows)).toBe(0)
   })
 })

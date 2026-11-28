@@ -121,15 +121,21 @@ describe('VoiceCues', () => {
     const cues = VoiceCues.create(recordingVoice())
     const clock = { now: 0 }
     play(cues, clock, 'read', 1)
-    Bun.gc(true)
-    const before = heapStats().heapCapacity
+    // The least growth over five windows: in a process shared with other test files something
+    // else can add a block to one window; an allocation per step grows every window.
+    const windows: number[] = []
     let t = 1
-    for (let i = 0; i < 20000; i++) {
-      VoiceCues.update(cues, 'read', t, clock.now, null)
-      VoiceCues.speaking(cues)
-      t += GameLoop.dt
-      clock.now += GameLoop.dt
+    for (let w = 0; w < 5; w++) {
+      Bun.gc(true)
+      const before = heapStats().heapCapacity
+      for (let i = 0; i < 20000; i++) {
+        VoiceCues.update(cues, 'read', t, clock.now, null)
+        VoiceCues.speaking(cues)
+        t += GameLoop.dt
+        clock.now += GameLoop.dt
+      }
+      windows.push(heapStats().heapCapacity - before)
     }
-    expect(heapStats().heapCapacity - before).toBe(0)
+    expect(Math.min(...windows)).toBe(0)
   })
 })
