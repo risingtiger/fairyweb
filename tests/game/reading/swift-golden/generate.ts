@@ -108,7 +108,9 @@ function compact(v: unknown, keep: boolean): unknown {
   return v
 }
 const out = compact(await Bun.file(raw).json(), false) as Record<string, unknown>
-await Bun.write(join(here, '..', 'golden.json'), `${JSON.stringify({ input, ...out })}\n`)
+// The golden names the atlas by its path in the repo, not by where this machine keeps the repo.
+const recorded = { ...input, clue: { ...clue, atlasJson: 'public/assets/sprites/meadow-things/meadow-things.json' } }
+await Bun.write(join(here, '..', 'golden.json'), `${JSON.stringify({ input: recorded, ...out })}\n`)
 console.log('wrote tests/game/reading/golden.json')
 
 async function run(cmd: string[]): Promise<void> {

@@ -1,7 +1,7 @@
 # Fidelity notes — things a port can easily get wrong
 
 Measured on the iPad Pro 12.9" simulator (1366 × 1024 pt, 2× pixels) and read from the iOS code
-(`/Users/dave/Code/fairywings`, `docs/ARCHITECTURE.md`, the `Tuning` enums). Points (pt) are
+(`~/Code/fairywings`, `docs/ARCHITECTURE.md`, the `Tuning` enums). Points (pt) are
 screen points at 1366 × 1024, which is exactly the size of the reference JPEGs.
 
 ## Colour, blending and glow

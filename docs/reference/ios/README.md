@@ -5,7 +5,7 @@ Ground truth for the three.js/WebGPU port: screenshots of every level of the nat
 that reach each moment. Read `FIDELITY-NOTES.md` next to this file for the things a port most
 easily gets wrong.
 
-- **Source:** `/Users/dave/Code/fairywings` working tree as of 2026-11-23 (HEAD `11dc59e
+- **Source:** `~/Code/fairywings` working tree as of 2026-11-23 (HEAD `11dc59e
   lev4_finishup` plus uncommitted work), built from a scratch copy with the `FairyWings/App/`
   folder restored from HEAD (see "Build notes" at the end).
 - **Device:** iPad Pro 12.9" (6th gen) simulator, iOS 27, landscape. The simulator renders at
