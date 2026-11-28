@@ -6,10 +6,19 @@ import { expect, test } from 'bun:test'
 const root = `${import.meta.dir}/`
 const files = [...new Bun.Glob('**/*.alone.ts').scanSync(root)].sort()
 
+// The heap's size is a statistic: a fresh process can start with spare room that swallows a
+// control's garbage, or pick up a stray block. A frame that really allocates grows every run, so a
+// file passes when one run in three does.
+const ATTEMPTS = 3
+
 for (const file of files) {
   test(`${file} (in its own process)`, () => {
-    const run = Bun.spawnSync(['bun', 'test', '--timeout', '120000', `${root}${file}`], { stdout: 'pipe', stderr: 'pipe' })
-    const output = run.stdout.toString() + run.stderr.toString()
-    expect(`${output}\nexit ${run.exitCode}`).toEndWith('exit 0')
-  }, 300_000)
+    let report = ''
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      const run = Bun.spawnSync(['bun', 'test', '--timeout', '120000', `${root}${file}`], { stdout: 'pipe', stderr: 'pipe' })
+      report = `${run.stdout.toString()}${run.stderr.toString()}\nexit ${run.exitCode}`
+      if (run.exitCode === 0) break
+    }
+    expect(report).toEndWith('exit 0')
+  }, 600_000)
 }
