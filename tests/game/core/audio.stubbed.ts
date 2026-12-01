@@ -36,6 +36,7 @@ const GameAudio = await import('../../../src/game/gameAudio')
 const AudioMix = await import('../../../src/game/config/audioMix')
 const CastleTalk = await import('../../../src/game/clouds/castleTalk')
 const BattleTalk = await import('../../../src/game/battle/battleTalk')
+const GardenTalk = await import('../../../src/game/garden/gardenTalk')
 
 test('boot: the music player and the voice queue made with AudioMix\'s settings', () => {
   GameAudio.create()
@@ -44,16 +45,19 @@ test('boot: the music player and the voice queue made with AudioMix\'s settings'
   expect(calls[2]!.slice(1)).toEqual([AudioMix.Voice.folder])
 })
 
-test('loadVoice preloads every line of the game — the elf\'s and Crystal\'s, the castle\'s, the fights\' — and reads the playlist', async () => {
+test('loadVoice preloads every line of the game — the elf\'s and Crystal\'s, the castle\'s, the fights\' and the garden\'s — and reads the playlist', async () => {
   const audio = GameAudio.create()
   calls.length = 0
   await GameAudio.loadVoice(audio)
-  const lines = [...AudioMix.Voice.all, ...CastleTalk.all, ...BattleTalk.all].map((l) => l.file)
+  const lines = [...AudioMix.Voice.all, ...CastleTalk.all, ...BattleTalk.all, ...GardenTalk.all].map((l) => l.file)
   expect(calls.map((c) => c[0])).toEqual(['voice.preload', 'music.load'])
   expect(calls[0]![1]).toEqual(lines)
-  expect((calls[0]![1] as string[]).length).toBe(AudioMix.Voice.all.length + CastleTalk.all.length + BattleTalk.all.length)
+  expect((calls[0]![1] as string[]).length).toBe(
+    AudioMix.Voice.all.length + CastleTalk.all.length + BattleTalk.all.length + GardenTalk.all.length,
+  )
   expect(lines).toContain('elf-hello-crystal')
   expect(lines).toContain(CastleTalk.helloFile)
+  expect(lines).toContain(GardenTalk.opening[0]!.file)
 })
 
 test('loadSounds makes the bank once from sounds.json and AudioMix\'s levels; start and update in the Swift\'s order', async () => {

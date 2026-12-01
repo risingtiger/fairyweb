@@ -45,8 +45,9 @@ describe('the phrases', () => {
     expect(Phrases.newOnes.length).toBe(10)
     expect(Phrases.newerOnes.length).toBe(12)
     expect(Phrases.newestOnes.length).toBe(12)
+    expect(Phrases.secondGradeOnes.length).toBe(10)
     expect(Phrases.all.map((p) => p.id)).toEqual([...Phrases.toys, ...Phrases.perches, ...Phrases.sights, ...Phrases.newOnes,
-      ...Phrases.newerOnes, ...Phrases.newestOnes].map((p) => p.id))
+      ...Phrases.newerOnes, ...Phrases.newestOnes, ...Phrases.secondGradeOnes].map((p) => p.id))
     const added = ['a-fox-howls-at-the-moon', 'the-rabbit-jumps-over-the-moon', 'a-purple-truck-drives-to-the-flower',
       'a-pink-flower-spins-to-the-owl', 'a-blue-car-zooms-to-the-moon', 'a-glass-of-milk', 'a-cow-on-a-box',
       'the-elephant-stomps-on-a-box', 'the-mama-tiger-and-a-baby-tiger', 'the-dancing-doll-on-top-the-box']
@@ -61,9 +62,38 @@ describe('the phrases', () => {
       'a-bee-buzzes-around-the-pink-flower', 'the-king-sings-to-the-queen', 'the-whale-sprays-water',
       'a-pink-cupcake-on-a-plate', 'a-sheep-plays-in-the-hay', 'a-turtle-twirls-on-a-stone']
     expect(Phrases.newestOnes.map((p) => p.id)).toEqual(newest)
-    expect(Phrases.all.slice(-12).map((p) => p.id), 'the newest come last').toEqual(newest)
-    for (const id of [...added, ...newer, ...newest]) expect(Phrases.phrase(id)?.id, `${id} is in the pool`).toBe(id)
+    const secondGrade = ['a-bright-rainbow-over-a-castle', 'a-rabbit-eats-a-crunchy-carrot',
+      'a-purple-butterfly-on-a-mushroom', 'a-happy-penguin-on-an-iceberg', 'a-shiny-crown-on-a-red-pillow',
+      'a-clever-dolphin-leaps-over-a-wave', 'a-fluffy-squirrel-holds-an-acorn', 'a-striped-zebra-trots-across-a-bridge',
+      'a-cozy-campfire-glows-near-a-tent', 'a-glowing-lantern-hangs-from-a-branch']
+    expect(Phrases.secondGradeOnes.map((p) => p.id)).toEqual(secondGrade)
+    expect(Phrases.all.slice(-10).map((p) => p.id), 'the second-grade ones come last').toEqual(secondGrade)
+    for (const id of [...added, ...newer, ...newest, ...secondGrade]) expect(Phrases.phrase(id)?.id, `${id} is in the pool`).toBe(id)
     expect(Phrases.phrase('no-such-phrase')).toBeNull()
+  })
+
+  test('secondGradeOnes: 10 beginning-of-2nd-grade phrases with valid variants, decoys, difficulty 6..8, and GapRules marks', () => {
+    expect(Phrases.secondGradeOnes.length).toBe(10)
+    for (const p of Phrases.secondGradeOnes) {
+      expect(p.difficulty, p.id).toBeGreaterThanOrEqual(6)
+      expect(p.difficulty, p.id).toBeLessThanOrEqual(8)
+      expect(p.variants.length, p.id).toBe(2)
+      expect(new Set(p.variants).size, p.id).toBe(2)
+      expect(p.decoys.length, p.id).toBe(2)
+      for (const d of p.decoys) expect(SkySight.differences(d, p.picture), p.id).toBe(1)
+      for (const variant of p.variants) {
+        for (const word of variant.split(' ').filter((w) => w !== '')) {
+          const key = letters(word).toLowerCase()
+          const ways = PhraseWords.marks.get(key)
+          expect(ways, `${variant}: "${key}" is marked`).not.toBeUndefined()
+          for (const way of ways ?? []) {
+            const m = MarkedSentence.create(way)
+            expect(m.words, `${way} spells ${key}`).toEqual([key])
+            for (const piece of m.pieces) expect(GapRules.problemsIn(piece, key, way), way).toEqual([])
+          }
+        }
+      }
+    }
   })
 
   test('every phrase has at least two different word orders', () => {

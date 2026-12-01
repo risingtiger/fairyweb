@@ -18,6 +18,7 @@ import * as Meadow from '../../src/game/world/meadow'
 import * as Tree from '../../src/game/world/tree'
 import * as Clouds from '../../src/game/world/clouds'
 import * as Dragons from '../../src/game/world/dragons'
+import * as Garden from '../../src/game/world/garden'
 import * as AutoFiller from '../../src/app/autoFiller'
 import * as Autopilots from '../../src/app/autopilots'
 import * as FinaleAutopilot from '../../src/app/finaleAutopilot'
@@ -103,6 +104,12 @@ describe('Autopilots', () => {
     expect(Autopilots.make(Dragons.dragons(), false)).not.toBeNull()
     expect(Autopilots.make(Dragons.dragonBoss(), true)).not.toBeNull()
     expect(log).toEqual(['[autopilot] on (the dragon fights)', '[autopilot] on (the dragon fights) (pausing at beats)'])
+  })
+
+  test('the castle gardens level has GardenAutopilot', () => {
+    expect(Autopilots.make(Garden.garden(), false)).not.toBeNull()
+    expect(Autopilots.make(Garden.garden(), true)).not.toBeNull()
+    expect(log).toEqual(['[autopilot] on (the castle gardens)', '[autopilot] on (the castle gardens) (pausing at beats)'])
   })
 })
 

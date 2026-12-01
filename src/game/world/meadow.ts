@@ -85,6 +85,7 @@ function makeMeadow(): Level.Level {
       AssetRef.optional(CloudsArt.things, CloudsArt.folder(CloudsArt.things)),
       // The reading pool's pictures (the toys are above).
       AssetRef.optional(SkySightArt.atlas, CloudsArt.folder(SkySightArt.atlas)),
+      AssetRef.optional(SkySightArt.atlasExtra, CloudsArt.folder(SkySightArt.atlasExtra)),
     ],
   })
 }

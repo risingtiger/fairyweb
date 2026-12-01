@@ -225,14 +225,18 @@ test('the menus: a level, a difficulty', () => {
 })
 
 test('the pool windows\' buttons', () => {
-  find('hud-phrase-table').querySelectorAll('.hud-pill')[0]!.click()
+  const tablePills = find('hud-phrase-table').querySelectorAll('.hud-pill')
+  tablePills[0]!.click() // Reset all
+  tablePills[1]!.click() // Check all
+  tablePills[2]!.click() // Uncheck all
   find('hud-phrase-table').querySelectorAll('.hud-round')[0]!.click()
   const sounds = find('hud-sounds-panel')
   sounds.querySelectorAll('.hud-pill')[0]!.click()
   sounds.querySelectorAll('.hud-pill')[1]!.click()
   sounds.querySelectorAll('.hud-round')[0]!.click()
   expect(calls.map((c) => [c[0], c[1].map((a) => (a instanceof Set ? [...a] : a))])).toEqual([
-    ['resetPhrases', []], ['closePhrases', []], ['setSounds', [null]], ['setSounds', [[]]], ['closeSounds', []],
+    ['resetPhrases', []], ['setAllUsed', [true]], ['setAllUsed', [false]], ['closePhrases', []],
+    ['setSounds', [null]], ['setSounds', [[]]], ['closeSounds', []],
   ])
 })
 

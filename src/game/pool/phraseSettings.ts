@@ -184,6 +184,19 @@ export function setUsed(s: PhraseSettings, on: boolean, id: string): void {
   change(writable(s), id, e)
 }
 
+/** Switches every phrase in `ids` on or off at once, keeping each phrase's weight and difficulty. */
+export function setAllUsed(s: PhraseSettings, on: boolean, ids: readonly string[]): void {
+  const w = writable(s)
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i]!
+    const e = entry(s, id)
+    e.used = on
+    if (isDefault(e)) w.entries.delete(id)
+    else w.entries.set(id, e)
+  }
+  saveEntries(w)
+}
+
 /** Every phrase back to the pool's own weight, rating and on. */
 export function resetPhrases(s: PhraseSettings): void {
   const w = writable(s)

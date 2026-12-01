@@ -4,6 +4,7 @@ import * as Bundle from '../core/bundle'
 import { approach } from '../core/math'
 import * as AudioMixer from './audioMixer'
 import * as MusicPlayer from './musicPlayer'
+import * as SpeechVoice from './speechVoice'
 
 /**
  * The elf's voice-over (spec 12.4): one line at a time, in the order asked for, on the voice bus
@@ -18,6 +19,10 @@ export type VoiceQueue = {
   mixer: AudioMixer.AudioMixer
   /** Ducked while talking (optional). */
   music: MusicPlayer.MusicPlayer | null
+  /** Optional text-to-speech fallback for lines with no recorded audio. */
+  speech: SpeechVoice.SpeechVoice | null
+  /** True while the active line is spoken via `speech` rather than a decoded buffer. */
+  speechActive: boolean
   /** True while a line plays. */
   isTalking: boolean
   /** The line playing now. */
@@ -52,6 +57,8 @@ export const Tuning = {
    * smoothing time constants, so the smoothed gain is at 0.7 % when the sound stops.
    */
   stopDelay: AudioMixer.Tuning.smoothing * 5,
+  /** Safety timeout for a synthesized speech line in case the browser drops `onend`, seconds. */
+  speechTimeout: 12,
 } as const
 
 export function create(
@@ -62,6 +69,8 @@ export function create(
   return {
     mixer,
     music,
+    speech: null,
+    speechActive: false,
     isTalking: false,
     currentLine: null,
     source: null,
@@ -77,6 +86,17 @@ export function create(
     volume: 1,
     subdirectory,
   }
+}
+
+/** Attaches (or removes) the text-to-speech fallback used when a line has no audio file. */
+export function setSpeech(voice: VoiceQueue, speech: SpeechVoice.SpeechVoice | null): void {
+  if (voice.speechActive && voice.speech !== null && voice.speech !== speech) {
+    SpeechVoice.cancel(voice.speech)
+    voice.speechActive = false
+    voice.remaining = 0
+    endLine(voice)
+  }
+  voice.speech = speech
 }
 
 /**
@@ -106,9 +126,11 @@ async function loadLine(voice: VoiceQueue, name: string): Promise<void> {
  * loading now and plays once it has.
  */
 export function say(voice: VoiceQueue, name: string, now: number): void {
-  if (!voice.lines.has(name)) void preload(voice, [name])
-  const known = voice.lines.has(name) || voice.loading.has(name)
-  if (!known || voice.queueCount >= Tuning.queueCapacity) return
+  const stem = `${voice.subdirectory}/${name}`
+  if (!voice.lines.has(name) && Bundle.hasAudio(stem)) void preload(voice, [name])
+  const hasAudio = voice.lines.has(name) || voice.loading.has(name)
+  const hasSpeech = voice.speech !== null && SpeechVoice.hasScript(voice.speech, name)
+  if ((!hasAudio && !hasSpeech) || voice.queueCount >= Tuning.queueCapacity) return
   const slot = (voice.queueHead + voice.queueCount) % Tuning.queueCapacity
   voice.queueNames[slot] = name
   voice.queueAts[slot] = now
@@ -118,6 +140,14 @@ export function say(voice: VoiceQueue, name: string, now: number): void {
 /** Stops the current line (with a tiny fade) and drops everything queued. */
 export function skip(voice: VoiceQueue): void {
   voice.queueCount = 0
+  if (voice.speechActive) {
+    if (voice.speech !== null) SpeechVoice.cancel(voice.speech)
+    voice.speechActive = false
+    voice.fading = false
+    voice.remaining = 0
+    endLine(voice)
+    return
+  }
   if (voice.isTalking) voice.fading = true
 }
 
@@ -129,7 +159,13 @@ export function update(voice: VoiceQueue, dt: number, now: number): void {
   }
   if (voice.isTalking) {
     if (voice.mixer.isRunning) voice.remaining -= dt
-    if (voice.remaining <= 0) endLine(voice)
+    if (voice.remaining <= 0) {
+      if (voice.speechActive) {
+        if (voice.speech !== null) SpeechVoice.cancel(voice.speech)
+        voice.speechActive = false
+      }
+      endLine(voice)
+    }
   }
   if (!voice.isTalking) startNext(voice, now)
 }
@@ -159,19 +195,51 @@ function endLine(voice: VoiceQueue): void {
 }
 
 function startNext(voice: VoiceQueue, now: number): void {
-  if (!voice.mixer.isRunning) return
+  if (!voice.mixer.isRunning || voice.queueCount === 0) return
   while (voice.queueCount > 0) {
     const name = voice.queueNames[voice.queueHead]
-    const buffer = voice.lines.get(name)
+    const buffer = voice.lines.get(name) ?? null
     const stale = now - voice.queueAts[voice.queueHead] > Tuning.staleAfter
     // Still downloading: wait for it (it can still go stale).
-    if (buffer === undefined && !stale && voice.loading.has(name)) return
+    if (buffer === null && !stale && voice.loading.has(name)) return
     voice.queueHead = (voice.queueHead + 1) % Tuning.queueCapacity
     voice.queueCount -= 1
-    if (stale || buffer === undefined) continue
-    startLine(voice, name, buffer)
-    return
+    if (stale) continue
+    if (buffer !== null) {
+      startLine(voice, name, buffer)
+      return
+    }
+    if (voice.speech !== null && SpeechVoice.hasScript(voice.speech, name)) {
+      if (startSpeech(voice, name)) return
+    }
   }
+  if (!voice.isTalking && voice.music !== null) MusicPlayer.setDucked(voice.music, false)
+}
+
+function startSpeech(voice: VoiceQueue, name: string): boolean {
+  const speech = voice.speech
+  if (speech === null) return false
+  voice.isTalking = true
+  voice.speechActive = true
+  voice.currentLine = name
+  voice.remaining = Tuning.speechTimeout
+  const started = SpeechVoice.speak(speech, name, () => speechEnded(voice, name))
+  if (!started) {
+    voice.isTalking = false
+    voice.speechActive = false
+    voice.currentLine = null
+    voice.remaining = 0
+    return false
+  }
+  if (voice.speechActive && voice.music !== null) MusicPlayer.setDucked(voice.music, true)
+  return true
+}
+
+function speechEnded(voice: VoiceQueue, name: string): void {
+  if (!voice.speechActive || voice.currentLine !== name) return
+  voice.speechActive = false
+  voice.remaining = 0
+  endLine(voice)
 }
 
 /**
@@ -195,6 +263,7 @@ function startLine(voice: VoiceQueue, name: string, buffer: AudioMixer.Buffer): 
   voice.level = AudioMixer.smoothed(level.gain, 1)
   voice.volume = 1
   voice.remaining = buffer.duration
+  voice.speechActive = false
   voice.isTalking = true
   voice.currentLine = name
   if (voice.music !== null) MusicPlayer.setDucked(voice.music, true)

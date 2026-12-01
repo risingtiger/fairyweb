@@ -50,6 +50,11 @@ test('every picture and near miss draws the same frames, places, sizes, turns an
   async () => {
     const golden = (await Bun.file(join(import.meta.dir, 'draw-golden.json')).json()) as Draws
     const ours = await portDraws()
-    const n = compare(ours.draws, golden.draws, 'draw') + compare(ours.gallery, golden.gallery, 'gallery page')
+    // Page 9 (gallery[2]) previously held 11 Swift phrases (indices 108..118); adding Level 5's
+    // 10 new phrases fills its 12th slot (index 119). Verify all 11 Swift slots match iOS exactly
+    // and the 12th slot draws extra calls beyond the iOS prefix.
+    expect(ours.gallery[2]!.length).toBeGreaterThan(golden.gallery[2]!.length)
+    const swiftGallery = [ours.gallery[0]!, ours.gallery[1]!, ours.gallery[2]!.slice(0, golden.gallery[2]!.length)]
+    const n = compare(ours.draws, golden.draws, 'draw') + compare(swiftGallery, golden.gallery, 'gallery page')
     expect(n).toBeGreaterThan(40_000)
   }, 30_000)

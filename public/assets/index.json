@@ -120,6 +120,26 @@
       "bytes": 292292,
       "hash": "3bf550427599a255"
     },
+    "scenes/garden/garden-castle.ktx2": {
+      "bytes": 1041459,
+      "hash": "d1ab8b7d21ea8cbd"
+    },
+    "scenes/garden/garden-ground.ktx2": {
+      "bytes": 916104,
+      "hash": "1f67b85218ce29c9"
+    },
+    "scenes/garden/garden-hedges.ktx2": {
+      "bytes": 874738,
+      "hash": "27c88fc4a391693c"
+    },
+    "scenes/garden/garden-sky.ktx2": {
+      "bytes": 1070384,
+      "hash": "bfb22eddd6bbe700"
+    },
+    "scenes/garden/garden-spires.ktx2": {
+      "bytes": 677428,
+      "hash": "0ee0a01a9cb6af3a"
+    },
     "scenes/meadow/forest.ktx2": {
       "bytes": 1375617,
       "hash": "2a984b484c1fae77"
@@ -552,6 +572,14 @@
       "bytes": 1894030,
       "hash": "11010cb3fa5e8a44"
     },
+    "sprites/garden-things/garden-things.json": {
+      "bytes": 3020,
+      "hash": "589a1fc970d2f392"
+    },
+    "sprites/garden-things/garden-things.ktx2": {
+      "bytes": 855607,
+      "hash": "c977bca30053a84f"
+    },
     "sprites/hud/icon-catch.png": {
       "bytes": 11919,
       "hash": "250cdb40a9fb0325"
@@ -648,6 +676,14 @@
       "bytes": 190029,
       "hash": "41fbddcca697c3b7"
     },
+    "sprites/rhonoa-eat/rhonoa-eat.json": {
+      "bytes": 728,
+      "hash": "9163e69d13703ed0"
+    },
+    "sprites/rhonoa-eat/rhonoa-eat.ktx2": {
+      "bytes": 130985,
+      "hash": "4d79cf0ec556acfe"
+    },
     "sprites/rhonoa/rhonoa.json": {
       "bytes": 6806,
       "hash": "5cce2085733cf4fc"
@@ -655,6 +691,14 @@
     "sprites/rhonoa/rhonoa.ktx2": {
       "bytes": 2186731,
       "hash": "5904841093c99006"
+    },
+    "sprites/sky-sights-2/sky-sights-2.json": {
+      "bytes": 3850,
+      "hash": "2780b157c8cde0e8"
+    },
+    "sprites/sky-sights-2/sky-sights-2.ktx2": {
+      "bytes": 2613714,
+      "hash": "a30658efea20bac9"
     },
     "sprites/sky-sights/sky-sights.json": {
       "bytes": 18147,
@@ -747,6 +791,22 @@
     "voice/crystal-castle-friends.mp3": {
       "bytes": 36406,
       "hash": "2ce1c9c5757c8896"
+    },
+    "voice/crystal-garden-brought-basket.mp3": {
+      "bytes": 104533,
+      "hash": "a0e22db9b2a34040"
+    },
+    "voice/crystal-garden-flying-fun.mp3": {
+      "bytes": 77366,
+      "hash": "ca6ef932a97e99c8"
+    },
+    "voice/crystal-garden-golden-carrot.mp3": {
+      "bytes": 118326,
+      "hash": "796289fd529bbe58"
+    },
+    "voice/crystal-garden-got-you.mp3": {
+      "bytes": 60648,
+      "hash": "0f523da133963df2"
     },
     "voice/crystal-intro-accept.mp3": {
       "bytes": 44347,
@@ -860,9 +920,57 @@
       "bytes": 23867,
       "hash": "f45fd65a10227f9d"
     },
+    "voice/everyone-garden-hooray.mp3": {
+      "bytes": 30972,
+      "hash": "b35c3518b9dacf79"
+    },
+    "voice/pip-garden-basket-heavy.mp3": {
+      "bytes": 99100,
+      "hash": "ae35c8c00b0cb999"
+    },
+    "voice/pip-garden-dragon-moon.mp3": {
+      "bytes": 60648,
+      "hash": "5178f9b06d5aa36e"
+    },
+    "voice/pip-garden-first-carrot.mp3": {
+      "bytes": 72350,
+      "hash": "cc05a494e9f6e415"
+    },
+    "voice/pip-garden-found-all.mp3": {
+      "bytes": 71097,
+      "hash": "6cf86f5c484ef67d"
+    },
+    "voice/pip-garden-read-words.mp3": {
+      "bytes": 100354,
+      "hash": "708fa0be2c262e82"
+    },
+    "voice/pip-garden-what-a-day.mp3": {
+      "bytes": 61901,
+      "hash": "d9a9bdc4189185cf"
+    },
     "voice/rhonoa-boss-kick-dragon.mp3": {
       "bytes": 51870,
       "hash": "e828a5054e901d23"
+    },
+    "voice/rhonoa-garden-crunchier.mp3": {
+      "bytes": 109549,
+      "hash": "35313422ca64b740"
+    },
+    "voice/rhonoa-garden-hungry-carrots.mp3": {
+      "bytes": 85307,
+      "hash": "df84011b22f4391f"
+    },
+    "voice/rhonoa-garden-magic-full.mp3": {
+      "bytes": 148001,
+      "hash": "d5fe9442dcbfced9"
+    },
+    "voice/rhonoa-garden-smell-them.mp3": {
+      "bytes": 58140,
+      "hash": "9ee797c4897c1de7"
+    },
+    "voice/rhonoa-garden-so-delicious.mp3": {
+      "bytes": 77366,
+      "hash": "2504517ee3a8f61b"
     },
     "voice/twinkle-boss-cant-believe-it.mp3": {
       "bytes": 78620,
@@ -895,6 +1003,26 @@
     "voice/twinkle-fight-dragons.mp3": {
       "bytes": 71097,
       "hash": "79a09cbe170e43c1"
+    },
+    "voice/twinkle-garden-best-team.mp3": {
+      "bytes": 50617,
+      "hash": "c9e394d4651dfe8c"
+    },
+    "voice/twinkle-garden-bring-back.mp3": {
+      "bytes": 109549,
+      "hash": "8c60b95646d0d4c4"
+    },
+    "voice/twinkle-garden-magic-carrots.mp3": {
+      "bytes": 150509,
+      "hash": "0542198876e8fbc7"
+    },
+    "voice/twinkle-garden-peaceful.mp3": {
+      "bytes": 97846,
+      "hash": "134c310e028495cf"
+    },
+    "voice/twinkle-garden-pink-rooftops.mp3": {
+      "bytes": 94084,
+      "hash": "9ceec645e0a40f73"
     }
   }
 }

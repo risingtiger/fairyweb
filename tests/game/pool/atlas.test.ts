@@ -17,13 +17,15 @@ const frames = async (atlas: string) =>
 const source = (file: string) => Bun.file(join(root, 'src/game/pool', file)).text()
 const all = (text: string, re: RegExp) => [...text.matchAll(re)].map((m) => m[1])
 
-test('the frames SkySightArt looks up are all in the shipped sky-sights atlas', async () => {
+test('the frames SkySightArt looks up are all in the shipped sky-sights atlases', async () => {
   const sky = await frames('sky-sights')
+  const extra = await frames('sky-sights-2')
   const art = await source('skySightArt.ts')
   const looked = all(art, /SkyAtlas\.frame\(sky, '([^']+)'\)/g)
   expect(looked.length).toBe(21)
-  expect(SkySightArt.moreFrames.length).toBe(68)
-  for (const name of [...looked, ...SkySightArt.moreFrames]) expect(sky.has(name), name).toBe(true)
+  expect(SkySightArt.moreFrames.length).toBe(88)
+  for (const name of looked) expect(sky.has(name), name).toBe(true)
+  for (const name of SkySightArt.moreFrames) expect(sky.has(name) || extra.has(name), name).toBe(true)
 })
 
 test('every frame the figures paint is one of moreFrames (and so in the atlas)', async () => {

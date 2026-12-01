@@ -112,7 +112,7 @@ export function brushPut(
   const pose = b.pose
   const p = SkySightsFigures.place(pose, u, v, placed)
   const w = width * pose.kx * (pose.flip ? -1 : 1)
-  CloudsArt.atlasPart(b.r, b.art.texture, f, b.x + p.x * b.s, b.y + p.y * b.s, w * b.s,
+  CloudsArt.atlasPart(b.r, SkySightArt.textureOf(b.art, f), f, b.x + p.x * b.s, b.y + p.y * b.s, w * b.s,
     width * f.span.y / f.span.x * pose.ky * b.s, SkySightsFigures.angle(pose, rot), Color.WHITE, b.a, 0, paint, 1, lightness)
   if (mark !== null) MeadowArt.markPoint(f, u, v, width, null, rot, mark)
 }

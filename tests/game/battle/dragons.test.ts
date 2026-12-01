@@ -101,7 +101,7 @@ describe('DragonsTests', () => {
   test('the dragon fights follow the castle as more of Level 4', () => {
     expect(LevelRegistry.next(LevelRegistry.level('castle') as never)?.id).toBe('dragons')
     expect(LevelRegistry.title(Dragons.dragons())).toBe('Level 4: The dragon fights')
-    expect(LevelRegistry.next(Dragons.dragons())).toBeNull()
+    expect(LevelRegistry.next(Dragons.dragons())?.id).toBe('garden')
   })
 
   test('it opens from white with the dragon on the right and the three on the left', () => {
@@ -717,7 +717,7 @@ describe('BossSceneTests', () => {
   })
 
   test("the shortcut is in the grown-ups' list but not play order", () => {
-    expect(LevelRegistry.next(Dragons.dragons())).toBeNull() // the fights' own story carries on into it
+    expect(LevelRegistry.next(Dragons.dragons())?.id).toBe('garden') // Level 5 follows after the final dragon
     expect(LevelRegistry.level('dragonBoss')?.story).toBe('dragonBoss')
     expect(LevelRegistry.title(Dragons.dragonBoss())).toBe('Level 4: The final dragon')
     expect(LevelRegistry.all().some((l) => l.id === 'dragonBoss')).toBe(false)

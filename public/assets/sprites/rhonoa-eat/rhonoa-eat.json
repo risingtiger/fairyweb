@@ -1,0 +1,55 @@
+{
+  "image": "rhonoa-eat.png",
+  "cell": {
+    "w": 640,
+    "h": 640
+  },
+  "pivot": {
+    "x": 320,
+    "y": 320
+  },
+  "frames": {
+    "eat-1": {
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 640,
+      "sockets": {
+        "ground": [
+          0,
+          157
+        ],
+        "horn": [
+          137,
+          -145
+        ]
+      }
+    },
+    "eat-2": {
+      "x": 640,
+      "y": 0,
+      "w": 640,
+      "h": 640,
+      "sockets": {
+        "ground": [
+          0,
+          157
+        ],
+        "horn": [
+          153,
+          -196
+        ]
+      }
+    }
+  },
+  "animations": {
+    "eat": {
+      "frames": [
+        "eat-1",
+        "eat-2"
+      ],
+      "fps": 4,
+      "loop": true
+    }
+  }
+}

@@ -51,6 +51,11 @@ type Golden = {
 }
 const golden = (await Bun.file(`${import.meta.dir}/golden.json`).json()) as Golden
 
+/** The Swift iOS baseline pool (the 119 phrases golden.json was generated from). */
+const swiftPhrases: readonly Phrase.Phrase[] = [
+  ...Phrases.toys, ...Phrases.perches, ...Phrases.sights, ...Phrases.newOnes, ...Phrases.newerOnes, ...Phrases.newestOnes,
+]
+
 const piece = (p: MarkedSentence.GapPiece) => `${p.word}:${p.first}:${p.text}`
 const pieces = (ps: readonly MarkedSentence.GapPiece[]) => ps.map(piece).join(' ')
 const choiceCode = (c: PhraseChoice.PhraseChoice) => `${c.phrase.id}|${c.variant}|${pieces(c.pieces)}`
@@ -89,8 +94,8 @@ describe('the phrases match the Swift', () => {
     expect({ toys: Phrases.toys.length, perches: Phrases.perches.length, sights: Phrases.sights.length,
       newOnes: Phrases.newOnes.length, newerOnes: Phrases.newerOnes.length, newestOnes: Phrases.newestOnes.length })
       .toEqual(golden.tables as never)
-    expect(Phrases.all.length).toBe(golden.phrases.length)
-    Phrases.all.forEach((p, i) => {
+    expect(swiftPhrases.length).toBe(golden.phrases.length)
+    swiftPhrases.forEach((p, i) => {
       const g = golden.phrases[i]
       expect({ id: p.id, variants: p.variants, difficulty: p.difficulty, hint: p.hint, picture: sightCode(p.picture),
         decoys: p.decoys.map(sightCode), differences: p.decoys.map((d) => SkySight.differences(d, p.picture)) }).toEqual(g)
@@ -98,7 +103,7 @@ describe('the phrases match the Swift', () => {
   })
 
   test('pictures against other pictures', () => {
-    const all = Phrases.all
+    const all = swiftPhrases
     expect(all.map((p, i) => SkySight.differences(p.picture, all[(i + 1) % all.length].picture))).toEqual(golden.crossDifferences)
   })
 
@@ -115,8 +120,10 @@ describe('the phrases match the Swift', () => {
 
 describe('the words match the Swift', () => {
   test('every word and its marked ways', () => {
-    expect(Object.fromEntries([...PhraseWords.marks].map(([w, ways]) => [w, [...ways]]))).toEqual(golden.marks)
-    expect(PhraseWords.marks.size).toBe(Object.keys(golden.marks).length)
+    const swiftMarks = Object.fromEntries(
+      Object.keys(golden.marks).filter((w) => PhraseWords.marks.has(w)).map((w) => [w, [...(PhraseWords.marks.get(w) ?? [])]]),
+    )
+    expect(swiftMarks).toEqual(golden.marks)
   })
 
   test('each word\'s sounds, the grown-up\'s list, every word order\'s candidates', () => {
@@ -124,7 +131,7 @@ describe('the words match the Swift', () => {
       expect(PhraseWords.sounds(w).map((s) => `${s.first}:${s.text}`), w).toEqual(sounds)
     }
     expect([...PhraseWords.allSounds]).toEqual(golden.allSounds)
-    for (const p of Phrases.all) {
+    for (const p of swiftPhrases) {
       p.variants.forEach((v, n) => expect(pieces(PhraseWords.candidates(Phrase.words(p, n))), v).toEqual(golden.candidates[v]))
     }
   })
@@ -133,7 +140,7 @@ describe('the words match the Swift', () => {
     for (const [seed, list] of Object.entries(golden.pieces)) {
       const rng = Rng.create(Number(seed))
       const ours: string[] = []
-      for (const p of Phrases.all) {
+      for (const p of swiftPhrases) {
         p.variants.forEach((_, v) => {
           for (const count of [PhrasePool.fewGaps, PhrasePool.moreGaps, closed(2, 2)]) {
             ours.push(pieces(PhraseWords.pieces(Phrase.words(p, v), count, null, rng)))
@@ -149,7 +156,7 @@ describe('the words match the Swift', () => {
       const rng = Rng.create(Number(seed))
       const ours: string[] = []
       for (const set of golden.soundSets) {
-        for (const p of Phrases.all) {
+        for (const p of swiftPhrases) {
           p.variants.forEach((_, v) => ours.push(pieces(PhraseWords.pieces(Phrase.words(p, v), closed(2, 2), new Set(set), rng))))
         }
       }
@@ -186,7 +193,12 @@ describe('the picking matches the Swift', () => {
       picks[`${name} recent`] = [...s.recent]
     }
     const pick = (n: number, s: PhraseSettings.PhraseSettings, mode: PhonicsSettings.ReadingMode, gaps: ClosedRange.ClosedRange) =>
-      PhrasePool.pick(n, s, mode, gaps)
+      PhrasePool.pick(n, s, mode, gaps, swiftPhrases)
+    const pickOne = (s: PhraseSettings.PhraseSettings, mode: PhonicsSettings.ReadingMode, gaps: ClosedRange.ClosedRange,
+      avoiding: ReadonlySet<string> = new Set()) => PhrasePool.pickOne(s, mode, gaps, avoiding, swiftPhrases)
+    const refresh = (c: PhraseChoice.PhraseChoice, s: PhraseSettings.PhraseSettings, mode: PhonicsSettings.ReadingMode,
+      gaps: ClosedRange.ClosedRange, avoiding: ReadonlySet<string> = new Set()) =>
+      PhrasePool.refresh(c, s, mode, gaps, avoiding, swiftPhrases)
     for (let seed = 1; seed <= 12; seed++) {
       const s = PhraseSettings.create(false, seed)
       record(`seed ${seed}`, s, pick(6, s, 'wholeSentence', few))
@@ -206,10 +218,10 @@ describe('the picking matches the Swift', () => {
     }
     {
       const s = PhraseSettings.create(false, 11)
-      PhraseSettings.setWeight(s, 10, Phrases.all[10].id)
-      PhraseSettings.setWeight(s, -10, Phrases.all[20].id)
-      PhraseSettings.setWeight(s, 4, Phrases.all[30].id)
-      for (let i = 0; i < 40; i++) record('weights', s, [PhrasePool.pickOne(s, 'wholeSentence', few)])
+      PhraseSettings.setWeight(s, 10, swiftPhrases[10].id)
+      PhraseSettings.setWeight(s, -10, swiftPhrases[20].id)
+      PhraseSettings.setWeight(s, 4, swiftPhrases[30].id)
+      for (let i = 0; i < 40; i++) record('weights', s, [pickOne(s, 'wholeSentence', few)])
     }
     {
       const s = PhraseSettings.create(false, 2)
@@ -226,9 +238,9 @@ describe('the picking matches the Swift', () => {
     }
     {
       const off = PhraseSettings.create(false, 1)
-      for (const p of Phrases.all) PhraseSettings.setUsed(off, false, p.id)
+      for (const p of swiftPhrases) PhraseSettings.setUsed(off, false, p.id)
       record('all off', off, pick(3, off, 'fillGaps', more))
-      record('all off', off, [PhrasePool.pickOne(off, 'wholeSentence', few)])
+      record('all off', off, [pickOne(off, 'wholeSentence', few)])
       const range = PhraseSettings.create(false, 2)
       PhraseSettings.setDifficulty(range, 10, 10)
       for (const p of Phrases.toys) PhraseSettings.setUsed(range, false, p.id)
@@ -243,21 +255,21 @@ describe('the picking matches the Swift', () => {
       const first = pick(4, s, 'fillGaps', more)
       record('refresh', s, first)
       const others = new Set(first.map((c) => c.phrase.id))
-      record('refresh', s, [PhrasePool.refresh(first[0], s, 'fillGaps', more, others)])
+      record('refresh', s, [refresh(first[0], s, 'fillGaps', more, others)])
       PhraseSettings.setUsed(s, false, first[0].phrase.id)
-      for (let i = 0; i < 5; i++) record('refresh', s, [PhrasePool.refresh(first[0], s, 'fillGaps', more, others)])
+      for (let i = 0; i < 5; i++) record('refresh', s, [refresh(first[0], s, 'fillGaps', more, others)])
       PhraseSettings.setUsed(s, true, first[0].phrase.id)
       const d = PhraseSettings.difficulty(s, first[0].phrase)
       PhraseSettings.setDifficulty(s, d === 10 ? 1 : d + 1, 10)
-      record('refresh', s, [PhrasePool.refresh(first[0], s, 'wholeSentence', few)])
+      record('refresh', s, [refresh(first[0], s, 'wholeSentence', few)])
       const all = PhraseSettings.create(false, 6)
       const box = PhrasePool.choiceForId('a-box-that-spins', all)!
       record('refresh box', all, [box])
       PhraseSettings.setSounds(all, new Set(['ing', 'i']))
-      record('refresh box', all, [PhrasePool.refresh(box, all, 'fillGaps', more)])
+      record('refresh box', all, [refresh(box, all, 'fillGaps', more)])
       record('refresh box', all, [PhrasePool.repick(box, all, more)])
       PhraseSettings.setSounds(all, new Set(['oo']))
-      record('refresh box', all, [PhrasePool.refresh(box, all, 'fillGaps', more)])
+      record('refresh box', all, [refresh(box, all, 'fillGaps', more)])
     }
     {
       const s = PhraseSettings.create(false, 1)
@@ -269,7 +281,7 @@ describe('the picking matches the Swift', () => {
       const first = pick(5, s, 'wholeSentence', few)
       record('avoiding', s, first)
       for (let i = 0; i < 20; i++) {
-        record('avoiding', s, [PhrasePool.pickOne(s, 'wholeSentence', few, new Set(first.map((c) => c.phrase.id)))])
+        record('avoiding', s, [pickOne(s, 'wholeSentence', few, new Set(first.map((c) => c.phrase.id)))])
       }
       for (let i = 0; i < 10; i++) record('avoiding', s, pick(5, s, 'wholeSentence', few))
     }
@@ -298,7 +310,7 @@ describe('the pictures\' layout and moves match the Swift', () => {
     const code = (x: SkySightsFigures.Layout) => [x.a.u, x.a.v, x.a.k, x.hasB ? 1 : 0, x.hasB ? x.b.u : 0, x.hasB ? x.b.v : 0,
       x.hasB ? x.b.k : 1, x.bFirst ? 1 : 0, x.travel, x.clear, x.width, x.top, x.hold]
     let i = 0
-    for (const p of Phrases.all) {
+    for (const p of swiftPhrases) {
       for (const sight of [p.picture, ...p.decoys]) {
         const g = golden.shapes[i++]
         const what = `${p.id} ${sightCode(sight)}`
@@ -317,8 +329,9 @@ describe('the pictures\' layout and moves match the Swift', () => {
 
   test('every thing\'s size, top, sink and turning to face its partner', () => {
     const v: Vec2 = { x: 0, y: 0 }
-    expect(Picture.allThings.length).toBe(Object.keys(golden.things).length)
-    for (const t of Picture.allThings) {
+    const swiftThings = Picture.allThings.filter((t) => Object.prototype.hasOwnProperty.call(golden.things, t))
+    expect(swiftThings.length).toBe(Object.keys(golden.things).length)
+    for (const t of swiftThings) {
       const s = SkySightsFigures.size(t, v)
       expect([s.x, s.y, SkySightsFigures.top(t), SkySightsFigures.sink(t), SkySightsFigures.facesPartner(t) ? 1 : 0], t)
         .toEqual(golden.things[t])

@@ -1,6 +1,7 @@
 // Port of FairyWings/Game/World/LevelRegistry.swift
 import * as Clouds from './clouds'
 import * as Dragons from './dragons'
+import * as Garden from './garden'
 import type * as Level from './level'
 import * as Meadow from './meadow'
 import * as Tree from './tree'
@@ -18,7 +19,10 @@ import * as TreeFoot from './treeFoot'
  */
 export function all(): readonly Level.Level[] {
   if (allMade === null) {
-    allMade = [Meadow.meadow(), Tree.tree(), TreeFoot.treeFoot(), Clouds.clouds(), Clouds.castle(), Dragons.dragons()]
+    allMade = [
+      Meadow.meadow(), Tree.tree(), TreeFoot.treeFoot(), Clouds.clouds(), Clouds.castle(), Dragons.dragons(),
+      Garden.garden(),
+    ]
   }
   return allMade
 }
@@ -46,6 +50,7 @@ export function title(level: Level.Level): string {
     case 'castle': return "Level 4: Twinkle's castle"
     case 'dragons': return 'Level 4: The dragon fights'
     case 'dragonBoss': return 'Level 4: The final dragon'
+    case 'garden': return 'Level 5: The castle gardens'
     default: return level.id
   }
 }

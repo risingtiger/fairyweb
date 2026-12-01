@@ -40,7 +40,7 @@ const LEVELS: readonly HudModel.LevelOption[] = [
   { id: 'meadow', title: 'Level 1: The meadow' }, { id: 'tree', title: 'Level 2: The tall tree' },
   { id: 'treeFoot', title: 'Level 2: Pip gets his wings' }, { id: 'clouds', title: 'Level 3: Across the clouds' },
   { id: 'castle', title: "Level 4: Twinkle's castle" }, { id: 'dragons', title: 'Level 4: The dragon fights' },
-  { id: 'dragonBoss', title: 'Level 4: The final dragon' },
+  { id: 'dragonBoss', title: 'Level 4: The final dragon' }, { id: 'garden', title: 'Level 5: The castle gardens' },
 ]
 
 function meadow(m: HudModel.HudModel, words: number): void {

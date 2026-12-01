@@ -8,5 +8,5 @@ test('loading the pool never reads SentenceSign; a phrase\'s id does, when first
   const proc = Bun.spawn([process.execPath, join(import.meta.dir, 'loads/noSignAtLoad.ts')], { stdout: 'pipe', stderr: 'pipe' })
   const [code, out, err] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()])
   if (code !== 0) throw new Error(err)
-  expect(JSON.parse(out.trim().split('\n').pop()!)).toEqual(['loaded 119', 'id: SentenceSign.Tuning.marks read'])
+  expect(JSON.parse(out.trim().split('\n').pop()!)).toEqual(['loaded 129', 'id: SentenceSign.Tuning.marks read'])
 })

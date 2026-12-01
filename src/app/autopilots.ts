@@ -4,6 +4,7 @@ import * as ClimbAutopilot from './climbAutopilot'
 import * as CloudsAutopilot from './cloudsAutopilot'
 import * as DragonsAutopilot from './dragonsAutopilot'
 import * as FinaleAutopilot from './finaleAutopilot'
+import * as GardenAutopilot from './gardenAutopilot'
 import * as StoryAutopilot from './storyAutopilot'
 
 /**
@@ -27,6 +28,8 @@ export function make(level: Level.Level, beatPause: boolean): StoryAutopilot.Lev
     case 'dragons':
     case 'dragonBoss':
       return DragonsAutopilot.levelAutopilot(DragonsAutopilot.create(beatPause))
+    case 'garden':
+      return GardenAutopilot.levelAutopilot(GardenAutopilot.create(beatPause))
     default:
       console.log(`[autopilot] the ${level.id} level (story "${level.story}") has no autopilot yet: play it by hand`)
       return null

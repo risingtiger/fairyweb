@@ -62,7 +62,7 @@ describe('the finale\'s tables (run today)', () => {
 
 describe('FinaleTests', () => {
   test('the finale follows the tree and leads into the clouds', () => {
-    expect(LevelRegistry.all().map((l) => l.id)).toEqual(['meadow', 'tree', 'treeFoot', 'clouds', 'castle', 'dragons'])
+    expect(LevelRegistry.all().map((l) => l.id)).toEqual(['meadow', 'tree', 'treeFoot', 'clouds', 'castle', 'dragons', 'garden'])
     expect(LevelRegistry.next(Tree.tree())?.id).toBe('treeFoot')
     expect(LevelRegistry.next(TreeFoot.treeFoot())?.id).toBe('clouds')
     expect(TreeFoot.treeFoot().story).toBe('finale')

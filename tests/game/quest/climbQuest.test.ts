@@ -53,7 +53,7 @@ const reading = (h: ClimbHarness): ClimbReading.ClimbReading => h.story.reading
 
 describe('ClimbQuestTests: the level', () => {
   test('the tree level is registered after the meadow and builds', () => {
-    expect(LevelRegistry.all().map((l) => l.id)).toEqual(['meadow', 'tree', 'treeFoot', 'clouds', 'castle', 'dragons'])
+    expect(LevelRegistry.all().map((l) => l.id)).toEqual(['meadow', 'tree', 'treeFoot', 'clouds', 'castle', 'dragons', 'garden'])
     expect(LevelRegistry.next(Meadow.meadow())?.id).toBe('tree') // the meadow's door leads into the tree
     expect(LevelRegistry.next(Tree.tree())?.id).toBe('treeFoot') // and the tree's back down to the finale
     const level = Tree.tree()

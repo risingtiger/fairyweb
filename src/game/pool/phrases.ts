@@ -359,9 +359,45 @@ export const newestOnes: readonly Phrase.Phrase[] = [
     'A Turtle Twirls On A Stone', 'On A Stone A Turtle Twirls'),
 ]
 
+// MARK: Beginning of second grade
+
+export const secondGradeOnes: readonly Phrase.Phrase[] = [
+  sight(6, SkySight.two(f('rainbow'), 'over', f('castle')),
+    [SkySight.two(f('rainbow'), 'over', f('igloo')), SkySight.two(f('moon'), 'over', f('castle'))],
+    'A Bright Rainbow Over A Castle', 'Over A Castle Is A Bright Rainbow'),
+  sight(6, SkySight.two(f('rabbit'), 'and', f('carrot'), 'hop'),
+    [SkySight.two(f('rabbit'), 'and', f('carrot')), SkySight.two(f('fox'), 'and', f('carrot'), 'hop')],
+    'A Rabbit Eats A Crunchy Carrot', 'A Crunchy Carrot For A Rabbit'),
+  sight(7, SkySight.two(f('butterfly', 'purple'), 'on', f('mushroom')),
+    [SkySight.two(f('butterfly', 'blue'), 'on', f('mushroom')),
+      SkySight.two(f('butterfly', 'purple'), 'on', f('leaf'))],
+    'A Purple Butterfly On A Mushroom', 'On A Mushroom Rests A Purple Butterfly'),
+  sight(7, SkySight.two(f('penguin'), 'on', f('iceberg'), 'wiggle'),
+    [SkySight.two(f('penguin'), 'on', f('iceberg')), SkySight.two(f('duck'), 'on', f('iceberg'), 'wiggle')],
+    'A Happy Penguin On An Iceberg', 'On An Iceberg Stands A Happy Penguin'),
+  sight(6, SkySight.two(f('crown'), 'on', f('pillow', 'red')),
+    [SkySight.two(f('crown'), 'on', f('pillow', 'blue')), SkySight.two(f('book'), 'on', f('pillow', 'red'))],
+    'A Shiny Crown On A Red Pillow', 'On A Red Pillow Rests A Shiny Crown'),
+  sight(7, SkySight.two(f('dolphin'), 'over', f('wave'), 'jump'),
+    [SkySight.two(f('dolphin'), 'over', f('wave')), SkySight.two(f('shark'), 'over', f('wave'), 'jump')],
+    'A Clever Dolphin Leaps Over A Wave', 'Over A Wave Leaps A Clever Dolphin'),
+  sight(7, SkySight.two(f('squirrel'), 'with', f('acorn'), 'wiggle'),
+    [SkySight.two(f('squirrel'), 'with', f('acorn')), SkySight.two(f('rabbit'), 'with', f('acorn'), 'wiggle')],
+    'A Fluffy Squirrel Holds An Acorn', 'An Acorn With A Fluffy Squirrel'),
+  sight(8, SkySight.two(f('zebra'), 'on', f('bridge'), 'run'),
+    [SkySight.two(f('zebra'), 'on', f('bridge')), SkySight.two(f('horse'), 'on', f('bridge'), 'run')],
+    'A Striped Zebra Trots Across A Bridge', 'Across A Bridge Trots A Striped Zebra'),
+  sight(8, SkySight.two(f('campfire'), 'and', f('tent'), 'wiggle'),
+    [SkySight.two(f('campfire'), 'and', f('tent')), SkySight.two(f('lantern'), 'and', f('tent'), 'wiggle')],
+    'A Cozy Campfire Glows Near A Tent', 'Near A Tent Glows A Cozy Campfire'),
+  sight(8, SkySight.two(f('lantern'), 'on', f('branch'), 'wiggle'),
+    [SkySight.two(f('lantern'), 'on', f('branch')), SkySight.two(f('bird'), 'on', f('branch'), 'wiggle')],
+    'A Glowing Lantern Hangs From A Branch', 'From A Branch Hangs A Glowing Lantern'),
+]
+
 /** Every phrase, in this order. */
 export const all: readonly Phrase.Phrase[] = deepFreeze([
-  ...toys, ...perches, ...sights, ...newOnes, ...newerOnes, ...newestOnes,
+  ...toys, ...perches, ...sights, ...newOnes, ...newerOnes, ...newestOnes, ...secondGradeOnes,
 ])
 
 /** The phrases by id (the first of two with one id: Swift's `uniquingKeysWith: { a, _ in a }`),

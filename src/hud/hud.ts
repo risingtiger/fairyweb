@@ -8,6 +8,7 @@
 // game everywhere else.
 import * as PhonicsSettings from '../game/config/phonicsSettings'
 import type * as Phrase from '../game/pool/phrase'
+import * as Phrases from '../game/pool/phrases'
 import * as PhraseSettings from '../game/pool/phraseSettings'
 import * as HudModel from './hudModel'
 import * as HudView from './hudView'
@@ -68,6 +69,8 @@ export type Actions = {
   setDifficultyFor: (difficulty: number, phrase: Phrase.Phrase) => void
   /** A phrase's Use box (`pool.setUsed(_:for:)`). */
   setUsed: (on: boolean, id: string) => void
+  /** "Check all" / "Uncheck all" in the phrase table (`PhraseSettings.setAllUsed`). */
+  setAllUsed: (on: boolean) => void
   /** "All" (null) and "None" (empty) in the sounds list (`pool.sounds = …`). */
   setSounds: (sounds: ReadonlySet<string> | null) => void
   /** A sound's chip (`pool.setSound(_:on:)`). */
@@ -116,6 +119,7 @@ function defaultActions(model: HudModel.HudModel): Actions {
     setWeight: (weight, id) => PhraseSettings.setWeight(model.pool, weight, id),
     setDifficultyFor: (difficulty, phrase) => PhraseSettings.setDifficultyFor(model.pool, difficulty, phrase),
     setUsed: (on, id) => PhraseSettings.setUsed(model.pool, on, id),
+    setAllUsed: (on) => PhraseSettings.setAllUsed(model.pool, on, Phrases.all.map((p) => p.id)),
     setSounds: (sounds) => PhraseSettings.setSounds(model.pool, sounds),
     setPoolSound: (sound, on) => PhraseSettings.setSound(model.pool, sound, on),
     reload: () => location.reload(),

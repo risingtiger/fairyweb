@@ -32,6 +32,8 @@ export type Thing =
   | 'goat' | 'boat' | 'snail' | 'kite' | 'popcorn' | 'pot' | 'shark' | 'starfish' | 'whale' | 'snowman' | 'bee'
   | 'king' | 'queen'
   | 'cupcake' | 'plate' | 'hay' | 'turtle' | 'stone'
+  | 'rainbow' | 'castle' | 'carrot' | 'butterfly' | 'mushroom' | 'penguin' | 'iceberg' | 'crown' | 'pillow'
+  | 'dolphin' | 'wave' | 'squirrel' | 'acorn' | 'zebra' | 'bridge' | 'campfire' | 'tent' | 'lantern'
 
 /** Every `Thing`, in declaration order (Swift `CaseIterable`). */
 export const allThings: readonly Thing[] = [
@@ -47,6 +49,8 @@ export const allThings: readonly Thing[] = [
   'goat', 'boat', 'snail', 'kite', 'popcorn', 'pot', 'shark', 'starfish', 'whale', 'snowman', 'bee',
   'king', 'queen',
   'cupcake', 'plate', 'hay', 'turtle', 'stone',
+  'rainbow', 'castle', 'carrot', 'butterfly', 'mushroom', 'penguin', 'iceberg', 'crown', 'pillow',
+  'dolphin', 'wave', 'squirrel', 'acorn', 'zebra', 'bridge', 'campfire', 'tent', 'lantern',
 ]
 
 /** How a `two`'s first thing stands to its second.

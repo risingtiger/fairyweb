@@ -288,6 +288,11 @@ largest residents: `elf-moves` 20.1 MB (loaded as a shared sheet although the le
 | scenes/fairyland/fairyland-lands.ktx2 | 2611x870 (2612x872) | 12 | 3509 | 1765 | 3.0 |
 | scenes/fairyland/fairyland-peaks.ktx2 | 1843x614 (1844x616) | 11 | 879 | 454 | 1.5 |
 | scenes/fairyland/fairyland-sky.ktx2 | 1024x512 | 11 | 435 | 285 | 0.7 |
+| scenes/garden/garden-castle.ktx2 | 2172x724 | 12 | 1946 | 1017 | 2.1 |
+| scenes/garden/garden-ground.ktx2 | 2172x724 | 12 | 1619 | 895 | 2.1 |
+| scenes/garden/garden-hedges.ktx2 | 2172x724 | 12 | 1714 | 854 | 2.1 |
+| scenes/garden/garden-sky.ktx2 | 2172x724 | 12 | 1739 | 1045 | 2.1 |
+| scenes/garden/garden-spires.ktx2 | 2172x724 | 12 | 1242 | 662 | 2.1 |
 | scenes/meadow/forest.ktx2 | 2172x724 | 12 | 2872 | 1343 | 2.1 |
 | scenes/meadow/ground.ktx2 | 2172x724 | 12 | 1502 | 681 | 2.1 |
 | scenes/meadow/hills.ktx2 | 2172x724 | 12 | 2013 | 975 | 2.1 |
@@ -312,6 +317,7 @@ largest residents: `elf-moves` 20.1 MB (loaded as a shared sheet although the le
 | sprites/fairy/fairy.ktx2 | 1408x1540 | 4 | 2006 | 817 | 2.9 |
 | sprites/finale-things/finale-things.ktx2 | 1520x2048 | 4 | 2169 | 997 | 4.1 |
 | sprites/fire/fire.ktx2 | 2992x1728 | 4 | 3048 | 1850 | 6.9 |
+| sprites/garden-things/garden-things.ktx2 | 2036x928 | 4 | 2094 | 836 | 2.5 |
 | sprites/magic-star/magic-star.ktx2 | 944x1152 | 4 | 1113 | 592 | 1.4 |
 | sprites/magic/magic.ktx2 | 2376x1568 | 4 | 3019 | 1637 | 4.9 |
 | sprites/meadow-things/meadow-things.ktx2 | 3056x2840 | 4 | 6493 | 3587 | 11.5 |
@@ -321,7 +327,9 @@ largest residents: `elf-moves` 20.1 MB (loaded as a shared sheet although the le
 | sprites/pip-hover/pip-hover.ktx2 | 1952x1920 | 4 | 1950 | 716 | 5.0 |
 | sprites/pip-wings-emerald/pip-wings-emerald.ktx2 | 575x543 (576x544) | 4 | 369 | 172 | 0.4 |
 | sprites/pip-wings/pip-wings.ktx2 | 622x569 (624x572) | 4 | 388 | 186 | 0.5 |
+| sprites/rhonoa-eat/rhonoa-eat.ktx2 | 1280x640 | 4 | 336 | 128 | 1.1 |
 | sprites/rhonoa/rhonoa.ktx2 | 2560x3840 | 4 | 4635 | 2135 | 13.1 |
+| sprites/sky-sights-2/sky-sights-2.ktx2 | 2444x2092 | 4 | 6039 | 2552 | 6.8 |
 | sprites/sky-sights/sky-sights.ktx2 | 3048x4072 | 4 | 9710 | 5085 | 16.5 |
 | sprites/sky-things/sky-things.ktx2 | 1008x3504 | 4 | 3356 | 1653 | 4.7 |
 | sprites/star/star.ktx2 | 2160x1080 | 4 | 2173 | 764 | 3.1 |

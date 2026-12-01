@@ -171,9 +171,10 @@ test('every transition of the seven levels reuses exactly the files both levels 
   expect(order.length).toBe(6)
   console.log(['| transition | old (MB) | new (MB) | peak (MB) | reused textures (MB) |', '|---|---:|---:|---:|---:|', ...peaks].join('\n'))
   const peak = (row: number): number => Number(peaks[row]!.split('|')[4])
-  expect(Math.abs(peak(0) - 87)).toBeLessThan(1) // meadow → tree
-  expect(Math.abs(peak(3) - 111)).toBeLessThan(1) // clouds → castle
-  expect(Math.abs(peak(4) - 225)).toBeLessThan(1) // castle → dragons
+  expect(Math.abs(peak(0) - 94.2)).toBeLessThan(1) // meadow → tree (includes sky-sights-2)
+  expect(Math.abs(peak(3) - 117.4)).toBeLessThan(1) // clouds → castle
+  expect(Math.abs(peak(4) - 231.7)).toBeLessThan(1) // castle → dragons
+  expect(Math.abs(peak(5) - 212.2)).toBeLessThan(1) // dragons → garden
 })
 
 /** Loads the meadow with one file failing (or slow) and checks nothing it made is left alive or read after the loader ended. */

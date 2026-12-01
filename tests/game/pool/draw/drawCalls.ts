@@ -38,8 +38,14 @@ if (art === null) throw new Error('the sky-sights atlas did not decode')
 art.toys = MeadowArt.create({ texture: Texture.create(null, 'meadow-things', 1, 1), json: {} })
 const r = Quads.create(null)
 
+// Swift iOS baseline (119 phrases) compared against `draw-golden.json`; the 10 new web-original
+// 2nd-grade phrases draw without atlas frames until ChatGPT's art is packed into `sky-sights`.
+const swiftPhrases = [
+  ...Phrases.toys, ...Phrases.perches, ...Phrases.sights, ...Phrases.newOnes, ...Phrases.newerOnes,
+  ...Phrases.newestOnes,
+]
 const draws: unknown[] = []
-for (const p of Phrases.all) {
+for (const p of swiftPhrases) {
   for (const sight of [p.picture, ...p.decoys.slice(0, 2)]) {
     for (const [t, stacked] of [[0.1, false], [1.7, false], [2.95, false], [0.1, true]] as const) {
       calls.length = 0

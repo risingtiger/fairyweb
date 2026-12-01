@@ -14,6 +14,7 @@ import * as CloudsStory from '../game/clouds/cloudsStory'
 import * as PhonicsSettings from '../game/config/phonicsSettings'
 import * as Game from '../game/game'
 import * as GameAudio from '../game/gameAudio'
+import * as GardenStory from '../game/garden/gardenStory'
 import * as PhrasePool from '../game/pool/phrasePool'
 import * as PhraseSettings from '../game/pool/phraseSettings'
 import type * as Story from '../game/quest/story'
@@ -162,8 +163,12 @@ export async function load(host: GameHost, canvas: HTMLCanvasElement): Promise<v
   if (audio === null) throw new Error('GameHost.load: the audio is made first (prepareAudio)')
   hud.status = { kind: 'loading' }
   hud.hintSentences = PhrasePool.sentenceOptions()
-  hud.levels = LevelRegistry.all().concat(LevelRegistry.shortcuts())
-    .map((l) => ({ id: l.id, title: LevelRegistry.title(l) }))
+  const ordered = LevelRegistry.all().slice()
+  const shortcuts = LevelRegistry.shortcuts()
+  const dragonsAt = ordered.findIndex((l) => l.id === 'dragons')
+  if (dragonsAt >= 0) ordered.splice(dragonsAt + 1, 0, ...shortcuts)
+  else ordered.push(...shortcuts)
+  hud.levels = ordered.map((l) => ({ id: l.id, title: LevelRegistry.title(l) }))
 
   let context: MetalContext.MetalContext
   try {
@@ -289,6 +294,8 @@ function makeGame(host: GameHost, level: Level.Level, assets: Assets.Assets): Ga
   if (!options.ending) return game
   const clouds = CloudsStory.fromStory(game.story)
   if (clouds !== null && !clouds.startsAtCastle) CloudsStory.skipToTheWings(clouds)
+  const garden = GardenStory.fromStory(game.story)
+  if (garden !== null) GardenStory.skipToFinale(garden)
   const dragons = DragonStory.fromStory(game.story)
   if (dragons === null) return game
   // NOTE: departs from the Swift HEAD on purpose (the reference capture's patch 3,
@@ -303,7 +310,7 @@ function makeGame(host: GameHost, level: Level.Level, assets: Assets.Assets): Ga
 /** A level is over: if another follows, load it while she floats between worlds. */
 function levelEnded(host: GameHost, level: Level.Level, outcome: Story.LevelOutcome): void {
   if (outcome !== 'completed') return
-  const next = LevelRegistry.next(level)
+  const next = LevelRegistry.next(level) ?? (level.id === 'dragonBoss' ? LevelRegistry.level('garden') : null)
   if (next === null) {
     console.log(`[level] ${level.id} completed: it's the last level, so she stays between worlds`)
     return

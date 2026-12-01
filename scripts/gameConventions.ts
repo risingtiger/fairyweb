@@ -15,7 +15,17 @@ export type Hit = { check: string; module: string; line: number; text: string }
 /** Modules that port no Swift file: they are exempt from the header check. */
 export const NOT_PORTS: Record<string, string> = {
   'src/app/main.ts': 'the page entry script (boots on import)',
+  'src/app/gardenAutopilot.ts': 'Level 5 (Castle Gardens) autopilot (web-original level)',
   'src/game/notPorted.ts': 'the skeleton marker',
+  'src/game/world/garden.ts': 'Level 5 (Castle Gardens) level definition (web-original level)',
+  'src/game/garden/gardenArt.ts': 'Level 5 (Castle Gardens) art manifest (web-original level)',
+  'src/game/garden/gardenBackdrop.ts': 'Level 5 (Castle Gardens) parallax backdrop (web-original level)',
+  'src/game/garden/gardenCamera.ts': 'Level 5 (Castle Gardens) playfield-clamped camera with no facing whip (web-original level)',
+  'src/game/garden/gardenCourse.ts': 'Level 5 (Castle Gardens) platforms and carrot patches (web-original level)',
+  'src/game/garden/gardenFinale.ts': 'Level 5 (Castle Gardens) unicorn rainbow finale (web-original level)',
+  'src/game/garden/gardenRhonoa.ts': 'Level 5 (Castle Gardens) grounded Rhonoa actor (web-original level)',
+  'src/game/garden/gardenStory.ts': 'Level 5 (Castle Gardens) story coordinator (web-original level)',
+  'src/game/garden/gardenTalk.ts': 'Level 5 (Castle Gardens) dialogue and TTS profiles (web-original level)',
   'src/hud/hud.ts': "the HUD package's entry points (mount, update, the Actions record)",
   'src/hud/dom.ts': "the HUD's DOM helpers (SwiftUI builds and diffs its views itself)",
   'src/hud/symbols.ts': "the SF Symbols the HUD uses, drawn as SVG look-alikes (the symbols are Apple's)",

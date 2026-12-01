@@ -32,6 +32,7 @@ export const PACKAGES: { name: string; title: string; holds: (path: string) => b
   { name: 'climbReading', title: "climbReading: Level 2's reading", holds: (p) => p.startsWith('src/game/climbReading/') },
   { name: 'clouds', title: 'clouds: Level 3 and the castle', holds: (p) => p.startsWith('src/game/clouds/') },
   { name: 'battle', title: 'battle: Level 4', holds: (p) => p.startsWith('src/game/battle/') },
+  { name: 'garden', title: 'garden: Level 5 (The Castle Gardens)', holds: (p) => p.startsWith('src/game/garden/') },
   { name: 'hud', title: 'hud: the DOM overlay', holds: (p) => p.startsWith('src/hud/') },
   { name: 'app', title: 'app: the boot, the play scene, the autopilots', holds: (p) => p.startsWith('src/app/') },
 ]

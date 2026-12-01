@@ -140,6 +140,24 @@ export function size(thing: Picture.Thing, out: Vec2): Vec2 {
     case 'hay': return setVec(out, 360, 120)
     case 'turtle': return setVec(out, 217, 110)
     case 'stone': return setVec(out, 298, 100)
+    case 'rainbow': return setVec(out, 260, 140)
+    case 'castle': return setVec(out, 260, 240)
+    case 'carrot': return setVec(out, 110, 130)
+    case 'butterfly': return setVec(out, 170, 130)
+    case 'mushroom': return setVec(out, 240, 180)
+    case 'penguin': return setVec(out, 165, 195)
+    case 'iceberg': return setVec(out, 340, 140)
+    case 'crown': return setVec(out, 180, 125)
+    case 'pillow': return setVec(out, 300, 125)
+    case 'dolphin': return setVec(out, 260, 140)
+    case 'wave': return setVec(out, 320, 140)
+    case 'squirrel': return setVec(out, 180, 175)
+    case 'acorn': return setVec(out, 95, 110)
+    case 'zebra': return setVec(out, 290, 240)
+    case 'bridge': return setVec(out, 380, 130)
+    case 'campfire': return setVec(out, 180, 175)
+    case 'tent': return setVec(out, 310, 220)
+    case 'lantern': return setVec(out, 120, 165)
   }
 }
 
@@ -157,6 +175,12 @@ export function top(thing: Picture.Thing): number {
     case 'plate': return 31
     case 'hay': return 102
     case 'stone': return 98
+    case 'mushroom': return 165
+    case 'iceberg': return 115
+    case 'pillow': return 100
+    case 'bridge': return 105
+    case 'wave': return 115
+    case 'castle': return 210
     default: return size(thing, topSize).y
   }
 }
@@ -644,6 +668,8 @@ function paintThing(b: SkySights.Brush, f: Figure.Figure, t: number, move: Pictu
     case 'boat': return put(b, tint, SkySightArt.frame(art, 'boat'), h, 'boat-paint')
     case 'kite': return put(b, tint, SkySightArt.frame(art, 'kite'), h, 'kite-paint')
     case 'cupcake': return put(b, tint, SkySightArt.frame(art, 'cupcake'), h, 'cupcake-paint')
+    case 'butterfly': return put(b, tint, SkySightArt.frame(art, 'butterfly'), h, 'butterfly-paint')
+    case 'pillow': return put(b, tint, SkySightArt.frame(art, 'pillow'), h, 'pillow-paint')
     case 'whale': {
       const whale = SkySightArt.frame(art, 'whale')
       if (whale === null) return false
@@ -651,8 +677,8 @@ function paintThing(b: SkySights.Brush, f: Figure.Figure, t: number, move: Pictu
       if (spray !== null) return put(b, tint, spray, poseHeight(spray, whale, h))
       return put(b, tint, whale, h)
     }
-    case 'goat': case 'snail': case 'popcorn': case 'pot': case 'shark': case 'starfish': case 'snowman': case 'bee':
-    case 'king': case 'queen': case 'plate': case 'hay': case 'turtle': case 'stone':
+    case 'goat': case 'snail': case 'popcorn': case 'pot': case 'shark': case 'starfish': case 'snowman': case 'bee': case 'king': case 'queen': case 'plate': case 'hay': case 'turtle': case 'stone':
+    case 'rainbow': case 'castle': case 'carrot': case 'mushroom': case 'penguin': case 'iceberg': case 'crown': case 'dolphin': case 'wave': case 'squirrel': case 'acorn': case 'zebra': case 'bridge': case 'campfire': case 'tent': case 'lantern':
       // Swift's `art.frame(f.thing.rawValue)`: each of these is named as its case.
       return put(b, tint, SkySightArt.frame(art, f.thing), h)
     case 'box': return put(b, tint, art.box, h, '')

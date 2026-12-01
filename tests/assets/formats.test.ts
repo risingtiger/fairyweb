@@ -22,7 +22,7 @@ function settingsFor(path: string): TextureSettings {
 }
 
 test('there is one texture per PNG master in scenes/ and sprites/ outside the HUD', () => {
-  expect(textures.length).toBe(59)
+  expect(textures.length).toBe(67)
 })
 
 test.skipIf(!OUTPUTS_REAL).each(textures)(`%s: UASTC, zstd, linear, premultiplied, top-left, block-aligned, its settings${NEEDS_OUTPUTS}`, async (path) => {

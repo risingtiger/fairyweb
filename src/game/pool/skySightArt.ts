@@ -9,13 +9,15 @@ import * as MeadowArt from '../reading/meadowArt'
 import * as AssetRef from '../world/assetRef'
 import type * as SkySight from './skySight'
 
-/** The atlas (`sprites/sky-sights/sky-sights.json` + its texture). */
+/** The atlas (`sprites/sky-sights/sky-sights.json` + its texture), and the 2nd-grade expansion atlas. */
 export const atlas = 'sky-sights'
+export const atlasExtra = 'sky-sights-2'
 
-/** What a level loads to draw any of the reading pool's pictures: this atlas and Level 1's toys
- *  (both optional: shapes stand in). (Ported: level data.) */
+/** What a level loads to draw any of the reading pool's pictures: both sky-sights atlases and Level 1's toys
+ *  (all optional: shapes stand in). (Ported: level data.) */
 export const pictureAtlases: readonly AssetRef.AssetRef[] = [
   AssetRef.optional(atlas, CloudsArt.folder(atlas)),
+  AssetRef.optional(atlasExtra, CloudsArt.folder(atlasExtra)),
   AssetRef.optional(MeadowArt.atlas, MeadowArt.folder),
 ]
 
@@ -29,6 +31,9 @@ export const moreFrames: readonly string[] = [
   'water', 'book', 'book-empty', 'goat', 'boat', 'boat-paint', 'snail', 'kite', 'kite-paint',
   'popcorn', 'pot', 'shark', 'starfish', 'whale', 'whale-spray', 'snowman', 'bee', 'king',
   'queen', 'cupcake', 'cupcake-paint', 'plate', 'hay', 'turtle', 'stone',
+  'rainbow', 'castle', 'carrot', 'butterfly', 'butterfly-paint', 'mushroom', 'penguin', 'iceberg', 'crown',
+  'pillow', 'pillow-paint', 'dolphin', 'wave', 'squirrel', 'acorn', 'zebra', 'bridge', 'campfire', 'tent',
+  'lantern',
 ]
 
 /** The painted things the sentences describe (docs/objects/prompt.md, unit D, plus Level 2's
@@ -71,7 +76,11 @@ export type SkySightArt = {
 
 /** The record with its private state: the reading pool's newer things (docs/objects/prompt-pool.md,
  *  painted 2026-11-02; a missing one is left out), by name ("rabbit", "truck", "truck-paint", …). */
-type WithMore = SkySightArt & { readonly more: ReadonlyMap<string, SkyFrame.SkyFrame> }
+type WithMore = SkySightArt & {
+  readonly more: Map<string, SkyFrame.SkyFrame>
+  extraTexture: Texture.Texture | null
+  readonly extraFrames: Set<SkyFrame.SkyFrame>
+}
 
 /** Decodes the atlas; null when it is missing (`atlas` null), doesn't parse or lacks one of the
  *  required frames (the batch-3 and newer ones are optional). Load time. */
@@ -113,15 +122,38 @@ export function create(atlas: Assets.Atlas | null): SkySightArt | null {
     box: SkyAtlas.frame(sky, 'wood-box'),
     toys: null,
     more,
+    extraTexture: null,
+    extraFrames: new Set(),
   }
   return art
 }
 
-/** The pictures' art from a level's assets, with Level 1's toys (null without the atlas). Load time. */
+/** The pictures' art from a level's assets, with the 2nd-grade expansion atlas and Level 1's toys (null without the main atlas). Load time. */
 export function load(assets: Assets.Assets): SkySightArt | null {
   const art = create(Assets.atlas(assets, atlas))
-  if (art !== null) art.toys = MeadowArt.create(Assets.atlas(assets, MeadowArt.atlas))
+  if (art === null) return null
+  art.toys = MeadowArt.create(Assets.atlas(assets, MeadowArt.atlas))
+  const extra = SkyAtlas.create(Assets.atlas(assets, atlasExtra))
+  if (extra !== null) {
+    const w = art as WithMore
+    w.extraTexture = extra.texture
+    for (const name of moreFrames) {
+      if (w.more.has(name)) continue
+      const f = SkyAtlas.frame(extra, name)
+      if (f !== null) {
+        w.more.set(name, f)
+        w.extraFrames.add(f)
+      }
+    }
+  }
   return art
+}
+
+/** The texture holding `frame` (the main `sky-sights` texture or the `sky-sights-2` expansion). Frame path. */
+export function textureOf(art: SkySightArt, f: SkyFrame.SkyFrame): Texture.Texture {
+  const w = art as WithMore
+  if (w.extraTexture !== null && w.extraFrames.has(f)) return w.extraTexture
+  return art.texture
 }
 
 /** One of the newer frames (`moreFrames`), if it's painted. */

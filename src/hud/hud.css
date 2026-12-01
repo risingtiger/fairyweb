@@ -1547,6 +1547,7 @@ body {
   position: absolute;
   inset: 28px 40px;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   pointer-events: none;
   transition: opacity var(--hud-spring-32-time) var(--hud-spring-32), transform var(--hud-spring-32-time) var(--hud-spring-32),
@@ -1578,7 +1579,14 @@ body {
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
   padding: 20px;
+}
+
+.hud-pool-window > .hud-card > .hud-note {
+  flex: none;
 }
 
 .hud-pool-window > .hud-card.hud-gone {
@@ -1628,6 +1636,20 @@ body {
   font-size: 14px;
   font-weight: 700;
   color: var(--hud-accent);
+}
+
+.hud-phrase-bulk {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+}
+
+#hud .hud-pill-compact {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 15px;
 }
 
 .hud-col-phrase,
@@ -1735,12 +1757,14 @@ body {
 .hud-sound-groups {
   display: flex;
   flex-direction: column;
+  flex: 0 1 auto;
   gap: 16px;
 }
 
 .hud-sound-group {
   display: flex;
   flex-direction: column;
+  flex: none;
   gap: 8px;
 }
 

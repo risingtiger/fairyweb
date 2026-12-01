@@ -2,11 +2,13 @@
 import * as AudioMixer from '../engine/audio/audioMixer'
 import * as MusicPlayer from '../engine/audio/musicPlayer'
 import * as SoundBank from '../engine/audio/soundBank'
+import * as SpeechVoice from '../engine/audio/speechVoice'
 import * as VoiceQueue from '../engine/audio/voiceQueue'
 import * as SoundBankPlayer from './adapters/soundBankPlayer'
 import * as BattleTalk from './battle/battleTalk'
 import * as CastleTalk from './clouds/castleTalk'
 import * as AudioMix from './config/audioMix'
+import * as GardenTalk from './garden/gardenTalk'
 
 /**
  * The game's sound: the engine's mixer with its three buses, the sound effects, the music
@@ -46,18 +48,30 @@ export function create(): GameAudio {
   const mixer = AudioMixer.create()
   const music = MusicPlayer.create(mixer, AudioMix.Music.manifest, AudioMix.Music.folder, AudioMix.Music.seed)
   const voice = VoiceQueue.create(mixer, music, AudioMix.Voice.folder)
+  installGardenSpeech(voice)
   return { mixer, music, voice, sounds: null, sfx: null, soundsLoaded: null }
 }
 
+/** Registers Level 5's synthesized Web Speech API voice-over fallback lines on `voice`. */
+export function installGardenSpeech(voice: VoiceQueue.VoiceQueue): SpeechVoice.SpeechVoice {
+  const speech = SpeechVoice.create()
+  for (const line of GardenTalk.all) {
+    SpeechVoice.register(speech, line.file, line.words, GardenTalk.voiceProfiles[line.speaker])
+  }
+  VoiceQueue.setSpeech(voice, speech)
+  return speech
+}
+
 /**
- * Decodes every voice line (spec 12.4: `AudioMix.Voice.all`), the castle's (`CastleTalk.all`)
- * and the dragon fights' (`BattleTalk.all`), and reads the music's playlist (`music/tracks.json`,
- * which the Swift `MusicPlayer` init read; on the web it is asynchronous). Resolves when all are in
- * (a missing line is logged and skipped, never a rejection). Await it before enabling the Play
- * button, so `start` finds the playlist. Boot.
+ * Decodes every voice line (spec 12.4: `AudioMix.Voice.all`), the castle's (`CastleTalk.all`),
+ * the dragon fights' (`BattleTalk.all`) and the castle gardens' (`GardenTalk.all`), and reads the
+ * music's playlist (`music/tracks.json`, which the Swift `MusicPlayer` init read; on the web it is
+ * asynchronous). Resolves when all are in (a missing line is logged and skipped, never a
+ * rejection; missing Level 5 lines fall back to synthesized speech). Await it before enabling the
+ * Play button, so `start` finds the playlist. Boot.
  */
 export async function loadVoice(audio: GameAudio): Promise<void> {
-  const lines = [...AudioMix.Voice.all, ...CastleTalk.all, ...BattleTalk.all].map((line) => line.file)
+  const lines = [...AudioMix.Voice.all, ...CastleTalk.all, ...BattleTalk.all, ...GardenTalk.all].map((line) => line.file)
   await Promise.all([VoiceQueue.preload(audio.voice, lines), MusicPlayer.load(audio.music)])
 }
 
@@ -90,6 +104,7 @@ async function makeSounds(audio: GameAudio): Promise<void> {
 export function start(audio: GameAudio): void {
   AudioMixer.start(audio.mixer)
   MusicPlayer.start(audio.music)
+  SpeechVoice.warmUp(audio.voice.speech)
 }
 
 /** Every displayed frame: music fades and crossfades, the voice queue (`now`: the sim clock, seconds). */

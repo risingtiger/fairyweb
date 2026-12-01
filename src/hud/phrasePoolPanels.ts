@@ -66,6 +66,13 @@ export function createPhraseTablePanel(actions: Hud.Actions): PhraseTablePanel {
   reset.textContent = 'Reset all'
   HudStyle.roundButton(header, 'xmark', 'Close the phrases', actions.closePhrases)
   Dom.el('p', 'hud-note', root, note)
+  const bulk = Dom.el('div', 'hud-phrase-bulk', root)
+  const checkAll = HudStyle.pill(bulk, () => actions.setAllUsed(true))
+  checkAll.classList.add('hud-pill-compact')
+  checkAll.textContent = 'Check all'
+  const uncheckAll = HudStyle.pill(bulk, () => actions.setAllUsed(false))
+  uncheckAll.classList.add('hud-pill-compact')
+  uncheckAll.textContent = 'Uncheck all'
   const columns = Dom.el('div', 'hud-phrase-columns', root)
   Dom.el('span', 'hud-col-phrase', columns, 'Phrase')
   Dom.el('span', 'hud-col-menu', columns, 'Weight')

@@ -92,7 +92,7 @@ describe('the levels, number for number against their Swift files', () => {
       reach: SkyIsland.Tuning.reach })
     expect(m.atlases.map((a) => [a.name, a.folder, a.isOptional])).toEqual([
       ['meadow-things', 'sprites/meadow-things', true], ['sky-things', 'sprites/sky-things', true],
-      ['sky-sights', 'sprites/sky-sights', true],
+      ['sky-sights', 'sprites/sky-sights', true], ['sky-sights-2', 'sprites/sky-sights-2', true],
     ])
     // The defaults after `exit` keep the meadow as it is.
     expect([m.startWings, m.flight, m.worldCeiling, m.cameraTopLimit, m.playfield, m.musicSet, m.hasElf]).toEqual([
@@ -192,10 +192,12 @@ describe('LevelRegistry', () => {
     test.todo('the whole play order and level(id) (needs the tree level built: climbReading/climbSentences.forkLooks)')
   } else {
     test('the whole play order and level(id)', () => {
-      expect(all.map((l) => l.id)).toEqual(['meadow', 'tree', 'treeFoot', 'clouds', 'castle', 'dragons'])
-      expect(all.map((l) => LevelRegistry.next(l)?.id ?? null)).toEqual(['tree', 'treeFoot', 'clouds', 'castle', 'dragons', null])
+      expect(all.map((l) => l.id)).toEqual(['meadow', 'tree', 'treeFoot', 'clouds', 'castle', 'dragons', 'garden'])
+      expect(all.map((l) => LevelRegistry.next(l)?.id ?? null)).toEqual(['tree', 'treeFoot', 'clouds', 'castle', 'dragons', 'garden', null])
       expect(LevelRegistry.first().id).toBe('meadow')
       expect(LevelRegistry.level('dragonBoss')?.id).toBe('dragonBoss')
+      expect(LevelRegistry.level('garden')?.id).toBe('garden')
+      expect(LevelRegistry.title(LevelRegistry.level('garden')!)).toBe('Level 5: The castle gardens')
       expect(LevelRegistry.level('nowhere')).toBeNull()
     })
   }
