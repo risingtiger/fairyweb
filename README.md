@@ -41,7 +41,8 @@ bun run dev        # http://localhost:3000
 
 | Command | What it does |
 |---|---|
-| `bun run dev` | Builds `dist/` (without copying `public/`), rebuilds when `src/` or `index.html` change, and serves `dist/` with `public/` behind it, in place, on all interfaces: a file changed under `public/` is served fresh on the next request, no rebuild. No hot reload: refresh the page. While the latest build is broken, pages show the build error and everything else still comes from the last good build. |
+| `bun run dev` | Builds `dist/` (without copying `public/`), rebuilds when `src/` or `index.html` change, and serves `dist/` with `public/` behind it, in place, on all interfaces, printing both the `localhost` and LAN IP URLs: a file changed under `public/` is served fresh on the next request, no rebuild. No hot reload: refresh the page. While the latest build is broken, pages show the build error and everything else still comes from the last good build. |
+| `bun run dev:https` | Same as `bun run dev`, served over HTTPS (`bun server.ts --https`). Uses `~/.fairyweb/{cert,key}.pem` if present, or auto-generates and caches a self-signed certificate for `localhost` and the machine's LAN IP. |
 | `bun run build` | Production build into `dist/`: minified, content-hashed JS and CSS, sourcemaps as separate files, `public/` and the Basis transcoder copied alongside. |
 | `bun run typecheck` | Two programs: `src/` as browser code (DOM, no Bun or Node globals, `src/tsconfig.json`), and `scripts/`, `tests/`, `server.ts` with Bun's types (`tsconfig.json`). |
 | `bun run test` | Runs `tests/` with a 60-second limit per test (whole-level play-throughs take seconds each; plain `bun test` stops a test at 5 s, which a busy machine or a CI runner can exceed). |
@@ -52,6 +53,8 @@ bun run dev        # http://localhost:3000
 - `PORT`: the port (default `3000`).
 - `BASE`: mounts the site under a sub-path the way GitHub Pages does: `BASE=/fairyweb/ bun run dev`,
   then open `http://localhost:3000/fairyweb/`.
+- `HTTPS`: set to `1` (or pass `--https` / run `bun run dev:https`) to serve over HTTPS using
+  `~/.fairyweb/{cert,key}.pem` if present, or an auto-generated self-signed certificate.
 - `TLS_CERT`, `TLS_KEY`: paths to a PEM certificate and key; with both set the server speaks HTTPS.
 
 Every URL the build emits is relative, so the same `dist/` works at `/` and under `/fairyweb/`.
@@ -61,7 +64,19 @@ Every URL the build emits is relative, so the same `dist/` works at `/` and unde
 Safari only offers WebGPU in a secure context. `http://localhost` counts, but a plain-HTTP LAN
 address does not, so a real iPad needs HTTPS (without it, it gets the WebGL2 fallback). The iOS
 Simulator's Safari offers only WebGL2 whatever the address: it shows the game running in iPad
-Safari, but desktop Safari is the WebGPU check on a Mac. With
+Safari, but desktop Safari is the WebGPU check on a Mac.
+
+Quick start (self-signed certificate, no extra tools needed):
+
+```bash
+bun run dev:https
+```
+
+The server prints its LAN IP URL (for example `https://192.168.1.42:3000/`). Open that URL in
+Safari on the iPad (on the same Wi-Fi network), tap **Show Details → visit this website**, and
+confirm.
+
+To avoid the certificate warning, create a locally trusted certificate with
 [mkcert](https://github.com/FiloSottile/mkcert):
 
 1. Install it and create a local certificate authority: `brew install mkcert`, then `mkcert -install`.
@@ -71,8 +86,8 @@ Safari, but desktop Safari is the WebGPU check on a Mac. With
 3. Trust the authority on the iPad: AirDrop the file `rootCA.pem` from the folder
    `mkcert -CAROOT` prints, install the profile in Settings → General → VPN & Device Management,
    then enable it under Settings → General → About → Certificate Trust Settings.
-4. Serve: `TLS_CERT=~/.fairyweb/cert.pem TLS_KEY=~/.fairyweb/key.pem bun run dev`, and open
-   `https://my-mac.local:3000/` on the iPad (same network).
+4. Serve with `bun run dev:https` (it picks up `~/.fairyweb/{cert,key}.pem` automatically, or pass
+   `TLS_CERT` and `TLS_KEY` explicitly) and open `https://my-mac.local:3000/` on the iPad.
 
 ## Dependencies
 

@@ -5,6 +5,7 @@
   "packageManager": "bun@1.4.3",
   "scripts": {
     "dev": "bun server.ts",
+    "dev:https": "bun server.ts --https",
     "build": "bun scripts/build.ts",
     "typecheck": "tsc -p . && tsc -p src",
     "test": "bun test --timeout 60000",
