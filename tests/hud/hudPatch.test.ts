@@ -176,11 +176,12 @@ test('the star row, skip talking and the pills call their actions', () => {
   model.spellWord = 'zap'
   Hud.update(hud)
   find('hud-ok').click()
+  find('hud-skip-reading').click()
   find('hud-no').click()
   find('hud-skip-talking').click()
   root.querySelectorAll('.hud-swap')[0]!.children[0]!.click() // Controls
   root.querySelectorAll('.hud-swap')[1]!.children[0]!.click() // Grown-ups
-  expect(calls.map((c) => c[0])).toEqual(['grownUpOk', 'grownUpNo', 'skipTalking', 'toggleHelp', 'toggleGrownUps'])
+  expect(calls.map((c) => c[0])).toEqual(['grownUpOk', 'skipReading', 'grownUpNo', 'skipTalking', 'toggleHelp', 'toggleGrownUps'])
 })
 
 test('the help panel\'s chevron, the error card and the pool window\'s dim call theirs', () => {
@@ -209,7 +210,7 @@ test('the grown-ups panel\'s controls call theirs', () => {
   ])
 })
 
-test('the menus: a level, a difficulty', () => {
+test('the menus: a level, a difficulty, dragon fights', () => {
   const panel = find('hud-grown-ups')
   find('hud-level-field').click()
   const rows = root.querySelectorAll('.hud-menu-item')
@@ -217,11 +218,26 @@ test('the menus: a level, a difficulty', () => {
   expect(rows[0]!.classList.contains('is-checked')).toBe(true)
   rows[1]!.click()
   expect(find('hud-menu-layer').classList.contains('hud-gone')).toBe(true)
-  panel.querySelectorAll('.hud-number-menu')[1]!.click()
+  const menus = panel.querySelectorAll('.hud-number-menu')
+  menus[1]!.click()
   root.querySelectorAll('.hud-menu-item')[6]!.click()
-  panel.querySelectorAll('.hud-number-menu')[0]!.click()
+  menus[0]!.click()
   root.querySelectorAll('.hud-menu-item')[2]!.click()
-  expect(calls).toEqual([['goToLevel', ['tree']], ['closeGrownUps', []], ['setDifficulty', [null, 7]], ['setDifficulty', [3, null]]])
+  menus[2]!.click() // Minor dragons (2…6)
+  const dragonRows = root.querySelectorAll('.hud-menu-item')
+  expect(dragonRows.map((r) => r.textContent)).toEqual(['2', '3', '4', '5', '6'])
+  expect(dragonRows[4]!.classList.contains('is-checked')).toBe(true)
+  dragonRows[1]!.click()
+  menus[3]!.click() // Boss dragon words (2…7)
+  const wordRows = root.querySelectorAll('.hud-menu-item')
+  expect(wordRows.map((r) => r.textContent)).toEqual(['2', '3', '4', '5', '6', '7'])
+  expect(wordRows[5]!.classList.contains('is-checked')).toBe(true)
+  wordRows[2]!.click()
+  expect(calls).toEqual([
+    ['goToLevel', ['tree']], ['closeGrownUps', []],
+    ['setDifficulty', [null, 7]], ['setDifficulty', [3, null]],
+    ['setMinorDragons', [3]], ['setBossWords', [4]],
+  ])
 })
 
 test('the pool windows\' buttons', () => {

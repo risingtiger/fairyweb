@@ -8,7 +8,7 @@ fails while this page is stale). The conventions every module follows are checke
 
 <!-- generated:summary (bun scripts/gameModules.ts) -->
 
-**218 modules, 2359 exported members, 0 `notPorted` bodies left** (0 modules still marked `// SKELETON`).
+**219 modules, 2369 exported members, 0 `notPorted` bodies left** (0 modules still marked `// SKELETON`).
 
 | Package | Modules | Exported members | `notPorted` bodies |
 |---|---:|---:|---:|
@@ -16,16 +16,16 @@ fails while this page is stale). The conventions every module follows are checke
 | world | 16 | 111 | 0 |
 | actors | 9 | 108 | 0 |
 | prizes | 4 | 41 | 0 |
-| config | 3 | 33 | 0 |
+| config | 4 | 40 | 0 |
 | adapters | 8 | 46 | 0 |
 | quest | 5 | 135 | 0 |
 | reading | 17 | 257 | 0 |
-| pool | 13 | 157 | 0 |
+| pool | 13 | 158 | 0 |
 | fx | 9 | 106 | 0 |
 | climb | 27 | 247 | 0 |
 | climbReading | 9 | 94 | 0 |
 | clouds | 22 | 260 | 0 |
-| battle | 20 | 341 | 0 |
+| battle | 20 | 343 | 0 |
 | garden | 8 | 103 | 0 |
 | hud | 22 | 163 | 0 |
 | app | 22 | 95 | 0 |
@@ -116,7 +116,7 @@ What modules read from other game modules while they load (top-level code; every
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
 | `assets` | Game/Assets.swift | 19 | 0 | **fx/objectArt**, prizes/wings, **prizes/wingStyle**, **world/assetRef**, **world/level** |
-| `game` | Game/Game.swift | 35 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **adapters/audioAdapters**, **adapters/ceremonyAdapters**, **adapters/ceremonyFairy**, **adapters/ceremonyWardrobe**, **adapters/ceremonyWingCharm**, **adapters/soundBankPlayer**, **adapters/twinkleReactor**, **clouds/cloudsArt**, **clouds/skyAtlas**, config/audioMix, **config/controls**, **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/objectArt**, **fx/party**, fx/spectacleProtocols, **fx/starOrbs**, pool/phraseChoice, **pool/skySightArt**, prizes/flightAbility, **prizes/wingCharm**, **prizes/wings**, **prizes/wingStyle**, **quest/readingQuest**, **quest/story**, quest/voiceCues, **reading/meadowArt**, **world/leftWall**, **world/level**, **world/levelExit**, **world/obstacleCourse**, **world/sideWalls**, **hud/hudModel** |
+| `game` | Game/Game.swift | 35 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **adapters/audioAdapters**, **adapters/ceremonyFairy**, **adapters/ceremonyWardrobe**, **adapters/ceremonyWingCharm**, **adapters/soundBankPlayer**, **adapters/twinkleReactor**, **clouds/cloudsArt**, **clouds/skyAtlas**, config/audioMix, **config/controls**, **fx/betweenWorlds**, **fx/ceremony**, **fx/effects**, **fx/objectArt**, **fx/party**, fx/spectacleProtocols, pool/phraseChoice, **pool/skySightArt**, prizes/flightAbility, **prizes/wingCharm**, **prizes/wings**, **prizes/wingStyle**, **quest/readingQuest**, **quest/story**, quest/voiceCues, **reading/meadowArt**, **world/leftWall**, **world/level**, **world/levelExit**, **world/obstacleCourse**, **world/sideWalls**, **hud/hudModel** |
 | `gameAudio` | Game/Assets.swift (GameAudio) | 7 | 0 | **adapters/soundBankPlayer**, **battle/battleTalk**, **clouds/castleTalk**, **config/audioMix**, **garden/gardenTalk** |
 | `notPorted` | — (not a port) | 1 | 0 |  |
 
@@ -169,6 +169,7 @@ What modules read from other game modules while they load (top-level code; every
 | Module | Ports | Exports | `notPorted` | Imports from other packages (**value**, plain: type only) |
 |---|---|---:|---:|---|
 | `config/audioMix` | Game/Config/AudioMix.swift | 11 | 0 |  |
+| `config/battleSettings` | — (not a port) | 7 | 0 |  |
 | `config/controls` | Game/Config/Controls.swift | 8 | 0 |  |
 | `config/phonicsSettings` | Game/Config/PhonicsSettings.swift | 14 | 0 |  |
 
@@ -225,7 +226,7 @@ What modules read from other game modules while they load (top-level code; every
 | `pool/phrase` | Game/Pool/Phrases.swift (Phrase) | 4 | 0 | **reading/sentenceSign** |
 | `pool/phraseChoice` | Game/Pool/PhrasePool.swift (PhraseChoice) | 7 | 0 | reading/markedSentence |
 | `pool/phrasePool` | Game/Pool/PhrasePool.swift | 13 | 0 | **climbReading/climbSentences**, config/phonicsSettings, reading/markedSentence, **hud/sentenceOption** |
-| `pool/phraseSettings` | Game/Pool/PhrasePool.swift (PhraseSettings) | 23 | 0 |  |
+| `pool/phraseSettings` | Game/Pool/PhrasePool.swift (PhraseSettings) | 24 | 0 |  |
 | `pool/phraseWords` | Game/Pool/PhraseWords.swift | 6 | 0 | **reading/gapSentence**, **reading/markedSentence**, **reading/sentenceSign** |
 | `pool/phrases` | Game/Pool/Phrases.swift | 9 | 0 | **reading/sentences**, **reading/thingColor**, **reading/thingLook** |
 | `pool/picture` | Game/Pool/Picture.swift | 7 | 0 | reading/sentences, reading/thingLook |
@@ -333,8 +334,8 @@ What modules read from other game modules while they load (top-level code; every
 | `battle/battlePip` | Game/Battle/BattleFriends.swift (BattlePip) | 16 | 0 | **actors/elfMove**, **actors/npc**, **clouds/cloudPip**, **clouds/glide**, **clouds/hoverLoop** |
 | `battle/battleTalk` | Game/Battle/BattleTalk.swift | 19 | 0 | clouds/castleTalk |
 | `battle/bossFinale` | Game/Battle/BossFinale.swift | 20 | 0 | **actors/sidekick**, **actors/starFace**, clouds/castleTalk, **clouds/cloudPip**, **clouds/cloudsArt**, clouds/skyFrame, **clouds/talkRunner**, **fx/effects** |
-| `battle/bossScene` | Game/Battle/BossScene.swift | 32 | 0 | **actors/sidekick**, **actors/starFace**, **clouds/castleTalk**, **clouds/cloudsArt**, **clouds/talkRunner**, **config/audioMix**, **fx/effects** |
-| `battle/dragonStory` | Game/Battle/DragonStory.swift | 67 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **assets**, **climbReading/readingCast**, **clouds/castleArt**, clouds/castleTalk, **clouds/castleVisit**, **clouds/cloudsArt**, **clouds/freeFlight**, **clouds/glide**, **clouds/skyAtlas**, **clouds/talkRunner**, **clouds/twinkleFairy**, config/audioMix, **config/controls**, **config/phonicsSettings**, **fx/effects**, fx/spectacleProtocols, **fx/starOrbs**, **game**, **pool/phraseChoice**, **pool/phrasePool**, **pool/phraseSettings**, pool/skySight, **pool/skySightArt**, **pool/skySights**, **prizes/wings**, **quest/story**, **reading/readingTurn**, **reading/sentenceSign**, world/level, **hud/hudModel** |
+| `battle/bossScene` | Game/Battle/BossScene.swift | 33 | 0 | **actors/sidekick**, **actors/starFace**, **clouds/castleTalk**, **clouds/cloudsArt**, **clouds/talkRunner**, **config/audioMix**, **fx/effects** |
+| `battle/dragonStory` | Game/Battle/DragonStory.swift | 68 | 0 | **actors/npc**, **actors/player**, **actors/sidekick**, **actors/starFace**, **assets**, **climbReading/readingCast**, **clouds/castleArt**, clouds/castleTalk, **clouds/castleVisit**, **clouds/cloudsArt**, **clouds/freeFlight**, **clouds/glide**, **clouds/skyAtlas**, **clouds/talkRunner**, **clouds/twinkleFairy**, config/audioMix, **config/controls**, **config/phonicsSettings**, **fx/effects**, fx/spectacleProtocols, **fx/starOrbs**, **game**, **pool/phraseChoice**, **pool/phrasePool**, **pool/phraseSettings**, pool/skySight, **pool/skySightArt**, **pool/skySights**, **prizes/wings**, **quest/story**, **reading/readingTurn**, **reading/sentenceSign**, world/level, **hud/hudModel** |
 | `battle/fairylandSky` | Game/Battle/FairylandSky.swift | 9 | 0 | **assets**, **clouds/cloudsArt**, **clouds/skyAtlas**, clouds/skyFrame |
 | `battle/fightDragon` | Game/Battle/FightDragon.swift | 32 | 0 | **clouds/glide** |
 | `battle/gemSky` | Game/Battle/GemSky.swift | 14 | 0 | **clouds/cloudsArt**, **fx/effects** |
@@ -367,10 +368,10 @@ What modules read from other game modules while they load (top-level code; every
 | `hud/controlsHelpPanel` | HUD/ControlsHelpPanel.swift | 8 | 0 |  |
 | `hud/dom` | — (not a port) | 4 | 0 |  |
 | `hud/endingVeil` | HUD/EndingVeil.swift | 8 | 0 |  |
-| `hud/grownUpsPanel` | HUD/GrownUpsPanel.swift | 25 | 0 | **config/phonicsSettings**, **pool/phrasePool**, **pool/phrases**, **pool/phraseSettings** |
-| `hud/hud` | — (not a port) | 7 | 0 | **config/phonicsSettings**, pool/phrase, **pool/phraseSettings** |
+| `hud/grownUpsPanel` | HUD/GrownUpsPanel.swift | 25 | 0 | **config/battleSettings**, **config/phonicsSettings**, **pool/phrasePool**, **pool/phrases**, **pool/phraseSettings** |
+| `hud/hud` | — (not a port) | 7 | 0 | **config/battleSettings**, **config/phonicsSettings**, pool/phrase, **pool/phrases**, **pool/phraseSettings** |
 | `hud/hudArt` | HUD/HudArt.swift | 2 | 0 |  |
-| `hud/hudModel` | HUD/HudModel.swift | 29 | 0 | **config/phonicsSettings**, **pool/phraseSettings** |
+| `hud/hudModel` | HUD/HudModel.swift | 29 | 0 | **config/battleSettings**, **config/phonicsSettings**, **pool/phraseSettings** |
 | `hud/hudShapes` | HUD/HudShapes.swift | 2 | 0 |  |
 | `hud/hudStyle` | HUD/HudStyle.swift | 7 | 0 |  |
 | `hud/hudView` | HUD/HudView.swift | 5 | 0 |  |
@@ -406,7 +407,7 @@ What modules read from other game modules while they load (top-level code; every
 | `app/demo/signDemo` | — (not a port) | 1 | 0 | **reading/readAlong**, **reading/sentenceSign** |
 | `app/dragonsAutopilot` | App/DragonsAutopilot.swift | 8 | 0 | **battle/bossScene**, **battle/dragonStory**, **battle/fightDragon**, **battle/gemSky**, **config/controls**, **game**, **quest/story** |
 | `app/finaleAutopilot` | App/FinaleAutopilot.swift | 8 | 0 | game, **quest/finaleStory**, **quest/story**, **reading/sentenceSign** |
-| `app/gameHost` | App/GameHostView.swift (GameHost) | 9 | 0 | **assets**, **battle/bossScene**, **battle/dragonStory**, **clouds/cloudsStory**, **config/phonicsSettings**, **game**, **gameAudio**, **garden/gardenStory**, **pool/phrasePool**, **pool/phraseSettings**, quest/story, world/level, **world/levelRegistry**, **hud/hudModel** |
+| `app/gameHost` | App/GameHostView.swift (GameHost) | 9 | 0 | **assets**, **battle/bossScene**, **battle/dragonStory**, **clouds/cloudsStory**, **config/battleSettings**, **config/phonicsSettings**, **game**, **gameAudio**, **garden/gardenStory**, **pool/phrasePool**, **pool/phraseSettings**, quest/story, world/level, **world/levelRegistry**, **hud/hudModel** |
 | `app/gameHostView` | App/GameHostView.swift | 3 | 0 |  |
 | `app/gardenAutopilot` | — (not a port) | 7 | 0 | **config/controls**, game, **garden/gardenCourse**, **garden/gardenStory**, **quest/story** |
 | `app/launchOptions` | App/LaunchOptions.swift | 3 | 0 |  |

@@ -5,11 +5,11 @@
 
 /** The symbols the HUD names, as the Swift spells them. */
 export type SymbolName =
-  | 'checkmark' | 'xmark' | 'chevron.down' | 'chevron.up' | 'chevron.up.chevron.down' | 'person.2.fill'
+  | 'checkmark' | 'checkmark.double' | 'xmark' | 'chevron.down' | 'chevron.up' | 'chevron.up.chevron.down' | 'person.2.fill'
   | 'questionmark.circle.fill' | 'map.fill' | 'text.book.closed.fill' | 'tablecells' | 'character.bubble.fill'
   | 'textformat.abc' | 'checkmark.circle.fill' | 'forward.fill' | 'waveform' | 'speaker.wave.2.fill'
   | 'speaker.slash.fill' | 'music.note' | 'gauge.with.dots.needle.67percent' | 'exclamationmark.triangle.fill'
-  | 'checkmark.square.fill' | 'square' | 'hand.point.up.left.fill'
+  | 'checkmark.square.fill' | 'square' | 'hand.point.up.left.fill' | 'flame.fill'
 
 /** One drawing: its view box (drawn edge to edge by the ink), the ink's size in em of the font size,
  *  the SVG inside (`MASKID` is replaced by a unique id for the symbols that cut a hole with a mask),
@@ -22,6 +22,10 @@ const STROKE = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-
 
 const DRAWINGS: Record<SymbolName, DrawingFields> = {
   'checkmark': { box: '0 0 100 94', width: 0.95, height: 0.9, body: `<path ${STROKE} stroke-width="13" d="M7 52 L35 84 L93 7"/>` },
+  'checkmark.double': {
+    box: '0 0 130 94', width: 1.24, height: 0.88,
+    body: `<path ${STROKE} stroke-width="12" d="M7 52 L35 84 L93 7 M37 52 L65 84 L123 7"/>`,
+  },
   'xmark': { box: '0 0 100 100', width: 0.86, height: 0.86, body: `<path ${STROKE} stroke-width="12" d="M10 10 L90 90 M90 10 L10 90"/>` },
   'chevron.down': { box: '0 0 100 62', width: 0.885, height: 0.54, body: `<path ${STROKE} stroke-width="15" d="M8 8 L50 54 L92 8"/>` },
   'chevron.up': { box: '0 0 100 62', width: 0.885, height: 0.54, body: `<path ${STROKE} stroke-width="15" d="M8 54 L50 8 L92 54"/>` },
@@ -104,6 +108,10 @@ const DRAWINGS: Record<SymbolName, DrawingFields> = {
   'hand.point.up.left.fill': {
     box: '0 0 90 100', width: 0.9, height: 1,
     body: '<path fill="currentColor" d="M20 12 C17 6 22 1 28 3 C32 4 34 7 36 11 L50 40 C52 36 57 35 61 37 C64 33 70 33 73 37 C77 35 83 37 84 43 L86 64 C88 84 76 97 58 97 C44 97 36 91 30 80 L16 56 C13 51 15 46 20 45 C25 44 28 47 31 51 L36 58 Z"/>',
+  },
+  'flame.fill': {
+    box: '0 0 84 100', width: 0.84, height: 1,
+    body: '<path fill="currentColor" d="M47 4 C52 19 46 29 56 38 C60 32 63 26 63 20 C74 30 80 44 80 58 C80 80 64 96 42 96 C20 96 4 81 4 60 C4 41 16 28 24 19 C23 28 26 35 31 39 C29 24 36 11 47 4 Z"/>',
   },
 }
 

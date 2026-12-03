@@ -16,6 +16,7 @@ export type Hit = { check: string; module: string; line: number; text: string }
 export const NOT_PORTS: Record<string, string> = {
   'src/app/main.ts': 'the page entry script (boots on import)',
   'src/app/gardenAutopilot.ts': 'Level 5 (Castle Gardens) autopilot (web-original level)',
+  'src/game/config/battleSettings.ts': 'configurable minor dragon and boss spelling word counts (web-only setting)',
   'src/game/notPorted.ts': 'the skeleton marker',
   'src/game/world/garden.ts': 'Level 5 (Castle Gardens) level definition (web-original level)',
   'src/game/garden/gardenArt.ts': 'Level 5 (Castle Gardens) art manifest (web-original level)',

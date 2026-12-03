@@ -557,6 +557,32 @@ describe('Twinkle', () => {
     for (let i = 0; i < 600; i++) Sidekick.update(star, dt, r.player)
     expect(star.y).toBeGreaterThanOrEqual(-420 - 1) // kept 80 under the sentence
   })
+
+  test('stays aloft when asleep and never drops to the ground', () => {
+    const r = makeRig()
+    const star = Sidekick.create()
+    Sidekick.reset(star, r.player)
+    // Idle past sleepAfter (8 s = 960 steps) plus several more seconds to settle.
+    for (let i = 0; i < 1500; i++) {
+      stepRig(r)
+      Sidekick.update(star, dt, r.player)
+      expect(star.y).toBeLessThanOrEqual(Sidekick.Tuning.followY + 1)
+    }
+    expect(star.asleep).toBe(true)
+    expect(star.expression).toBe(StarFace.StarFace.sleep)
+    nearAbs(star.y, Sidekick.Tuning.followY, 1)
+
+    // Also stays aloft relative to an elevated platform.
+    const elevated = makeRig(Terrain.create(0, [], [ledge(-200, 200, -300)]), 0, -300)
+    const highStar = Sidekick.create()
+    Sidekick.reset(highStar, elevated.player)
+    for (let i = 0; i < 1500; i++) {
+      stepRig(elevated)
+      Sidekick.update(highStar, dt, elevated.player)
+    }
+    expect(highStar.asleep).toBe(true)
+    nearAbs(highStar.y, -300 + Sidekick.Tuning.followY, 1)
+  })
 })
 
 describe('controls', () => {

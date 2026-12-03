@@ -232,8 +232,8 @@ test('the wings button: after the walls, before the wings step, with a poof behi
 
 const COURSE_FRAME = ['objectArt.installSkins', 'quads.screenWidth', 'story.drawBackdrop', 'background.draw', 'course.drawBeneath', 'quads.setViewCamera',
   'course.drawBehind', 'exit.drawBehind', 'party.drawBehind', 'charm.draw', 'charm.draw', 'story.drawWorld', 'npc.drawShadow',
-  'npc.draw', 'ceremony.drawBehind', 'player.updatePose', 'player.drawShadow', 'star.updatePose', 'orbs.draw', 'star.draw',
-  'wings.draw', 'player.drawBody', 'course.drawFront', 'story.drawFront', 'orbs.draw', 'leftWall.draw', 'effects.draw',
+  'npc.draw', 'ceremony.drawBehind', 'player.updatePose', 'player.drawShadow', 'star.updatePose', 'star.draw',
+  'wings.draw', 'player.drawBody', 'course.drawFront', 'story.drawFront', 'leftWall.draw', 'effects.draw',
   'ceremony.drawFront', 'party.drawFront', 'exit.drawFlash', 'quads.screenWidth', 'quads.setView', 'story.drawScreen']
 
 test('a frame of a level with a course: every draw, in Game.swift\'s order (ARCHITECTURE "Draw order")', () => {
@@ -241,7 +241,7 @@ test('a frame of a level with a course: every draw, in Game.swift\'s order (ARCH
   log.length = 0
   Game.render(game, r, 0.5)
   expect(names()).toEqual(COURSE_FRAME)
-  expect(log.filter((e) => e[0] === 'orbs.draw').map((e) => e[e.length - 1])).toEqual(['back', 'front'])
+  expect(names()).not.toContain('orbs.draw')
   expect(r.clearColor).toBe(game.level.skyColor)
   log.length = 0
   Game.render(game, r, 0.5)
@@ -278,7 +278,7 @@ test('a frame of a level with its own backdrop and playfield walls', () => {
   Game.render(game, r, 0.5)
   expect(names()).toEqual(['objectArt.installSkins', 'quads.screenWidth', 'story.drawBackdrop', 'quads.setViewCamera',
     'exit.drawBehind', 'party.drawBehind', 'story.drawWorld', 'ceremony.drawBehind', 'player.updatePose', 'player.drawShadow',
-    'star.updatePose', 'orbs.draw', 'star.draw', 'wings.draw', 'player.drawBody', 'story.drawFront', 'orbs.draw', 'sideWalls.draw',
+    'star.updatePose', 'star.draw', 'wings.draw', 'player.drawBody', 'story.drawFront', 'sideWalls.draw',
     'effects.draw', 'ceremony.drawFront', 'party.drawFront', 'exit.drawFlash', 'quads.screenWidth', 'quads.setView', 'story.drawScreen'])
 })
 
@@ -289,7 +289,7 @@ test('a frame between worlds: the space, her and her friends, the effects, the f
   log.length = 0
   Game.render(game, r, 0.5)
   expect(names()).toEqual(['quads.screenWidth', 'quads.setViewCamera', 'exit.drawBetween', 'player.updatePose', 'star.updatePose',
-    'orbs.draw', 'star.draw', 'wings.draw', 'player.drawBody', 'orbs.draw', 'effects.draw', 'exit.drawFlash'])
+    'star.draw', 'wings.draw', 'player.drawBody', 'effects.draw', 'exit.drawFlash'])
   expect(r.clearColor).toBe(BetweenWorlds.Tuning.space)
 })
 

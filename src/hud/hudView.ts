@@ -88,7 +88,7 @@ export function create(root: HTMLElement, model: HudModel.HudModel, actions: Hud
   error.root.classList.add('hud-gone')
 
   const inGame = Dom.el('div', 'hud-in-game hud-gone', safe)
-  const starRow = StarRow.create(actions.grownUpNo, actions.grownUpOk)
+  const starRow = StarRow.create(actions.grownUpNo, actions.grownUpOk, actions.skipReading)
   inGame.appendChild(starRow.root)
   const caption = SpeechCaption.create()
   caption.root.classList.add('hud-gone')

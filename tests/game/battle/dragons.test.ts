@@ -25,6 +25,7 @@ import * as SpellTrail from '../../../src/game/battle/spellTrail'
 import * as WandTier from '../../../src/game/battle/wandTier'
 import type * as CastleTalk from '../../../src/game/clouds/castleTalk'
 import * as TalkRunner from '../../../src/game/clouds/talkRunner'
+import * as BattleSettings from '../../../src/game/config/battleSettings'
 import * as Controls from '../../../src/game/config/controls'
 import * as PhonicsSettings from '../../../src/game/config/phonicsSettings'
 import * as Game from '../../../src/game/game'
@@ -97,6 +98,18 @@ describe('DragonsTests', () => {
     expect(s.whiteout).toBe(0)
     expect(DragonStory.boss(s).beat).toBe('relief')
   }, 120_000)
+
+  test('configurable minor dragon count enters the boss after that many dragons', () => {
+    const h = H.dragonsHarness()
+    BattleSettings.setMinorDragons(h.hud.battle, 2)
+    const s = H.story(h)
+    H.playCycle(h)
+    expect(H.until(h, 30, () => s.phase === 'standoff')).toBe(true)
+    expect(s.cycle).toBe(1)
+    H.playCycle(h)
+    expect(s.phase).toBe('boss')
+    expect(DragonStory.boss(s).beat).toBe('relief')
+  }, 60_000)
 
   test('the dragon fights follow the castle as more of Level 4', () => {
     expect(LevelRegistry.next(LevelRegistry.level('castle') as never)?.id).toBe('dragons')
@@ -645,6 +658,23 @@ describe('BossSceneTests', () => {
     expect(boss.finale.rhonoa.visible).toBe(true)
     expect(boss.finale.rhonoa.size).toBeLessThan(DragonStory.Tuning.rhonoaFarSize) // far off, behind the bank of cloud
     expect(s.whiteout).toBe(0)
+  }, 60_000)
+
+  test('configurable boss word count enters the finale after that many words', () => {
+    const h = bossHarness()
+    BattleSettings.setBossWords(h.hud.battle, 2)
+    const boss = DragonStory.boss(H.story(h))
+    BossScene.skipToTheSpells(boss)
+    H.step(h)
+    for (let n = 1; n <= 2; n++) {
+      expect(boss.beat).toBe('spell')
+      expect(BossScene.word(boss)).toBe(BossScene.Tuning.words[n - 1])
+      spellTheWord(h)
+      expect(H.until(h, 30, () => boss.beat === 'breather')).toBe(true)
+      if (n < 2) expect(H.until(h, 5, () => boss.beat === 'spell')).toBe(true)
+    }
+    expect(H.until(h, 5, () => boss.beat === 'finale')).toBe(true)
+    expect(boss.spells).toBe(2)
   }, 60_000)
 
   test('Twinkle and Pip attack while she spells, without it counting', () => {

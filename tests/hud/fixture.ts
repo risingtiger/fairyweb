@@ -33,7 +33,7 @@ export function recordingActions(calls: [string, unknown[]][]): Hud.Actions {
     'grownUpOk', 'grownUpNo', 'skipTalking', 'toggleHelp', 'toggleGrownUps', 'closeGrownUps', 'togglePhrases',
     'toggleSounds', 'closePhrases', 'closeSounds', 'closePoolWindow', 'goToLevel', 'pickReadingMode', 'setOutlineGaps',
     'setGroupSounds', 'skipReading', 'setSound', 'setMusic', 'setStatsShown', 'setDifficulty', 'resetPhrases', 'setWeight',
-    'setDifficultyFor', 'setUsed', 'setAllUsed', 'setSounds', 'setPoolSound', 'reload',
+    'setDifficultyFor', 'setUsed', 'setAllUsed', 'setSounds', 'setPoolSound', 'setMinorDragons', 'setBossWords', 'reload',
   ]
   const out: Record<string, (...args: unknown[]) => void> = {}
   for (const n of names) out[n] = (...args: unknown[]) => void calls.push([n, args])

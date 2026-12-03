@@ -1,5 +1,6 @@
 // Port of FairyWings/HUD/HudModel.swift
 // `SentenceOption`, declared in HudModel.swift, has members of its own: hud/sentenceOption.ts.
+import * as BattleSettings from '../game/config/battleSettings'
 import * as PhonicsSettings from '../game/config/phonicsSettings'
 import * as PhraseSettings from '../game/pool/phraseSettings'
 import type * as SentenceOption from './sentenceOption'
@@ -96,6 +97,8 @@ export type HudModel = {
    * the difficulty range and the sounds that fly at her (`PhrasePool` picks by it).
    */
   readonly pool: PhraseSettings.PhraseSettings
+  /** The grown-up's choices for Level 4's dragon fights (minor dragon count and boss spelling words). */
+  readonly battle: BattleSettings.BattleSettings
   /** The big "Reading challenge phrases" table is open. */
   showPhrases: boolean
   /** The "Select phonics sounds" list is open. */
@@ -211,6 +214,7 @@ export type HudModel = {
 export function create(
   phonics: PhonicsSettings.PhonicsSettings = PhonicsSettings.create(),
   pool: PhraseSettings.PhraseSettings = PhraseSettings.create(),
+  battle: BattleSettings.BattleSettings = BattleSettings.create(),
 ): HudModel {
   return {
     status: { kind: 'loading' },
@@ -219,6 +223,7 @@ export function create(
     showGrownUps: false,
     phonics,
     pool,
+    battle,
     showPhrases: false,
     showSounds: false,
     levelReadingMode: 'wholeSentence',

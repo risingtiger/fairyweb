@@ -16,11 +16,11 @@ import * as StarFace from './starFace'
 export const Tuning = {
   /** World units per sheet pixel. */
   scale: 0.4,
-  /** Follow point from her feet: (−125 × facing, −345); asleep (−150 × facing) on the grass. */
+  /** Follow point from her feet: (−125 × facing, −345); asleep (−150 × facing, −345), staying aloft. */
   followX: -125,
   followY: -345,
   sleepX: -150,
-  sleepY: -70,
+  sleepY: -345,
   /** Follow smoothing x / y, awake and asleep, seconds. */
   smoothX: 0.42,
   smoothY: 0.5,
@@ -236,7 +236,7 @@ function followHer(star: Sidekick, dt: number, player: Player.Player): void {
   let sy: number
   if (star.asleep) {
     tx = player.x + Tuning.sleepX * player.facing
-    ty = Tuning.sleepY
+    ty = player.y + Tuning.sleepY
     sx = Tuning.sleepSmoothX
     sy = Tuning.sleepSmoothY
   } else {

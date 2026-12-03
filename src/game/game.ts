@@ -15,7 +15,6 @@ import * as Player from './actors/player'
 import * as Sidekick from './actors/sidekick'
 import * as StarFace from './actors/starFace'
 import * as AudioAdapters from './adapters/audioAdapters'
-import * as CeremonyAdapters from './adapters/ceremonyAdapters'
 import * as CeremonyFairy from './adapters/ceremonyFairy'
 import * as CeremonyWardrobe from './adapters/ceremonyWardrobe'
 import * as CeremonyWingCharm from './adapters/ceremonyWingCharm'
@@ -32,7 +31,6 @@ import * as Effects from './fx/effects'
 import * as ObjectArt from './fx/objectArt'
 import * as Party from './fx/party'
 import type * as SpectacleProtocols from './fx/spectacleProtocols'
-import * as StarOrbs from './fx/starOrbs'
 import type * as GameAudio from './gameAudio'
 import type * as PhraseChoice from './pool/phraseChoice'
 import * as SkySightArt from './pool/skySightArt'
@@ -274,9 +272,8 @@ export function create(
   const ceremonyFairy = CeremonyFairy.create(fairy)
   const wardrobe = CeremonyWardrobe.create(wardrobeOfWings)
   const twinkle = TwinkleReactor.create(star)
-  const swirl = made.starSwirl()
   const ceremony = Ceremony.create(effects, CeremonyFairy.ceremonyPlayer(ceremonyFairy),
-    CeremonyWardrobe.ceremonyWings(wardrobe), swirl === null ? null : CeremonyAdapters.ceremonyOrbs(swirl),
+    CeremonyWardrobe.ceremonyWings(wardrobe), null,
     TwinkleReactor.reactor(twinkle), soundPlayer)
 
   const scratch: Scratch = {
@@ -467,11 +464,9 @@ export function render(game: Game, r: Quads.Quads, alpha: number): void {
   Ceremony.drawBehind(game.ceremony, r, v, alpha)
   if (featured !== null) WingCharm.draw(featured, r, alpha)
 
-  const stars = story.starSwirl()
   Player.updatePose(player, alpha, Wings.bodyLift(game.wings, player))
   Player.drawShadow(player, r, game.terrain)
   Sidekick.updatePose(game.star, alpha)
-  if (stars !== null) StarOrbs.draw(stars, r, alpha, 'back')
   Sidekick.draw(game.star, r)
   const warning = flightWarning(game)
   if (warning > 0) drawFlightWarningBehind(game, r, warning)
@@ -480,7 +475,6 @@ export function render(game: Game, r: Quads.Quads, alpha: number): void {
   if (warning > 0) drawFlightWarningFront(game, r, warning)
   if (game.hasCourse) ObstacleCourse.drawFront(game.course, r, v)
   story.drawFront(r, v, alpha)
-  if (stars !== null) StarOrbs.draw(stars, r, alpha, 'front')
   drawWalls(game, r, v)
   Effects.draw(game.effects, r)
   Ceremony.drawFront(game.ceremony, r, v, alpha)
@@ -565,14 +559,11 @@ function renderBetween(game: Game, r: Quads.Quads, v: Camera.CameraView, alpha: 
   r.clearColor = BetweenWorlds.Tuning.space
   Quads.setViewCamera(r, v)
   LevelExit.drawBetween(game.exit, r, v, alpha)
-  const stars = game.story.starSwirl()
   Player.updatePose(player, alpha, Wings.bodyLift(game.wings, player))
   Sidekick.updatePose(game.star, alpha)
-  if (stars !== null) StarOrbs.draw(stars, r, alpha, 'back')
   Sidekick.draw(game.star, r)
   Wings.draw(game.wings, r, player, game.wardrobe.flash)
   Player.drawBody(player, r)
-  if (stars !== null) StarOrbs.draw(stars, r, alpha, 'front')
   Effects.draw(game.effects, r)
   LevelExit.drawFlash(game.exit, r, v)
 }

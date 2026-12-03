@@ -204,6 +204,12 @@ export function word(s: BossScene): string {
   return Tuning.words[Math.min(s.spells, Tuning.words.length - 1)]
 }
 
+/** How many words she has to spell in the boss fight (the grown-up's pick, else `Tuning.words.length`). */
+export function wordCount(s: BossScene): number {
+  const h = DragonStory.hud(s.story)
+  return h === null ? Tuning.words.length : h.battle.bossWords
+}
+
 /** She can draw now. */
 export function spelling(s: BossScene): boolean {
   return s.beat === 'spell'
@@ -419,7 +425,7 @@ function stepBeat(s: BossScene, dt: number, aim: Pointer.PointerAim | null): voi
       return
     case 'breather':
       if (s.beatTime < f32(Tuning.breatherFor)) return
-      if (s.spells >= Tuning.words.length) {
+      if (s.spells >= wordCount(s)) {
         BossFinale.begin(s.finale)
         go(s, 'finale')
       } else {
@@ -712,7 +718,7 @@ export function skipToTheFinale(s: BossScene): void {
   TalkRunner.skipAll(story.talk)
   DragonStory.friendsCheer(story, false)
   s.gloom = 1
-  s.spells = Tuning.words.length
+  s.spells = wordCount(s)
   DragonStory.spot(story, Tuning.dragonSpot.x, Tuning.dragonSpot.y, at)
   FightDragon.put(story.dragon, at.x, at.y, Tuning.dragonSize)
   BossFinale.begin(s.finale)

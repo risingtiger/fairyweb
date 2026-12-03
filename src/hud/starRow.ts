@@ -39,6 +39,7 @@ export type StarRow = {
   readonly orbNumber: HTMLElement
   readonly spell: SpellWord
   readonly ok: HTMLButtonElement
+  readonly skipReading: HTMLButtonElement
   readonly no: HTMLButtonElement
   // What the elements show now (the values last written).
   goal: number
@@ -48,8 +49,8 @@ export type StarRow = {
   spellLetter: number
 }
 
-/** Builds the row; `onNo` and `onOk` are the ✗ and the ✓. */
-export function create(onNo: () => void, onOk: () => void): StarRow {
+/** Builds the row; `onNo`, `onOk` and `onSkipReading` are the ✗, ✓ and ✓✓. */
+export function create(onNo: () => void, onOk: () => void, onSkipReading: () => void): StarRow {
   const root = Dom.el('div', 'hud-star-row')
   const capsule = Dom.el('div', 'hud-stars hud-gone', root)
   capsule.setAttribute('role', 'img')
@@ -62,8 +63,12 @@ export function create(onNo: () => void, onOk: () => void): StarRow {
   const spell: SpellWord = { root: Dom.el('div', 'hud-spell-word hud-gone', root), letters: [] }
   spell.root.setAttribute('aria-label', 'Word to spell')
   const ok = okButton(root, 'checkmark', 'Grown-up OK', 'hud-ok', onOk)
+  const skipReading = okButton(root, 'checkmark.double', 'Skip the reading', 'hud-ok hud-skip-reading', onSkipReading)
   const no = okButton(root, 'xmark', 'Grown-up not quite', 'hud-ok hud-no hud-gone', onNo)
-  return { root, capsule, dots: [], orbCount, orbNumber, spell, ok, no, goal: 0, stars: 0, orbs: -1, spellWord: null, spellLetter: 0 }
+  return {
+    root, capsule, dots: [], orbCount, orbNumber, spell, ok, skipReading, no,
+    goal: 0, stars: 0, orbs: -1, spellWord: null, spellLetter: 0,
+  }
 }
 
 /** Patches the row from the model: only what changed since the last call is written. */

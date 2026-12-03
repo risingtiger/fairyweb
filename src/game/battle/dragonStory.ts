@@ -560,6 +560,12 @@ export function hud(d: DragonStory): HudModel.HudModel | null {
   return d.game === null ? null : d.game.hud
 }
 
+/** How many minor dragons come before the boss (the grown-up's pick, else `Tuning.cycles`). */
+export function minorDragonCount(d: DragonStory): number {
+  const h = hud(d)
+  return h === null ? Tuning.cycles : h.battle.minorDragons
+}
+
 /** The music (`Story.musicSet`): the final dragon has its own. */
 export function musicSet(d: DragonStory): string | null {
   return d.phase === 'boss' || d.phase === 'end' ? BossScene.musicSet(boss(d)) : null
@@ -1561,7 +1567,7 @@ function stepGift(d: DragonStory, dt: number): void {
   d.twinkle.fightFrame = d.fReady
   BattlePip.show(d.pip, 'flying')
   d.cycle += 1
-  if (d.cycle >= Tuning.cycles) {
+  if (d.cycle >= minorDragonCount(d)) {
     beginBoss(d)
     return
   }
@@ -1687,7 +1693,7 @@ function pipHome(d: DragonStory, out: Vec2): Vec2 {
 
 /** Straight to the final dragon (the shortcut, tests): every dragon beaten, every wand hers. */
 export function skipToTheBoss(d: DragonStory): void {
-  d.cycle = Tuning.cycles
+  d.cycle = minorDragonCount(d)
   d.wandTier = WandTier.count - 1
   d.whiteout = 0
   beginBoss(d)

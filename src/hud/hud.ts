@@ -6,6 +6,7 @@
 // `#hud` covers the canvas but takes no pointer events itself (hud.css); only the HUD's controls and
 // open panels do, so the stick, the buttons and the reading touches pass straight through to the
 // game everywhere else.
+import * as BattleSettings from '../game/config/battleSettings'
 import * as PhonicsSettings from '../game/config/phonicsSettings'
 import type * as Phrase from '../game/pool/phrase'
 import * as Phrases from '../game/pool/phrases'
@@ -75,6 +76,10 @@ export type Actions = {
   setSounds: (sounds: ReadonlySet<string> | null) => void
   /** A sound's chip (`pool.setSound(_:on:)`). */
   setPoolSound: (sound: string, on: boolean) => void
+  /** Minor dragons before the boss dragon (`BattleSettings.setMinorDragons`). */
+  setMinorDragons: (count: number) => void
+  /** Words to spell during the boss dragon scene (`BattleSettings.setBossWords`). */
+  setBossWords: (count: number) => void
   /** A tap on the error card: the web's "close the game and open it again" (a page reload). */
   reload: () => void
 }
@@ -122,6 +127,8 @@ function defaultActions(model: HudModel.HudModel): Actions {
     setAllUsed: (on) => PhraseSettings.setAllUsed(model.pool, on, Phrases.all.map((p) => p.id)),
     setSounds: (sounds) => PhraseSettings.setSounds(model.pool, sounds),
     setPoolSound: (sound, on) => PhraseSettings.setSound(model.pool, sound, on),
+    setMinorDragons: (count) => BattleSettings.setMinorDragons(model.battle, count),
+    setBossWords: (count) => BattleSettings.setBossWords(model.battle, count),
     reload: () => location.reload(),
   }
 }

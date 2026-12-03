@@ -14,6 +14,8 @@
 //
 // The panel's contents are patched only while it is open (and as it opens): closed, an update costs
 // one comparison.
+import type * as ClosedRange from '../engine/core/closedRange'
+import * as BattleSettings from '../game/config/battleSettings'
 import * as PhonicsSettings from '../game/config/phonicsSettings'
 import * as PhrasePool from '../game/pool/phrasePool'
 import * as Phrases from '../game/pool/phrases'
@@ -52,6 +54,8 @@ export type GrownUpsPanel = {
   readonly soundingNote: HTMLElement
   readonly skipButton: HTMLButtonElement
   readonly skipNote: HTMLElement
+  readonly minorDragonsValue: HTMLElement
+  readonly bossWordsValue: HTMLElement
   readonly switches: HTMLElement
   readonly soundOn: HTMLElement
   readonly soundOff: HTMLElement
@@ -79,6 +83,8 @@ export type GrownUpsPanel = {
   canSkipReading: boolean | null
   /** The level playing now is the meadow (its skip notes differ). */
   meadow: boolean | null
+  minorDragons: number
+  bossWords: number
   muted: boolean | null
   musicOff: boolean | null
   showDebug: boolean | null
@@ -176,6 +182,20 @@ export function create(model: HudModel.HudModel, actions: Hud.Actions, menu: Sys
   })
   HudStyle.label(skipButton, 'forward.fill', 'hud-pill-icon hud-small-icon', 'Skip the reading')
   const skipNote = note(skipSection, '')
+  SystemControls.divider(panel)
+
+  // Dragon fights
+  const battleSection = section(panel, 'hud-gap-8')
+  sectionTitle(battleSection, 'flame.fill', 'Dragon fights')
+  const minorRow = Dom.el('div', 'hud-toggle', battleSection)
+  Dom.el('span', 'hud-difficulty-label', minorRow, 'Minor dragons')
+  const minorDragonsValue = countMenu(minorRow, 'Minor dragons', BattleSettings.minorDragonRange, menu,
+    () => model.battle.minorDragons, actions.setMinorDragons)
+  const bossRow = Dom.el('div', 'hud-toggle', battleSection)
+  Dom.el('span', 'hud-difficulty-label', bossRow, 'Boss dragon words')
+  const bossWordsValue = countMenu(bossRow, 'Boss dragon words', BattleSettings.bossWordRange, menu,
+    () => model.battle.bossWords, actions.setBossWords)
+  note(battleSection, battleNote)
 
   // Switches (touch only)
   const switches = Dom.el('div', 'hud-switches hud-off', panel)
@@ -197,10 +217,11 @@ export function create(model: HudModel.HudModel, actions: Hud.Actions, menu: Sys
   return {
     root, pill, panel, levelTitle, levelField, nowReading, nowReadingText, nowReadingFind, fromValue, toValue,
     poolNoteEl, readingMode: readingModePicker, modeNote, modeOwnNote, outlines, outlinesNote, okKeys, okNoteEl,
-    soundingOut, soundingNote, skipButton, skipNote, switches, soundOn, soundOff, sound, musicRow, music, stats,
+    soundingOut, soundingNote, skipButton, skipNote, minorDragonsValue, bossWordsValue, switches, soundOn, soundOff, sound,
+    musicRow, music, stats,
     open: false, levels: null, levelId: null, hintSentences: null, sentenceId: null, difficultyFrom: NaN, difficultyTo: NaN,
     sounds: null, phonicsMode: null, poolShown: false, modeShown: false, levelReadingMode: null, outlineGaps: null, groupSounds: null, touch: null,
-    canSkipReading: null, meadow: null, muted: null, musicOff: null, showDebug: null,
+    canSkipReading: null, meadow: null, minorDragons: NaN, bossWords: NaN, muted: null, musicOff: null, showDebug: null,
   }
 }
 
@@ -222,6 +243,7 @@ export function update(grown: GrownUpsPanel, model: HudModel.HudModel, dirty: bo
   updateReadingMode(grown, model)
   updatePhonics(grown, model.phonics)
   updateSkip(grown, model)
+  updateBattle(grown, model.battle)
   updateSwitches(grown, model)
 }
 
@@ -410,6 +432,37 @@ export const skipReadingNote = 'As if she had read every word: she gets all the 
 export const skipReadingDone = 'She has read the whole sentence.'
 export const skipStopNote = 'As if she had read every word: she gets all the stars and the climb goes on.'
 export const skipStopWaiting = 'This works while she reads at a reading stop (she lands on one every few hops).'
+
+// MARK: Dragon fights
+
+function updateBattle(grown: GrownUpsPanel, battle: BattleSettings.BattleSettings): void {
+  if (battle.minorDragons !== grown.minorDragons) {
+    grown.minorDragons = battle.minorDragons
+    grown.minorDragonsValue.textContent = String(battle.minorDragons)
+  }
+  if (battle.bossWords !== grown.bossWords) {
+    grown.bossWords = battle.bossWords
+    grown.bossWordsValue.textContent = String(battle.bossWords)
+  }
+}
+
+/** A menu button offering every integer in `range`, with the current value checked. Returns the number's element. */
+function countMenu(
+  parent: HTMLElement, ariaLabel: string, range: ClosedRange.ClosedRange, menu: SystemControls.Menu,
+  current: () => number, pick: (n: number) => void,
+): HTMLElement {
+  const items: string[] = []
+  for (let n = range.lowerBound; n <= range.upperBound; n++) items.push(String(n))
+  const b = HudStyle.pill(parent, () =>
+    SystemControls.openMenu(menu, b, items, current() - range.lowerBound, (i) => pick(range.lowerBound + i)))
+  b.classList.add('hud-number-menu')
+  b.setAttribute('aria-label', ariaLabel)
+  const value = Dom.el('span', 'hud-number-value', b)
+  b.appendChild(Symbols.symbol('chevron.up.chevron.down', 'hud-number-chevron'))
+  return value
+}
+
+const battleNote = 'How many minor dragons come before the boss (2–6) and how many words to spell in the boss fight (2–7).'
 
 // MARK: Switches
 

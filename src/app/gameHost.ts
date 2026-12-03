@@ -11,6 +11,7 @@ import * as Assets from '../game/assets'
 import * as BossScene from '../game/battle/bossScene'
 import * as DragonStory from '../game/battle/dragonStory'
 import * as CloudsStory from '../game/clouds/cloudsStory'
+import * as BattleSettings from '../game/config/battleSettings'
 import * as PhonicsSettings from '../game/config/phonicsSettings'
 import * as Game from '../game/game'
 import * as GameAudio from '../game/gameAudio'
@@ -107,7 +108,7 @@ let theHost: GameHost | null = null
 export function shared(): GameHost {
   if (theHost !== null) return theHost
   theHost = {
-    hud: HudModel.create(PhonicsSettings.create(true), PhraseSettings.create(true)), options: LaunchOptions.create(),
+    hud: HudModel.create(PhonicsSettings.create(true), PhraseSettings.create(true), BattleSettings.create(true)), options: LaunchOptions.create(),
     ready: false, context: null, driver: null, scene: null, audio: null, onLoadProgress: null, onFailure: null,
     onFrameEnded: null, failed: false, assets: null, playing: null, queued: null, disposeAssets: assetsDispose,
     started: false, loadGeneration: 0,
